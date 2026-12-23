@@ -74,7 +74,8 @@ export class AssetsComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   readonly confirmDeleteId = signal<string | null>(null);
   readonly syncResult = signal<AssetSyncResult | null>(null);
-  readonly connections = signal<PluggyConnectionStatus[]>([]);
+  // null = ainda não carregou ou o GET falhou; só [] de verdade significa "não configurada"
+  readonly connections = signal<PluggyConnectionStatus[] | null>(null);
   readonly viewMode = signal<'DASHBOARD' | 'RELATORIO'>('DASHBOARD');
 
   readonly assetTypes: { value: AssetType; label: string }[] = [
@@ -314,6 +315,7 @@ export class AssetsComponent implements OnInit {
   sync(): void {
     if (this.syncing()) return;
     this.syncing.set(true);
+    this.syncResult.set(null);
 
     this.assetService.sync().subscribe({
       next: (result) => {

@@ -4,23 +4,25 @@
     <div>
       <h1 class="ledger-h1">Patrimônio</h1>
       <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">Seus ativos e investimentos</p>
-      <ul class="text-body-sm" style="margin-top: 0.25rem; display: flex; flex-direction: column; gap: 0.125rem; color: var(--color-ledger-ink-lt);">
-        @for (conn of connections(); track conn.institution) {
-          <li>
-            {{ conn.institution }} ·
-            @if (conn.lastSuccessAt) {
-              atualizado {{ conn.lastSuccessAt | date: 'dd/MM HH:mm' }}
-            } @else {
-              nunca sincronizado
-            }
-            @if (conn.lastError) {
-              <span style="color: var(--color-ledger-negative)">· {{ syncErrorLabel(conn.lastError) }}</span>
-            }
-          </li>
-        } @empty {
-          <li>Pluggy não configurada</li>
-        }
-      </ul>
+      @if (connections(); as connectionList) {
+        <ul class="text-body-sm" style="margin-top: 0.25rem; display: flex; flex-direction: column; gap: 0.125rem; color: var(--color-ledger-ink-lt);">
+          @for (conn of connectionList; track $index) {
+            <li>
+              {{ conn.institution }} ·
+              @if (conn.lastSuccessAt) {
+                atualizado {{ conn.lastSuccessAt | date: 'dd/MM HH:mm' }}
+              } @else {
+                nunca sincronizado
+              }
+              @if (conn.lastError) {
+                <span style="color: var(--color-ledger-negative)">· {{ syncErrorLabel(conn.lastError) }}</span>
+              }
+            </li>
+          } @empty {
+            <li>Pluggy não configurada</li>
+          }
+        </ul>
+      }
     </div>
     <div class="btn-row">
       <button class="btn-secondary" (click)="openCreate()">

@@ -246,7 +246,7 @@ describe('AssetsComponent', () => {
 
       expect(component.assets().length).toBe(1);
       expect(component.netWorth()).toBe(100);
-      expect(component.connections().length).toBe(1);
+      expect(component.connections()?.length).toBe(1);
     });
 
     it('deve mostrar o bloco de resultado quando o sync retorna 200', () => {
@@ -311,6 +311,19 @@ describe('AssetsComponent', () => {
       expect(syncButton().disabled).toBeFalse();
     });
 
+    it('deve esconder o bloco anterior quando um novo sync falha com 409', () => {
+      clickSyncAndFlush();
+
+      syncButton().click();
+      expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
+      http
+        .expectOne('/api/assets/sync')
+        .flush({ status: 409, message: 'Sincronização já em andamento' }, { status: 409, statusText: 'Conflict' });
+
+      expect(component.syncResult()).toBeNull();
+      expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
+    });
+
     it('deve fechar o bloco de resultado quando clica no ✕', () => {
       clickSyncAndFlush();
       const dismiss = (
@@ -325,6 +338,23 @@ describe('AssetsComponent', () => {
   });
 
   describe('estado das conexões', () => {
+    it('não deve mostrar Pluggy não configurada quando as conexões ainda não chegaram', () => {
+      expect(text()).not.toContain('Pluggy não configurada');
+      flushInitialLoad();
+    });
+
+    it('não deve mostrar Pluggy não configurada quando o GET de conexões falha', () => {
+      spyOn(console, 'error'); // o errorInterceptor loga 5xx; silencia no relatório do teste
+      http.expectOne('/api/assets').flush([]);
+      http.expectOne('/api/assets/net-worth').flush({ totalValue: 0 });
+      http
+        .expectOne('/api/assets/connections')
+        .flush({ status: 500, message: 'Erro interno' }, { status: 500, statusText: 'Server Error' });
+
+      expect(component.connections()).toBeNull();
+      expect(text()).not.toContain('Pluggy não configurada');
+    });
+
     it('deve mostrar atualizado dd/MM HH:mm quando a conexão já sincronizou', () => {
       flushInitialLoad([], [connectionStatus({ lastSuccessAt: '2026-01-31T07:00:05' })]);
       expect(text()).toContain('Banco Ficticio · atualizado 31/01 07:00');

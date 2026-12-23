@@ -240,4 +240,4 @@ Ativos
 
 Geral
 - [x] 14. Todos os testes passam (`ng test` sem watch) e o build compila (`ng build`).
-- [ ] 15. PR com screenshot da tela usando dados fictícios.
+- [x] 15. PR com screenshot da tela usando dados fictícios.

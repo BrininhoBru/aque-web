@@ -136,8 +136,11 @@ jobs:
             echo "[Detalhes do run]($RUN_URL)"
           } > relatorio.md
           cat relatorio.md >> "$GITHUB_STEP_SUMMARY"
+      # PRs do Dependabot e de forks recebem GITHUB_TOKEN só de leitura: o comentário
+      # falha, mas não deve reprovar o report (o resultado continua no job summary).
       - name: Comentário fixo no PR
         if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
         uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
           header: ci-report

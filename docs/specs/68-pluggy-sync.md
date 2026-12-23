@@ -1,7 +1,7 @@
 # Patrimônio: trocar o import da B3 pela sincronização com a Pluggy
 
 - **Issue:** #68 — https://github.com/BrininhoBru/aque-web/issues/68
-- **Status:** Draft
+- **Status:** Implemented
 - **Repo:** BrininhoBru/aque-web
 - **Par no backend:** BrininhoBru/aque-backend#49 — `docs/specs/49-pluggy-sync.md` (mesma seção
   "Contrato de API"). Os dois PRs são publicados juntos.
@@ -207,37 +207,37 @@ precisa estar pronto: os testes simulam as respostas do contrato.
 ## Critério de aceite
 
 Remoção da B3
-- [ ] 1. Não existe mais `importXlsx`, `AssetImport*`, `externalCode`, `RECONCILIATION_ROW`
+- [x] 1. Não existe mais `importXlsx`, `AssetImport*`, `externalCode`, `RECONCILIATION_ROW`
   nem `input[type=file]` em `src/`; a tela não menciona "B3".
 
 Serviço
-- [ ] 2. `sync()` faz `POST /api/assets/sync` sem corpo; `getConnections()` faz
+- [x] 2. `sync()` faz `POST /api/assets/sync` sem corpo; `getConnections()` faz
   `GET /api/assets/connections` (testado com `HttpTestingController`).
 
 Sincronização na tela
-- [ ] 3. Clicar "Sincronizar agora" chama `sync()`; durante a requisição o botão mostra
+- [x] 3. Clicar "Sincronizar agora" chama `sync()`; durante a requisição o botão mostra
   "Sincronizando..." e fica desabilitado.
-- [ ] 4. Após 200: recarrega ativos, patrimônio total e conexões, e mostra o bloco de
+- [x] 4. Após 200: recarrega ativos, patrimônio total e conexões, e mostra o bloco de
   resultado.
-- [ ] 5. Conexão `SUCCESS` mostra instituição, quantidade e total; cada ignorado aparece com o
+- [x] 5. Conexão `SUCCESS` mostra instituição, quantidade e total; cada ignorado aparece com o
   rótulo do motivo.
-- [ ] 6. Conexão `FAILED` mostra o rótulo do erro; código desconhecido aparece cru.
-- [ ] 7. Erro em `POST /assets/sync` (409 ou outro) mostra exatamente um toast, o do
+- [x] 6. Conexão `FAILED` mostra o rótulo do erro; código desconhecido aparece cru.
+- [x] 7. Erro em `POST /assets/sync` (409 ou outro) mostra exatamente um toast, o do
   `errorInterceptor` global, com o `message` do backend (ou o texto padrão do interceptor
   quando não há `message`), e nenhum bloco de resultado; o botão volta a ficar habilitado.
-- [ ] 8. O "✕" fecha o bloco de resultado.
+- [x] 8. O "✕" fecha o bloco de resultado.
 
 Estado das conexões
-- [ ] 9. Cada conexão aparece com "atualizado dd/MM HH:mm" ou "nunca sincronizado";
+- [x] 9. Cada conexão aparece com "atualizado dd/MM HH:mm" ou "nunca sincronizado";
   `lastError` aparece com o rótulo do erro.
-- [ ] 10. Lista vazia mostra "Pluggy não configurada".
+- [x] 10. Lista vazia mostra "Pluggy não configurada".
 
 Ativos
-- [ ] 11. Ativo `PLUGGY` não tem botões Editar/Excluir (Dashboard e Relatório); ativo
+- [x] 11. Ativo `PLUGGY` não tem botões Editar/Excluir (Dashboard e Relatório); ativo
   `MANUAL` tem.
-- [ ] 12. Colunas "Instituição" e "Compra" exibem os valores ou "—".
-- [ ] 13. `CONTA` aparece como "Conta" no formulário, no gráfico de composição e no relatório.
+- [x] 12. Colunas "Instituição" e "Compra" exibem os valores ou "—".
+- [x] 13. `CONTA` aparece como "Conta" no formulário, no gráfico de composição e no relatório.
 
 Geral
-- [ ] 14. Todos os testes passam (`ng test` sem watch) e o build compila (`ng build`).
+- [x] 14. Todos os testes passam (`ng test` sem watch) e o build compila (`ng build`).
 - [ ] 15. PR com screenshot da tela usando dados fictícios.

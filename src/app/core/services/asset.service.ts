@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Asset, AssetImportResult, AssetType, NetWorthSummary } from '../models';
+import { Asset, AssetSyncResult, AssetType, NetWorthSummary, PluggyConnectionStatus } from '../models';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -38,9 +38,11 @@ export class AssetService {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
-  importXlsx(file: File): Observable<AssetImportResult> {
-    const formData = new FormData();
-    formData.append('file', file);
-    return this.http.post<AssetImportResult>(`${this.base}/import`, formData);
+  sync(): Observable<AssetSyncResult> {
+    return this.http.post<AssetSyncResult>(`${this.base}/sync`, null);
+  }
+
+  getConnections(): Observable<PluggyConnectionStatus[]> {
+    return this.http.get<PluggyConnectionStatus[]>(`${this.base}/connections`);
   }
 }

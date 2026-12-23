@@ -5,7 +5,14 @@ import { NgApexchartsModule, ApexNonAxisChartSeries, ApexChart, ApexLegend, Apex
 import { AssetService } from '../../core/services/asset.service';
 import { PersonService } from '../../core/services/person.service';
 import { ToastService } from '../../shared/services/toast.service';
-import { Asset, AssetImportResult, AssetType, Person } from '../../core/models';
+import {
+  Asset,
+  AssetSyncResult,
+  AssetType,
+  IgnoredReason,
+  Person,
+  PluggyConnectionStatus,
+} from '../../core/models';
 import { notBlank } from '../../shared/validators/not-blank.validator';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
 import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
@@ -22,6 +29,21 @@ interface AllocationChartOptions {
   plotOptions: ApexPlotOptions;
   colors: string[];
 }
+
+const IGNORED_REASON_LABELS: Record<IgnoredReason, string> = {
+  WITHDRAWN: 'resgatado',
+  ZERO_BALANCE: 'saldo zerado',
+  STALE: 'valor desatualizado há mais de 30 dias',
+  CREDIT_ACCOUNT: 'cartão de crédito',
+};
+
+// códigos que o backend repassa da Pluggy (ou gera); código fora da lista aparece cru
+const SYNC_ERROR_LABELS: Record<string, string> = {
+  USER_AUTHORIZATION_EXPIRED: 'autorização do banco expirou — renove no Pluggy Passport',
+  CLIENT_SECRET_EXPIRED: 'chave da Pluggy expirou — gere outra no Passport',
+  PERSON_NOT_FOUND: 'pessoa configurada não existe',
+  PLUGGY_UNAVAILABLE: 'Pluggy indisponível',
+};
 
 interface AssetModel {
   name: string;
@@ -47,11 +69,12 @@ export class AssetsComponent implements OnInit {
   readonly netWorth = signal(0);
   readonly loading = signal(false);
   readonly saving = signal(false);
-  readonly importing = signal(false);
+  readonly syncing = signal(false);
   readonly showForm = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly confirmDeleteId = signal<string | null>(null);
-  readonly importResult = signal<AssetImportResult | null>(null);
+  readonly syncResult = signal<AssetSyncResult | null>(null);
+  readonly connections = signal<PluggyConnectionStatus[]>([]);
   readonly viewMode = signal<'DASHBOARD' | 'RELATORIO'>('DASHBOARD');
 
   readonly assetTypes: { value: AssetType; label: string }[] = [
@@ -61,6 +84,7 @@ export class AssetsComponent implements OnInit {
     { value: 'CRIPTO', label: 'Cripto' },
     { value: 'IMOVEL', label: 'Imóvel' },
     { value: 'OUTRO', label: 'Outro' },
+    { value: 'CONTA', label: 'Conta' },
   ];
 
   // Model signal — fonte de verdade do formulário
@@ -84,35 +108,6 @@ export class AssetsComponent implements OnInit {
   readonly formValid = computed(
     () => this.assetForm.name().valid() && this.assetForm.currentValue().valid(),
   );
-
-  // Erros de verdade (acionáveis) vs. linhas de rodapé/subtotal esperadas da B3
-  // O backend marca a divergência de reconciliação com `row: 0` de propósito: linha de
-  // dados usa rowIndex+1 (>= 2) e erro de cabeçalho usa 1, então 0 não colide. É um acordo
-  // implícito entre os dois repos — o certo seria o AssetImportError dizer o que ele é
-  // (ver "Questões em aberto" na spec 55)
-  private static readonly RECONCILIATION_ROW = 0;
-
-  readonly realErrors = computed(
-    () =>
-      this.importResult()?.errors.filter(
-        (e) => !e.isInformational && e.row !== AssetsComponent.RECONCILIATION_ROW,
-      ) ?? [],
-  );
-
-  readonly reconciliationWarnings = computed(
-    () =>
-      this.importResult()?.errors.filter(
-        (e) => !e.isInformational && e.row === AssetsComponent.RECONCILIATION_ROW,
-      ) ?? [],
-  );
-
-  readonly missingAssets = computed(() => this.importResult()?.missing ?? []);
-
-  /** abas em que o lido não bate com o persistido — em import normal a lista é vazia */
-  readonly divergingSheets = computed(
-    () => this.importResult()?.sheets.filter((s) => s.totalRead !== s.totalPersisted) ?? [],
-  );
-  readonly informationalErrors = computed(() => this.importResult()?.errors.filter((e) => e.isInformational) ?? []);
 
   readonly allocationByType = computed(() => {
     const groups = new Map<AssetType, Asset[]>();
@@ -198,6 +193,7 @@ export class AssetsComponent implements OnInit {
   ngOnInit(): void {
     this.load();
     this.loadNetWorth();
+    this.loadConnections();
     this.personService.getAll().subscribe({
       next: (data) => this.persons.set(data),
       // errorInterceptor já loga/avisa o erro; precisa de um handler aqui só pra evitar
@@ -220,6 +216,13 @@ export class AssetsComponent implements OnInit {
   loadNetWorth(): void {
     this.assetService.getNetWorth().subscribe({
       next: (summary) => this.netWorth.set(summary.totalValue),
+      error: () => {},
+    });
+  }
+
+  loadConnections(): void {
+    this.assetService.getConnections().subscribe({
+      next: (data) => this.connections.set(data),
       error: () => {},
     });
   }
@@ -301,11 +304,6 @@ export class AssetsComponent implements OnInit {
       next: () => {
         this.toast.success('Ativo excluído.');
         this.confirmDeleteId.set(null);
-        // o importResult é um retrato do import e não se atualiza com o load(); sem tirar
-        // daqui, o ativo recém-excluído seguiria listado como ausente
-        this.importResult.update((result) =>
-          result ? { ...result, missing: result.missing.filter((a) => a.id !== id) } : result,
-        );
         this.load();
         this.loadNetWorth();
       },
@@ -313,31 +311,32 @@ export class AssetsComponent implements OnInit {
     });
   }
 
-  onFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
+  sync(): void {
+    if (this.syncing()) return;
+    this.syncing.set(true);
 
-    this.importing.set(true);
-    this.importResult.set(null);
-
-    this.assetService.importXlsx(file).subscribe({
+    this.assetService.sync().subscribe({
       next: (result) => {
-        this.importResult.set(result);
-        this.toast.success(`${result.created.length} criado(s), ${result.updated.length} atualizado(s).`);
+        this.syncResult.set(result);
         this.load();
         this.loadNetWorth();
-        this.importing.set(false);
-        input.value = '';
+        this.loadConnections();
+        this.syncing.set(false);
       },
-      error: () => {
-        this.importing.set(false);
-        input.value = '';
-      },
+      // errorInterceptor já mostra o toast com o message do backend (os 409 vêm prontos)
+      error: () => this.syncing.set(false),
     });
   }
 
-  dismissImportResult(): void {
-    this.importResult.set(null);
+  dismissSyncResult(): void {
+    this.syncResult.set(null);
+  }
+
+  ignoredReasonLabel(reason: IgnoredReason): string {
+    return IGNORED_REASON_LABELS[reason];
+  }
+
+  syncErrorLabel(code: string | null): string {
+    return code ? (SYNC_ERROR_LABELS[code] ?? code) : '';
   }
 }

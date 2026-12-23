@@ -169,8 +169,9 @@ Adicionar:
 - **Botão "Sincronizar agora"** no lugar do "Importar posição B3" (`btn-primary`). Signal
   `syncing`; enquanto true o botão mostra "Sincronizando..." e fica desabilitado.
   Sucesso (200) → guarda `syncResult`, recarrega ativos, patrimônio total e conexões.
-  Erro HTTP → toast de erro com o `message` do corpo (os 409 do contrato já vêm prontos em
-  português); fallback "Não foi possível sincronizar".
+  Erro HTTP → o componente não cria toast próprio: o `errorInterceptor` global já mostra o
+  toast com o `message` do corpo (os 409 do contrato já vêm prontos em português) ou, sem
+  `message`, o texto padrão dele; o componente só reabilita o botão.
 - **Bloco de resultado** (reaproveitar o layout de cartão do bloco de import removido; um
   dismiss "✕" pro conjunto): uma linha por conexão —
   - `SUCCESS`: `"<institution>: <imported> ativo(s) · <totalValue | brlCurrency>"`; se houver
@@ -221,8 +222,9 @@ Sincronização na tela
 - [ ] 5. Conexão `SUCCESS` mostra instituição, quantidade e total; cada ignorado aparece com o
   rótulo do motivo.
 - [ ] 6. Conexão `FAILED` mostra o rótulo do erro; código desconhecido aparece cru.
-- [ ] 7. Resposta 409 mostra toast de erro com o `message` do backend; nenhum bloco de
-  resultado é exibido.
+- [ ] 7. Erro em `POST /assets/sync` (409 ou outro) mostra exatamente um toast, o do
+  `errorInterceptor` global, com o `message` do backend (ou o texto padrão do interceptor
+  quando não há `message`), e nenhum bloco de resultado; o botão volta a ficar habilitado.
 - [ ] 8. O "✕" fecha o bloco de resultado.
 
 Estado das conexões

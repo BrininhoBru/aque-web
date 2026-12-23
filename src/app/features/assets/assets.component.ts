@@ -224,6 +224,8 @@ export class AssetsComponent implements OnInit {
   loadConnections(): void {
     this.assetService.getConnections().subscribe({
       next: (data) => this.connections.set(data),
+      // errorInterceptor já loga/avisa o erro; precisa de um handler aqui só pra evitar
+      // que o RxJS relance a HttpErrorResponse por falta de observer de erro.
       error: () => {},
     });
   }

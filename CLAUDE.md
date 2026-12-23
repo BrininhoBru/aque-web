@@ -27,26 +27,30 @@ SPA Angular puro — sem backend neste repo (o `aque-backend`, Spring Boot, é u
 - Build: `npm run build`
 - Testes: `npm test` (Karma + Jasmine, headless Chrome)
 - Rodar um spec específico: `npx ng test --include='**/auth.service.spec.ts'`
+- Typecheck (app + specs): `npm run typecheck`
+- Checar formatação: `npm run format:check` (corrigir: `npx prettier --write "src/**/*.{ts,html}"`)
 
 Não há `npm run lint` — não há ESLint configurado neste projeto; estilo é garantido só por
-Prettier (config embutida no `package.json`) + TypeScript strict.
+Prettier (config embutida no `package.json`, versão fixa) + TypeScript strict.
 
 ## Stack
 
 - **Frontend**: Angular 21 (standalone components, Signals, Signal Forms), TypeScript 5.9 strict,
   RxJS, Tailwind CSS v4 (PostCSS), ApexCharts/`ng-apexcharts`
 - **Testes**: Karma + Jasmine (`karma-coverage` instalado, sem threshold obrigatório)
-- **CI/CD**: GitHub Actions builda e publica a imagem Docker no push pra `main`
-  (`docker-publish.yml`) — não roda lint nem teste. Deliberado: só `main` builda/deploya;
-  merge em `dev` não dispara nada
-- **Deploy**: Nginx servindo o build estático, Raspberry Pi 3B via Docker Compose
+- **CI/CD**: GitHub Actions (`.github/workflows/ci.yml`) em todo PR e push pra `main`/`dev`:
+  `quality` (typecheck + prettier) ‖ `test` (Karma headless) → `build` da imagem Docker
+  (`linux/amd64`; publicada no GHCR só no push na `main`) → `report` (comentário fixo no PR).
+  Dependabot semanal (npm, actions, docker) mirando `dev`
+- **Deploy**: Nginx servindo o build estático num homelab x86 atrás do Traefik, via Docker
+  Compose; o deploy (pull da imagem) ainda é manual
 
 ## Regras gerais
 
 - Nunca commitar direto na `main` ou na `dev` — sempre via PR. PR mira `dev`; `main` só
   se move via PR de release de `dev` pra `main`
-- Todo PR precisa passar lint + testes no CI antes do merge (hoje o CI só builda a imagem —
-  gap conhecido, ver `.claude/rules/standards.md`)
+- Todo PR precisa passar o CI (typecheck, prettier, testes, build da imagem) antes do merge —
+  gaps restantes (ESLint, pre-commit, semantic-release) em `.claude/rules/standards.md`
 - Mensagens de commit no padrão Conventional Commits (`feat:`, `fix:`, `chore:`...)
 - Identificadores de código em inglês; comentários, testes e mensagens de commit em português —
   ver `.claude/rules/standards.md`

@@ -63,10 +63,12 @@ describe('LoginComponent', () => {
 
     component.onSubmit();
 
-    http.expectOne('/api/auth/login').flush(
-      { status: 401, message: 'Credenciais inválidas', timestamp: '2026-08-06T00:00:00' },
-      { status: 401, statusText: 'Unauthorized' },
-    );
+    http
+      .expectOne('/api/auth/login')
+      .flush(
+        { status: 401, message: 'Credenciais inválidas', timestamp: '2026-08-06T00:00:00' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
 
     expect(component.errorMessage()).toBe('Usuário ou senha inválidos.');
     expect(component.loading()).toBeFalse();

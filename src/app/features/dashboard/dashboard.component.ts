@@ -287,7 +287,7 @@ export class DashboardComponent {
   setPieFilter(f: string): void {
     this.pieFilter.set(f as PieFilter);
   }
-  
+
   setLineFilter(f: string): void {
     this.lineFilter.set(f as LineFilter);
   }

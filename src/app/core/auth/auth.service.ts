@@ -32,12 +32,14 @@ export class AuthService {
   readonly token = this._token.asReadonly();
 
   login(username: string, password: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${environment.apiBaseUrl}/api/auth/login`, { username, password }).pipe(
-      tap((res) => {
-        localStorage.setItem(TOKEN_KEY, res.token);
-        this._token.set(res.token);
-      }),
-    );
+    return this.http
+      .post<LoginResponse>(`${environment.apiBaseUrl}/api/auth/login`, { username, password })
+      .pipe(
+        tap((res) => {
+          localStorage.setItem(TOKEN_KEY, res.token);
+          this._token.set(res.token);
+        }),
+      );
   }
 
   logout(): void {

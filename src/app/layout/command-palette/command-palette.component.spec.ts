@@ -145,7 +145,11 @@ describe('CommandPaletteComponent', () => {
       press('k', { metaKey: true });
       fixture.detectChanges();
 
-      const tabEvent = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      const tabEvent = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true,
+      });
       const preventDefaultSpy = spyOn(tabEvent, 'preventDefault').and.callThrough();
       window.dispatchEvent(tabEvent);
       fixture.detectChanges();

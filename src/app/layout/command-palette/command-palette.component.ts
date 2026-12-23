@@ -18,46 +18,48 @@ const ALL_ITEMS: NavItem[] = [...MAIN_NAV, ...SECONDARY_NAV];
   standalone: true,
   imports: [],
   templateUrl: './command-palette.component.html',
-  styles: [`
-    .command-palette-backdrop {
-      z-index: 60;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding-top: 12vh;
-      background: rgba(44, 36, 22, 0.5);
-      backdrop-filter: blur(4px);
-    }
-    .command-palette {
-      width: 100%;
-      max-width: 32rem;
-      max-height: 60vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .command-palette-input {
-      border: none;
-      border-bottom: 1px solid var(--color-ledger-border-lt);
-      border-radius: 0;
-      width: 100%;
-    }
-    .command-palette-list {
-      overflow-y: auto;
-    }
-    .command-palette-item {
-      display: flex;
-      align-items: center;
-      gap: 0.625rem;
-      padding: 0.625rem 1rem;
-      cursor: pointer;
-      font-size: 0.875rem;
-      color: var(--color-ledger-ink);
-    }
-    .command-palette-item.active {
-      background: var(--color-ledger-stripe);
-    }
-  `],
+  styles: [
+    `
+      .command-palette-backdrop {
+        z-index: 60;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 12vh;
+        background: rgba(44, 36, 22, 0.5);
+        backdrop-filter: blur(4px);
+      }
+      .command-palette {
+        width: 100%;
+        max-width: 32rem;
+        max-height: 60vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .command-palette-input {
+        border: none;
+        border-bottom: 1px solid var(--color-ledger-border-lt);
+        border-radius: 0;
+        width: 100%;
+      }
+      .command-palette-list {
+        overflow-y: auto;
+      }
+      .command-palette-item {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        padding: 0.625rem 1rem;
+        cursor: pointer;
+        font-size: 0.875rem;
+        color: var(--color-ledger-ink);
+      }
+      .command-palette-item.active {
+        background: var(--color-ledger-stripe);
+      }
+    `,
+  ],
 })
 export class CommandPaletteComponent {
   private readonly router = inject(Router);

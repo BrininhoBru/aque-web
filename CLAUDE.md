@@ -40,10 +40,15 @@ Prettier (config embutida no `package.json`, versão fixa) + TypeScript strict.
 - **Testes**: Karma + Jasmine (`karma-coverage` instalado, sem threshold obrigatório)
 - **CI/CD**: GitHub Actions (`.github/workflows/ci.yml`) em todo PR e push pra `main`/`dev`:
   `quality` (typecheck + prettier) ‖ `test` (Karma headless) → `build` da imagem Docker
-  (`linux/amd64`; publicada no GHCR só no push na `main`) → `report` (comentário fixo no PR).
+  (`linux/amd64`; publicada no GHCR só no push na `main`, com a tag do SHA completo e o artefato
+  `image-digest`) → `report` (comentário fixo no PR).
   Dependabot semanal (npm, actions, docker) mirando `dev`
 - **Deploy**: Nginx servindo o build estático num homelab x86 atrás do Traefik, via Docker
-  Compose; o deploy (pull da imagem) ainda é manual
+  Compose. Automático por pull: o container `aque-deployer` do homelab vê a `main` nova, baixa o
+  `image-digest` do run e implanta `<sha>@<digest>` em ~1 min, com rollback se o healthcheck falhar.
+  Compose, scripts e runbook (logs, rollback manual) ficam em `aque-backend/deploy/README.md`. O
+  web é implantado independente do backend: mudança de contrato precisa funcionar com a versão
+  anterior do outro lado
 
 ## Regras gerais
 

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { AssetService } from './asset.service';
-import { Asset, AssetImportResult, NetWorthSummary } from '../models';
+import { Asset, AssetSyncResult, NetWorthSummary, PluggyConnectionStatus } from '../models';
 
 describe('AssetService', () => {
   let service: AssetService;
@@ -10,10 +10,15 @@ describe('AssetService', () => {
 
   const asset: Asset = {
     id: '1',
-    name: 'VALE3',
+    name: 'ATIVO FICTICIO',
     type: 'ACAO',
     currentValue: 314.48,
-    externalCode: 'VALE3',
+    source: 'MANUAL',
+    institution: null,
+    subtype: null,
+    quantity: null,
+    purchaseDate: null,
+    valueDate: null,
     person: null,
   };
 
@@ -105,26 +110,58 @@ describe('AssetService', () => {
     });
   });
 
-  describe('importXlsx()', () => {
-    it('deve enviar o arquivo como multipart/form-data', () => {
-      const file = new File(['conteudo'], 'posicao.xlsx');
-      const result: AssetImportResult = {
-        created: [asset],
-        updated: [],
-        missing: [],
-        errors: [],
-        sheets: [],
-        totalRead: 314.48,
-        totalPersisted: 314.48,
+  describe('sync()', () => {
+    it('deve enviar POST sem corpo quando sincroniza com a Pluggy', () => {
+      const result: AssetSyncResult = {
+        syncedAt: '2026-01-31T07:00:05',
+        connections: [
+          {
+            institution: 'Banco Ficticio',
+            status: 'SUCCESS',
+            imported: 2,
+            totalValue: 100,
+            ignored: [],
+            error: null,
+          },
+        ],
       };
+      service.sync().subscribe((res) => expect(res).toEqual(result));
 
-      service.importXlsx(file).subscribe((res) => expect(res).toEqual(result));
-
-      const req = http.expectOne('/api/assets/import');
+      const req = http.expectOne('/api/assets/sync');
       expect(req.request.method).toBe('POST');
-      expect(req.request.body instanceof FormData).toBeTrue();
-      expect((req.request.body as FormData).get('file')).toBe(file);
+      expect(req.request.body).toBeNull();
       req.flush(result);
+    });
+
+    it('deve propagar o erro quando o backend responde 409', () => {
+      let failed = false;
+      service.sync().subscribe({ error: () => (failed = true) });
+
+      http
+        .expectOne('/api/assets/sync')
+        .flush(
+          { status: 409, message: 'Sincronização já em andamento' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      expect(failed).toBeTrue();
+    });
+  });
+
+  describe('getConnections()', () => {
+    it('deve buscar o estado das conexões quando chamado', () => {
+      const connections: PluggyConnectionStatus[] = [
+        {
+          institution: 'Banco Ficticio',
+          lastAttemptAt: null,
+          lastSuccessAt: null,
+          lastError: null,
+        },
+      ];
+      service.getConnections().subscribe((res) => expect(res).toEqual(connections));
+
+      const req = http.expectOne('/api/assets/connections');
+      expect(req.request.method).toBe('GET');
+      req.flush(connections);
     });
   });
 });

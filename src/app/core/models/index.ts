@@ -83,15 +83,22 @@ export interface SplitResult {
   items: SplitResultItem[];
 }
 
-export type AssetType = 'RENDA_FIXA' | 'ACAO' | 'FUNDO' | 'CRIPTO' | 'IMOVEL' | 'OUTRO';
+export type AssetType = 'RENDA_FIXA' | 'ACAO' | 'FUNDO' | 'CRIPTO' | 'IMOVEL' | 'OUTRO' | 'CONTA';
+
+export type AssetSource = 'MANUAL' | 'PLUGGY';
 
 export interface Asset {
   id: string;
   name: string;
   type: AssetType;
   currentValue: number;
-  /** código da posição no extrato da B3; nulo em ativo cadastrado à mão */
-  externalCode: string | null;
+  source: AssetSource;
+  /** institution, subtype, quantity, purchaseDate e valueDate são nulos em ativo MANUAL */
+  institution: string | null;
+  subtype: string | null;
+  quantity: number | null;
+  purchaseDate: string | null;
+  valueDate: string | null;
   person: Person | null;
 }
 
@@ -99,28 +106,31 @@ export interface NetWorthSummary {
   totalValue: number;
 }
 
-export interface AssetImportError {
-  sheet: string;
-  row: number;
-  message: string;
-  isInformational: boolean;
+export type IgnoredReason = 'WITHDRAWN' | 'ZERO_BALANCE' | 'STALE' | 'CREDIT_ACCOUNT';
+
+export interface IgnoredPosition {
+  name: string;
+  reason: IgnoredReason;
 }
 
-/** Reconciliação de uma aba do extrato: o que foi lido do arquivo vs. o que virou ativo. */
-export interface AssetImportSheetSummary {
-  sheet: string;
-  rows: number;
-  totalRead: number;
-  totalPersisted: number;
+export interface ConnectionSyncResult {
+  institution: string;
+  status: 'SUCCESS' | 'FAILED';
+  imported: number;
+  totalValue: number;
+  ignored: IgnoredPosition[];
+  /** código curto da falha (o code da Pluggy ou PERSON_NOT_FOUND/PLUGGY_UNAVAILABLE); nulo em SUCCESS */
+  error: string | null;
 }
 
-export interface AssetImportResult {
-  created: Asset[];
-  updated: Asset[];
-  /** ativos de um import anterior que não estão no arquivo — o import nunca os apaga */
-  missing: Asset[];
-  errors: AssetImportError[];
-  sheets: AssetImportSheetSummary[];
-  totalRead: number;
-  totalPersisted: number;
+export interface AssetSyncResult {
+  syncedAt: string;
+  connections: ConnectionSyncResult[];
+}
+
+export interface PluggyConnectionStatus {
+  institution: string;
+  lastAttemptAt: string | null;
+  lastSuccessAt: string | null;
+  lastError: string | null;
 }

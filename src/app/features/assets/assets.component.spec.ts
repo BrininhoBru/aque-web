@@ -391,6 +391,48 @@ describe('AssetsComponent', () => {
       expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
     });
 
+    it('deve abrir o painel como dialog modal quando clica em Ver detalhes', () => {
+      openDetails();
+      const dialog = query<HTMLDialogElement>('dialog[data-sync-details]')!;
+      expect(dialog.open).toBeTrue();
+      expect(dialog.matches(':modal')).toBeTrue();
+    });
+
+    it('deve fechar o painel e devolver o foco ao Sincronizar quando o dialog fecha (Escape nativo)', async () => {
+      openDetails();
+      const dialog = query<HTMLDialogElement>('dialog[data-sync-details]')!;
+
+      // o evento close vem numa task própria, sem ordem garantida em relação a timers
+      const closed = new Promise((resolve) =>
+        dialog.addEventListener('close', resolve, { once: true }),
+      );
+      dialog.close(); // o Escape nativo dispara o mesmo evento close
+      await closed;
+
+      expect(component.showSyncDetails()).toBeFalse();
+      expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
+      expect(document.activeElement).toBe(syncButton());
+    });
+
+    it('não deve acumular avisos fixos quando sincroniza de novo depois de uma falha', () => {
+      clickSyncAndFlush();
+      clickSyncAndFlush();
+      expect(toast.toasts().length).toBe(1);
+    });
+
+    it('não deve abrir o painel sozinho quando um toast antigo é clicado durante uma nova sync', () => {
+      clickSyncAndFlush();
+      const staleAction = toast.toasts().at(-1)!.action!;
+
+      syncButton().click();
+      staleAction.onClick();
+      http.expectOne('/api/assets/sync').flush(allSuccess);
+      flushInitialLoad();
+
+      expect(component.showSyncDetails()).toBeFalse();
+      expect(query('dialog[data-sync-details]')?.hasAttribute('open')).toBeFalse();
+    });
+
     it('deve mostrar toast com o message do backend e nenhum resultado quando o sync retorna 409', () => {
       spyOn(toast, 'error');
       spyOn(toast, 'actionable');
@@ -434,6 +476,28 @@ describe('AssetsComponent', () => {
     }
 
     afterEach(() => jasmine.clock().uninstall());
+
+    it('deve fechar o status das conexões com Escape e devolver o foco ao botão', () => {
+      flushInitialLoad([], [connectionStatus({})]);
+      const button = query<HTMLButtonElement>('[data-connections-button]')!;
+      button.click();
+      fixture.detectChanges();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+
+      expect(component.showConnections()).toBeFalse();
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('deve expor o status das conexões como disclosure, não como dialog', () => {
+      flushInitialLoad([], [connectionStatus({})]);
+      const button = query<HTMLButtonElement>('[data-connections-button]')!;
+      button.click();
+      const panel = query<HTMLElement>(`#${button.getAttribute('aria-controls')}`);
+      expect(panel).not.toBeNull();
+      expect(panel!.getAttribute('role')).not.toBe('dialog');
+    });
 
     it('não deve mostrar o status das conexões quando elas ainda não chegaram', () => {
       expect(query('[data-connections-button]')).toBeNull();

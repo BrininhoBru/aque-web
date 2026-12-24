@@ -55,6 +55,11 @@ describe('ToastService', () => {
       );
     });
 
+    it('deve devolver o id do toast criado', () => {
+      const id = service.actionable('Falhou.', 'warning', { label: 'Ver', onClick: () => {} });
+      expect(service.toasts()[0].id).toBe(id);
+    });
+
     it('success()/error()/warning() continuam sem ação', () => {
       service.success('a');
       expect(service.toasts()[0].action).toBeUndefined();

@@ -1,4 +1,14 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  OnInit,
+  afterRenderEffect,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { form, FormField, required, minLength, min } from '@angular/forms/signals';
 import {
@@ -70,6 +80,24 @@ interface AssetModel {
   standalone: true,
   imports: [CommonModule, FormField, BrlCurrencyPipe, NgApexchartsModule, CurrencyInputComponent],
   templateUrl: './assets.component.html',
+  styles: [
+    `
+      dialog.sync-details {
+        margin: 0 0 0 auto;
+        width: min(400px, 100%);
+        height: 100%;
+        max-height: 100%;
+        padding: 0;
+        border: 0;
+        background: var(--color-ledger-card);
+        color: var(--color-ledger-ink);
+        box-shadow: var(--shadow-ledger-elevated);
+      }
+      dialog.sync-details::backdrop {
+        background: rgba(44, 36, 22, 0.4);
+      }
+    `,
+  ],
 })
 export class AssetsComponent implements OnInit {
   private readonly assetService = inject(AssetService);
@@ -77,6 +105,30 @@ export class AssetsComponent implements OnInit {
   private readonly personService = inject(PersonService);
   private readonly toast = inject(ToastService);
   private readonly brl = new BrlCurrencyPipe();
+  private readonly syncDetailsDialog =
+    viewChild<ElementRef<HTMLDialogElement>>('syncDetailsDialog');
+  private readonly syncButton = viewChild<ElementRef<HTMLButtonElement>>('syncButton');
+  private readonly connectionsButton =
+    viewChild<ElementRef<HTMLButtonElement>>('connectionsButton');
+  // toast da última sync: some quando outra começa, pra não acumular nem ficar desatualizado
+  private syncToastId: number | null = null;
+
+  constructor() {
+    afterRenderEffect(() => {
+      const dialog = this.syncDetailsDialog()?.nativeElement;
+      if (!dialog) return;
+      const shouldBeOpen = this.showSyncDetails() && !!this.syncResult();
+      if (shouldBeOpen && !dialog.open) dialog.showModal();
+      if (!shouldBeOpen && dialog.open) dialog.close();
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  closeConnectionsOnEscape(): void {
+    if (!this.showConnections()) return;
+    this.showConnections.set(false);
+    this.connectionsButton()?.nativeElement.focus();
+  }
 
   readonly assets = signal<Asset[]>([]);
   readonly persons = signal<Person[]>([]);
@@ -349,6 +401,8 @@ export class AssetsComponent implements OnInit {
   sync(): void {
     if (this.syncing()) return;
     this.syncing.set(true);
+    if (this.syncToastId !== null) this.toast.dismiss(this.syncToastId);
+    this.syncToastId = null;
     this.syncResult.set(null);
     this.showSyncDetails.set(false);
     this.showConnections.set(false);
@@ -368,8 +422,16 @@ export class AssetsComponent implements OnInit {
   }
 
   openSyncDetails(): void {
+    // toast antigo clicado no meio de outra sync: não há resultado pra mostrar
+    if (!this.syncResult()) return;
     this.showConnections.set(false);
     this.showSyncDetails.set(true);
+  }
+
+  // o botão "Ver detalhes" do toast já sumiu quando o painel fecha; o foco volta pro Sincronizar
+  onSyncDetailsClosed(): void {
+    this.showSyncDetails.set(false);
+    this.syncButton()?.nativeElement.focus();
   }
 
   // o resultado da sync é secundário: vira toast, e o detalhe fica no painel lateral
@@ -378,15 +440,20 @@ export class AssetsComponent implements OnInit {
     const failed = result.connections.filter((c) => c.status === 'FAILED');
     if (failed.length > 0) {
       const names = failed.map((c) => c.institution).join(', ');
-      this.toast.actionable(`Sincronização com falha em ${names}`, 'warning', action, {
-        sticky: true,
-      });
+      this.syncToastId = this.toast.actionable(
+        `Sincronização com falha em ${names}`,
+        'warning',
+        action,
+        {
+          sticky: true,
+        },
+      );
       return;
     }
     const total = result.connections.reduce((sum, c) => sum + c.totalValue, 0);
     const count = result.connections.length;
     const label = count === 1 ? 'instituição' : 'instituições';
-    this.toast.actionable(
+    this.syncToastId = this.toast.actionable(
       `Sincronizado · ${count} ${label} · ${this.brl.transform(total)}`,
       'success',
       action,

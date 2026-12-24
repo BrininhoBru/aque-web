@@ -38,17 +38,18 @@ export class ToastService {
     type: ToastType,
     action: ToastAction,
     options: { sticky?: boolean } = {},
-  ): void {
-    this.add(message, type, action, options.sticky);
+  ): number {
+    return this.add(message, type, action, options.sticky);
   }
 
   dismiss(id: number): void {
     this._toasts.update((t) => t.filter((toast) => toast.id !== id));
   }
 
-  private add(message: string, type: ToastType, action?: ToastAction, sticky = false): void {
+  private add(message: string, type: ToastType, action?: ToastAction, sticky = false): number {
     const id = this.nextId++;
     this._toasts.update((t) => [...t, { id, message, type, action }]);
     if (!sticky) setTimeout(() => this.dismiss(id), 4000);
+    return id;
   }
 }

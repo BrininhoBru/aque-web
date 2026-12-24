@@ -11,9 +11,12 @@
   @if (loading()) {
     <div class="cards-grid">
       @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
-        <div class="ledger-card" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
-          <div class="ledger-skeleton" style="height: 11px; width: 80px;"></div>
-          <div class="ledger-skeleton" style="height: 26px; width: 120px;"></div>
+        <div
+          class="ledger-card"
+          style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem"
+        >
+          <div class="ledger-skeleton" style="height: 11px; width: 80px"></div>
+          <div class="ledger-skeleton" style="height: 26px; width: 120px"></div>
         </div>
       }
     </div>
@@ -22,14 +25,20 @@
   @if (!loading() && summary()) {
     <!-- Cards de saldo -->
     <div class="cards-grid">
-      <div class="ledger-card" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem;">
+      <div
+        class="ledger-card"
+        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
+      >
         <span class="ledger-label">Receitas previstas</span>
         <span class="ledger-num-xl" style="color: var(--color-ledger-positive)">
           {{ summary()!.totalIncomeExpected | brlCurrency }}
         </span>
       </div>
 
-      <div class="ledger-card" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem;">
+      <div
+        class="ledger-card"
+        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
+      >
         <span class="ledger-label">Receitas recebidas</span>
         <span class="ledger-num-xl" style="color: var(--color-ledger-positive)">
           {{ summary()!.totalIncomePaid | brlCurrency }}
@@ -38,26 +47,40 @@
 
       <div
         class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem;"
-        [style.border-color]="balanceExpectedPositive() ? 'var(--color-ledger-positive-bd)' : 'var(--color-ledger-negative-bd)'"
+        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
+        [style.border-color]="
+          balanceExpectedPositive()
+            ? 'var(--color-ledger-positive-bd)'
+            : 'var(--color-ledger-negative-bd)'
+        "
       >
         <span class="ledger-label">Saldo previsto</span>
         <span
           class="ledger-num-xl"
-          [style.color]="balanceExpectedPositive() ? 'var(--color-ledger-positive)' : 'var(--color-ledger-negative)'"
+          [style.color]="
+            balanceExpectedPositive()
+              ? 'var(--color-ledger-positive)'
+              : 'var(--color-ledger-negative)'
+          "
         >
           {{ summary()!.balanceExpected | brlCurrency }}
         </span>
       </div>
 
-      <div class="ledger-card" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem;">
+      <div
+        class="ledger-card"
+        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
+      >
         <span class="ledger-label">Despesas previstas</span>
         <span class="ledger-num-xl" style="color: var(--color-ledger-negative)">
           {{ summary()!.totalExpenseExpected | brlCurrency }}
         </span>
       </div>
 
-      <div class="ledger-card" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem;">
+      <div
+        class="ledger-card"
+        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
+      >
         <span class="ledger-label">Despesas pagas</span>
         <span class="ledger-num-xl" style="color: var(--color-ledger-negative)">
           {{ summary()!.totalExpensePaid | brlCurrency }}
@@ -66,19 +89,28 @@
 
       <div
         class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem;"
-        [style.border-color]="balancePaidPositive() ? 'var(--color-ledger-positive-bd)' : 'var(--color-ledger-negative-bd)'"
+        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
+        [style.border-color]="
+          balancePaidPositive()
+            ? 'var(--color-ledger-positive-bd)'
+            : 'var(--color-ledger-negative-bd)'
+        "
       >
         <span class="ledger-label">Saldo pago</span>
         <span
           class="ledger-num-xl"
-          [style.color]="balancePaidPositive() ? 'var(--color-ledger-positive)' : 'var(--color-ledger-negative)'"
+          [style.color]="
+            balancePaidPositive() ? 'var(--color-ledger-positive)' : 'var(--color-ledger-negative)'
+          "
         >
           {{ summary()!.balancePaid | brlCurrency }}
         </span>
       </div>
 
-      <div class="ledger-card" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem;">
+      <div
+        class="ledger-card"
+        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
+      >
         <span class="ledger-label">Despesas pendentes</span>
         <span class="ledger-num-xl" style="color: var(--color-ledger-pending)">
           {{ summary()!.totalExpensePending | brlCurrency }}
@@ -88,8 +120,14 @@
       @if (hasOverdue()) {
         <div
           class="ledger-card"
-          style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem;
-                 background: var(--color-ledger-pending-bg); border-color: var(--color-ledger-pending-bd);"
+          style="
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+            background: var(--color-ledger-pending-bg);
+            border-color: var(--color-ledger-pending-bd);
+          "
         >
           <span class="ledger-label" style="color: var(--color-ledger-pending)">
             ⚠ Atrasado ({{ summary()!.totalOverdueCount }})
@@ -104,25 +142,35 @@
     <!-- Linha 2: Gráfico de pizza + Divisão -->
     <div class="charts-grid">
       <!-- Gráfico por categoria -->
-      <div class="ledger-card" style="display: flex; flex-direction: column; gap: 1rem;">
+      <div class="ledger-card" style="display: flex; flex-direction: column; gap: 1rem">
         <div class="ledger-card-header">
           <h2 class="ledger-h3">Por categoria</h2>
           <div class="btn-row">
-            @for (opt of [['DESPESA', 'Despesas'], ['RECEITA', 'Receitas']]; track opt[0]) {
+            @for (
+              opt of [
+                ['DESPESA', 'Despesas'],
+                ['RECEITA', 'Receitas'],
+              ];
+              track opt[0]
+            ) {
               <button
                 class="btn btn-sm"
                 [class.btn-primary]="pieFilter() === opt[0]"
                 [class.btn-secondary]="pieFilter() !== opt[0]"
                 (click)="setPieFilter(opt[0])"
-              >{{ opt[1] }}</button>
+              >
+                {{ opt[1] }}
+              </button>
             }
           </div>
         </div>
 
-        <div style="padding: 0 1rem 1rem;">
+        <div style="padding: 0 1rem 1rem">
           @if (filteredByCategory().length === 0) {
-            <div class="ledger-empty" style="padding: 2rem;">
-              <p class="ledger-empty-desc">Sem {{ pieFilter() === 'DESPESA' ? 'despesas' : 'receitas' }} no mês.</p>
+            <div class="ledger-empty" style="padding: 2rem">
+              <p class="ledger-empty-desc">
+                Sem {{ pieFilter() === 'DESPESA' ? 'despesas' : 'receitas' }} no mês.
+              </p>
             </div>
           } @else {
             <apx-chart
@@ -140,49 +188,81 @@
       </div>
 
       <!-- Divisão por pessoa -->
-      <div class="ledger-card" style="display: flex; flex-direction: column;">
+      <div class="ledger-card" style="display: flex; flex-direction: column">
         <div class="ledger-card-header">
           <h2 class="ledger-h3">Divisão do mês</h2>
           <a routerLink="/split" class="btn-ghost btn-sm">Configurar →</a>
         </div>
 
-        <div style="padding: 1.25rem; flex: 1;">
+        <div style="padding: 1.25rem; flex: 1">
           @if (splitError() || !split()) {
             <div class="ledger-empty">
               <p class="ledger-empty-title">Sem regra configurada</p>
-              <p class="ledger-empty-desc">Defina como as despesas são divididas entre as pessoas.</p>
+              <p class="ledger-empty-desc">
+                Defina como as despesas são divididas entre as pessoas.
+              </p>
               <a routerLink="/split" class="btn-secondary btn-sm">Configurar agora</a>
             </div>
           } @else {
-            <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;">
-              <span class="ledger-label" style="margin-bottom: 0;">Total de despesas previstas</span>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem">
+              <span class="ledger-label" style="margin-bottom: 0">Total de despesas previstas</span>
               <span class="ledger-num-lg" style="color: var(--color-ledger-ink)">
                 {{ split()!.totalExpenseExpected | brlCurrency }}
               </span>
             </div>
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="display: flex; flex-direction: column; gap: 1rem">
               @for (item of split()!.items; track item.person.id) {
-                <div style="display: flex; flex-direction: column; gap: 0.375rem;">
-                  <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.375rem">
+                  <div style="display: flex; align-items: center; justify-content: space-between">
+                    <div style="display: flex; align-items: center; gap: 0.5rem">
                       <div
                         style="
-                          width: 28px; height: 28px; border-radius: 50%;
+                          width: 28px;
+                          height: 28px;
+                          border-radius: 50%;
                           background: var(--color-ledger-stripe);
                           border: 1px solid var(--color-ledger-border-md);
-                          display: flex; align-items: center; justify-content: center;
-                          font-family: var(--font-serif); font-size: 13px; font-weight: 700;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          font-family: var(--font-serif);
+                          font-size: 13px;
+                          font-weight: 700;
                           color: var(--color-ledger-ink-md);
                         "
-                      >{{ item.person.name.charAt(0).toUpperCase() }}</div>
-                      <span class="text-body-sm font-medium" style="color: var(--color-ledger-ink)">{{ item.person.name }}</span>
-                      <span class="text-body-sm" style="color: var(--color-ledger-ink-lt)">{{ item.percentage }}%</span>
+                      >
+                        {{ item.person.name.charAt(0).toUpperCase() }}
+                      </div>
+                      <span
+                        class="text-body-sm font-medium"
+                        style="color: var(--color-ledger-ink)"
+                        >{{ item.person.name }}</span
+                      >
+                      <span class="text-body-sm" style="color: var(--color-ledger-ink-lt)"
+                        >{{ item.percentage }}%</span
+                      >
                     </div>
-                    <span class="ledger-num" style="font-weight: 500; color: var(--color-ledger-ink)">{{ item.amount | brlCurrency }}</span>
+                    <span
+                      class="ledger-num"
+                      style="font-weight: 500; color: var(--color-ledger-ink)"
+                      >{{ item.amount | brlCurrency }}</span
+                    >
                   </div>
-                  <div style="height: 5px; background: var(--color-ledger-border-lt); border-radius: 99px; overflow: hidden;">
+                  <div
+                    style="
+                      height: 5px;
+                      background: var(--color-ledger-border-lt);
+                      border-radius: 99px;
+                      overflow: hidden;
+                    "
+                  >
                     <div
-                      style="height: 100%; background: var(--color-ledger-accent); border-radius: 99px; transition: width 0.5s ease;"
+                      style="
+                        height: 100%;
+                        background: var(--color-ledger-accent);
+                        border-radius: 99px;
+                        transition: width 0.5s ease;
+                      "
                       [style.width.%]="item.percentage"
                     ></div>
                   </div>
@@ -195,24 +275,32 @@
     </div>
 
     <!-- Linha 3: Evolução anual -->
-    <div class="ledger-card" style="display: flex; flex-direction: column;">
+    <div class="ledger-card" style="display: flex; flex-direction: column">
       <div class="ledger-card-header">
         <h2 class="ledger-h3">Evolução {{ monthYear.year() }}</h2>
         <div class="btn-row">
-          @for (opt of [['EXPECTED', 'Previsto'], ['PAID', 'Pago']]; track opt[0]) {
+          @for (
+            opt of [
+              ['EXPECTED', 'Previsto'],
+              ['PAID', 'Pago'],
+            ];
+            track opt[0]
+          ) {
             <button
               class="btn btn-sm"
               [class.btn-primary]="lineFilter() === opt[0]"
               [class.btn-secondary]="lineFilter() !== opt[0]"
               (click)="setLineFilter(opt[0])"
-            >{{ opt[1] }}</button>
+            >
+              {{ opt[1] }}
+            </button>
           }
         </div>
       </div>
 
-      <div style="padding: 0 1rem 1rem;">
+      <div style="padding: 0 1rem 1rem">
         @if (evolution().length === 0) {
-          <div class="ledger-empty" style="padding: 2rem;">
+          <div class="ledger-empty" style="padding: 2rem">
             <p class="ledger-empty-desc">Sem dados de evolução para o ano.</p>
           </div>
         } @else {

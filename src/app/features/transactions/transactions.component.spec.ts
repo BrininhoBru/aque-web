@@ -432,7 +432,11 @@ describe('TransactionsComponent', () => {
           provideRouter([]),
           {
             provide: ActivatedRoute,
-            useValue: { snapshot: { queryParamMap: convertToParamMap(writtenParams as Record<string, string>) } },
+            useValue: {
+              snapshot: {
+                queryParamMap: convertToParamMap(writtenParams as Record<string, string>),
+              },
+            },
           },
         ],
       });
@@ -561,14 +565,13 @@ describe('TransactionsComponent', () => {
     // não pela regra de appearance que é o que este teste precisa travar.
     it('os checkboxes de seleção têm appearance nativa, não appearance:none', () => {
       fixture.detectChanges();
-      httpMock.expectOne((r) => r.url === '/api/transactions').flush([
-        tx({ id: '1', status: 'PENDENTE' }),
-      ]);
+      httpMock
+        .expectOne((r) => r.url === '/api/transactions')
+        .flush([tx({ id: '1', status: 'PENDENTE' })]);
       fixture.detectChanges();
 
-      const checkboxes: NodeListOf<HTMLInputElement> = fixture.nativeElement.querySelectorAll(
-        'input[type="checkbox"]',
-      );
+      const checkboxes: NodeListOf<HTMLInputElement> =
+        fixture.nativeElement.querySelectorAll('input[type="checkbox"]');
       expect(checkboxes.length).toBeGreaterThan(0);
       checkboxes.forEach((checkbox) => {
         expect(getComputedStyle(checkbox).appearance).not.toBe('none');

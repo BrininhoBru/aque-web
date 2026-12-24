@@ -1,7 +1,15 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { form, FormField, required, minLength, min } from '@angular/forms/signals';
-import { NgApexchartsModule, ApexNonAxisChartSeries, ApexChart, ApexLegend, ApexTooltip, ApexDataLabels, ApexPlotOptions } from 'ng-apexcharts';
+import {
+  NgApexchartsModule,
+  ApexNonAxisChartSeries,
+  ApexChart,
+  ApexLegend,
+  ApexTooltip,
+  ApexDataLabels,
+  ApexPlotOptions,
+} from 'ng-apexcharts';
 import { AssetService } from '../../core/services/asset.service';
 import { PersonService } from '../../core/services/person.service';
 import { ToastService } from '../../shared/services/toast.service';
@@ -118,7 +126,9 @@ export class AssetsComponent implements OnInit {
   readonly divergingSheets = computed(
     () => this.importResult()?.sheets?.filter((s) => s.totalRead !== s.totalPersisted) ?? [],
   );
-  readonly informationalErrors = computed(() => this.importResult()?.errors.filter((e) => e.isInformational) ?? []);
+  readonly informationalErrors = computed(
+    () => this.importResult()?.errors.filter((e) => e.isInformational) ?? [],
+  );
 
   readonly allocationByType = computed(() => {
     const groups = new Map<AssetType, Asset[]>();
@@ -277,9 +287,7 @@ export class AssetsComponent implements OnInit {
     const id = this.editingId();
     const payload = { name, type, currentValue, personId };
 
-    const request$ = id
-      ? this.assetService.update(id, payload)
-      : this.assetService.create(payload);
+    const request$ = id ? this.assetService.update(id, payload) : this.assetService.create(payload);
 
     request$.subscribe({
       next: () => {
@@ -330,7 +338,9 @@ export class AssetsComponent implements OnInit {
     this.assetService.importXlsx(file).subscribe({
       next: (result) => {
         this.importResult.set(result);
-        this.toast.success(`${result.created.length} criado(s), ${result.updated.length} atualizado(s).`);
+        this.toast.success(
+          `${result.created.length} criado(s), ${result.updated.length} atualizado(s).`,
+        );
         this.load();
         this.loadNetWorth();
         this.importing.set(false);

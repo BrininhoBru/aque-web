@@ -68,9 +68,7 @@ describe('CurrencyInputComponent', () => {
   it('deve chegar no mesmo número colando com vírgula, com ponto ou sem separador', () => {
     for (const colado of ['1.234,56', '1234,56', '1234.56']) {
       digitar(fixture, colado);
-      expect(host.model().amount)
-        .withContext(`colando "${colado}"`)
-        .toBe(1234.56);
+      expect(host.model().amount).withContext(`colando "${colado}"`).toBe(1234.56);
     }
   });
 

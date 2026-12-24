@@ -44,7 +44,9 @@ describe('ToastComponent', () => {
     toastService.success('Salvo!');
     fixture.detectChanges();
 
-    const closeButton: HTMLButtonElement = fixture.nativeElement.querySelector('.animate-slide-in button');
+    const closeButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.animate-slide-in button',
+    );
     closeButton.click();
     fixture.detectChanges();
 

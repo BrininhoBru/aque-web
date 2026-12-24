@@ -66,8 +66,18 @@ describe('AssetsComponent', () => {
       totalRead: 0,
       totalPersisted: 0,
       errors: [
-        { sheet: 'Acoes', row: 3, message: 'Produto vazio (possível linha de total/rodapé)', isInformational: true },
-        { sheet: 'Renda Fixa', row: 5, message: 'Valor atualizado indisponível', isInformational: false },
+        {
+          sheet: 'Acoes',
+          row: 3,
+          message: 'Produto vazio (possível linha de total/rodapé)',
+          isInformational: true,
+        },
+        {
+          sheet: 'Renda Fixa',
+          row: 5,
+          message: 'Valor atualizado indisponível',
+          isInformational: false,
+        },
       ],
     };
     component.importResult.set(result);
@@ -78,9 +88,30 @@ describe('AssetsComponent', () => {
 
   it('agrupa o patrimônio por tipo somando o valor de cada ativo', () => {
     const assets: Asset[] = [
-      { id: '1', name: 'VALE3', type: 'ACAO', currentValue: 100, externalCode: 'VALE3', person: null },
-      { id: '2', name: 'BTCI11', type: 'FUNDO', currentValue: 50, externalCode: 'BTCI11', person: null },
-      { id: '3', name: 'PETR4', type: 'ACAO', currentValue: 200, externalCode: 'PETR4', person: null },
+      {
+        id: '1',
+        name: 'VALE3',
+        type: 'ACAO',
+        currentValue: 100,
+        externalCode: 'VALE3',
+        person: null,
+      },
+      {
+        id: '2',
+        name: 'BTCI11',
+        type: 'FUNDO',
+        currentValue: 50,
+        externalCode: 'BTCI11',
+        person: null,
+      },
+      {
+        id: '3',
+        name: 'PETR4',
+        type: 'ACAO',
+        currentValue: 200,
+        externalCode: 'PETR4',
+        person: null,
+      },
     ];
     component.assets.set(assets);
 
@@ -124,8 +155,18 @@ describe('AssetsComponent', () => {
       component.importResult.set(
         resultado({
           errors: [
-            { sheet: 'Acoes', row: 3, message: 'Valor atualizado indisponível', isInformational: false },
-            { sheet: 'Renda Fixa', row: 0, message: 'Total persistido diverge do total lido', isInformational: false },
+            {
+              sheet: 'Acoes',
+              row: 3,
+              message: 'Valor atualizado indisponível',
+              isInformational: false,
+            },
+            {
+              sheet: 'Renda Fixa',
+              row: 0,
+              message: 'Total persistido diverge do total lido',
+              isInformational: false,
+            },
             { sheet: 'Acoes', row: 5, message: 'Produto vazio', isInformational: true },
           ],
         }),
@@ -151,7 +192,10 @@ describe('AssetsComponent', () => {
     });
 
     it('deve tirar o ativo da lista de ausentes ao excluí-lo', () => {
-      component.importResult.set({ ...resultado({}), missing: [ativo({ id: 'a1' }), ativo({ id: 'a2' })] });
+      component.importResult.set({
+        ...resultado({}),
+        missing: [ativo({ id: 'a1' }), ativo({ id: 'a2' })],
+      });
 
       component.askDelete('a1');
       component.confirmDelete();

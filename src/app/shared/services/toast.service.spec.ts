@@ -88,5 +88,23 @@ describe('ToastService', () => {
         jasmine.clock().uninstall();
       }
     });
+
+    it('não deve remover automaticamente quando o toast acionável é sticky', () => {
+      jasmine.clock().install();
+      try {
+        service.actionable(
+          'Falhou.',
+          'warning',
+          { label: 'Ver', onClick: () => {} },
+          { sticky: true },
+        );
+
+        jasmine.clock().tick(10000);
+
+        expect(service.toasts().length).toBe(1);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
   });
 });

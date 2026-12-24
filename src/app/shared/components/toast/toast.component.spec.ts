@@ -88,6 +88,30 @@ describe('ToastComponent', () => {
       expect(success).not.toBe(error);
       expect(error).not.toBe(warning);
     });
+
+    it('deve usar os tokens semânticos do ledger por tipo, sem cor fixa', () => {
+      const cases = [
+        ['success', 'positive'],
+        ['error', 'negative'],
+        ['warning', 'pending'],
+      ] as const;
+      for (const [type, token] of cases) {
+        const css = component.toastClass({ id: 1, message: '', type });
+        expect(css).toContain(`--color-ledger-${token}-bg`);
+        expect(css).toContain(`--color-ledger-${token}-bd`);
+        expect(css).not.toMatch(/#[0-9a-f]{3,8}/i);
+      }
+    });
+  });
+
+  it('deve dar nome acessível ao botão de fechar', () => {
+    toastService.success('Salvo!');
+    fixture.detectChanges();
+
+    const closeButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.animate-slide-in button:last-of-type',
+    );
+    expect(closeButton.getAttribute('aria-label')).toBe('Fechar aviso');
   });
 
   describe('toastIcon()', () => {

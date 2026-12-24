@@ -30,15 +30,15 @@
     "@angular/forms": "^21.2.6",
     "@angular/platform-browser": "^21.2.6",
     "@angular/router": "^21.2.6",
-    "@tailwindcss/postcss": "^4.2.2",
-    "@tailwindcss/vite": "^4.2.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
     "apexcharts": "^5.10.4",
     "ng-apexcharts": "^2.3.0",
     "postcss": "^8.5.8",
     "rxjs": "~7.8.0",
     "tailwindcss": "^4.2.2",
-    "tslib": "^2.3.0",
-    "zone.js": "^0.16.1"
+    "tslib": "^2.9.1",
+    "zone.js": "^0.16.4"
   },
   "devDependencies": {
     "@angular/build": "^21.2.5",
@@ -50,7 +50,7 @@
     "karma-chrome-launcher": "~3.2.0",
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "^2.2.0",
+    "karma-jasmine-html-reporter": "^2.3.0",
     "prettier": "3.10.3",
     "typescript": "^5.9.3"
   }

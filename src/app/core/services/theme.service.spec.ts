@@ -8,10 +8,15 @@ function mockMatchMedia(matches: boolean): void {
 }
 
 describe('ThemeService', () => {
-  afterEach(() => {
+  // limpa antes também: outro spec que mexe no tema (ex.: AssetsComponent) pode ter deixado
+  // 'dark' salvo, e com a ordem aleatória do Jasmine isso vazava pra cá
+  function resetTheme(): void {
     localStorage.clear();
     document.documentElement.classList.remove('dark');
-  });
+  }
+
+  beforeEach(resetTheme);
+  afterEach(resetTheme);
 
   it('deve criar o serviço', () => {
     mockMatchMedia(false);

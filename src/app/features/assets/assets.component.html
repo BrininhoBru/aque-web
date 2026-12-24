@@ -3,139 +3,128 @@
   <div class="page-header" style="flex-wrap: wrap; gap: 0.75rem">
     <div>
       <h1 class="ledger-h1">Patrimônio</h1>
-      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">
+      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-md)">
         Seus ativos e investimentos
       </p>
-      @if (connections(); as connectionList) {
-        <ul
-          class="text-body-sm"
-          style="
-            margin-top: 0.25rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.125rem;
-            color: var(--color-ledger-ink-lt);
-          "
-        >
-          @for (conn of connectionList; track $index) {
-            <li>
-              {{ conn.institution }} ·
-              @if (conn.lastSuccessAt) {
-                atualizado {{ conn.lastSuccessAt | date: 'dd/MM HH:mm' }}
-              } @else {
-                nunca sincronizado
-              }
-              @if (conn.lastError) {
-                <span style="color: var(--color-ledger-negative)"
-                  >· {{ syncErrorLabel(conn.lastError) }}</span
-                >
-              }
-            </li>
-          } @empty {
-            <li>Pluggy não configurada</li>
-          }
-        </ul>
-      }
     </div>
-    <div class="btn-row">
-      <button class="btn-secondary" (click)="openCreate()">
-        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+    <div class="btn-row" style="position: relative; flex-wrap: wrap">
+      @if (lastUpdatedLabel(); as label) {
+        <button
+          #connectionsButton
+          data-connections-button
+          aria-controls="connections-status"
+          class="btn-ghost"
+          style="min-height: 44px; font-size: 13px"
+          [attr.aria-expanded]="showConnections()"
+          (click)="showConnections.set(!showConnections())"
+        >
+          {{ label }}
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      }
+      <button class="btn-secondary" style="min-height: 44px" (click)="openCreate()">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
         </svg>
         Novo Ativo
       </button>
-      <button class="btn-primary" [disabled]="syncing()" (click)="sync()">
-        {{ syncing() ? 'Sincronizando...' : 'Sincronizar agora' }}
-      </button>
-    </div>
-  </div>
-
-  <!-- Dashboard / Relatório -->
-  <div class="btn-row">
-    <button
-      class="btn btn-sm"
-      [class.btn-primary]="viewMode() === 'DASHBOARD'"
-      [class.btn-secondary]="viewMode() !== 'DASHBOARD'"
-      (click)="setViewMode('DASHBOARD')"
-    >
-      Dashboard
-    </button>
-    <button
-      class="btn btn-sm"
-      [class.btn-primary]="viewMode() === 'RELATORIO'"
-      [class.btn-secondary]="viewMode() !== 'RELATORIO'"
-      (click)="setViewMode('RELATORIO')"
-    >
-      Relatório
-    </button>
-  </div>
-
-  <!-- Patrimônio total -->
-  <div
-    class="ledger-card"
-    style="
-      padding: 1.25rem 1.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    "
-  >
-    <span class="ledger-label" style="margin: 0">Patrimônio Total</span>
-    <span
-      [class.ledger-h2]="viewMode() === 'DASHBOARD'"
-      [class.ledger-h3]="viewMode() === 'RELATORIO'"
-      style="color: var(--color-ledger-ink)"
-      >{{ netWorth() | brlCurrency }}</span
-    >
-  </div>
-
-  <!-- Resultado da última sincronização: uma linha por conexão, um dismiss pro conjunto -->
-  @if (syncResult(); as result) {
-    <div class="ledger-card" style="padding: 1rem 1.5rem">
-      <div style="display: flex; align-items: center; justify-content: space-between">
-        <p class="font-medium" style="color: var(--color-ledger-ink); margin: 0">
-          Sincronização concluída
-        </p>
-        <button
-          class="btn-ghost btn-icon"
-          aria-label="Fechar resultado da sincronização"
-          (click)="dismissSyncResult()"
-        >
-          ✕
-        </button>
-      </div>
-      <ul style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem">
-        @for (conn of result.connections; track $index) {
-          @if (conn.status === 'SUCCESS') {
-            <li class="text-body-sm" style="color: var(--color-ledger-ink)">
-              {{ conn.institution }}: {{ conn.imported }} ativo(s) ·
-              {{ conn.totalValue | brlCurrency }}
-              @if (conn.ignored.length > 0) {
-                <ul
-                  style="
-                    margin-top: 0.25rem;
-                    padding-left: 1rem;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 0.125rem;
-                    color: var(--color-ledger-ink-lt);
-                  "
-                >
-                  @for (item of conn.ignored; track $index) {
-                    <li>{{ item.name }} — {{ ignoredReasonLabel(item.reason) }}</li>
-                  }
-                </ul>
-              }
-            </li>
-          } @else {
-            <li class="text-body-sm" style="color: var(--color-ledger-negative)">
-              {{ conn.institution }}: falhou — {{ syncErrorLabel(conn.error) }}
-            </li>
-          }
+      <button
+        #syncButton
+        data-sync-button
+        class="btn-primary"
+        style="position: relative; min-height: 44px"
+        [disabled]="syncing()"
+        (click)="sync()"
+      >
+        {{ syncing() ? 'Sincronizando...' : 'Sincronizar' }}
+        @if (hasConnectionError()) {
+          <span
+            data-error-dot
+            role="img"
+            aria-label="Há conexão com erro"
+            style="
+              position: absolute;
+              top: -4px;
+              right: -4px;
+              width: 12px;
+              height: 12px;
+              border-radius: 50%;
+              background: var(--color-ledger-negative);
+              border: 2px solid var(--color-ledger-page);
+            "
+          ></span>
         }
-      </ul>
+      </button>
+
+      <!-- Status por conexão: detalhe sob demanda, não ocupa o cabeçalho -->
+      @if (showConnections()) {
+        <div
+          id="connections-status"
+          class="ledger-card"
+          style="
+            position: absolute;
+            top: 52px;
+            left: 0;
+            z-index: 20;
+            width: 320px;
+            padding: 0.75rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            box-shadow: var(--shadow-ledger-elevated);
+          "
+        >
+          <span class="ledger-label" style="margin: 0; color: var(--color-ledger-ink-md)"
+            >Conexões Pluggy</span
+          >
+          <ul
+            class="text-body-sm"
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 0.375rem;
+              color: var(--color-ledger-ink-md);
+            "
+          >
+            @for (conn of connections(); track $index) {
+              <li>
+                {{ conn.institution }} ·
+                @if (conn.lastSuccessAt) {
+                  atualizado {{ conn.lastSuccessAt | date: 'dd/MM HH:mm' }}
+                } @else {
+                  nunca sincronizado
+                }
+                @if (conn.lastError) {
+                  <span style="color: var(--color-ledger-negative)"
+                    >· {{ syncErrorLabel(conn.lastError) }}</span
+                  >
+                }
+              </li>
+            }
+          </ul>
+          @if (syncResult()) {
+            <button
+              class="btn-ghost btn-sm"
+              style="align-self: flex-start"
+              (click)="openSyncDetails()"
+            >
+              Ver última sincronização
+            </button>
+          }
+        </div>
+      }
     </div>
-  }
+  </div>
 
   <!-- Loading -->
   @if (loading()) {
@@ -150,7 +139,7 @@
   @if (!loading() && assets().length === 0) {
     <div class="ledger-card">
       <div class="ledger-empty">
-        <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24">
+        <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"
           />
@@ -162,212 +151,250 @@
     </div>
   }
 
-  @if (!loading() && assets().length > 0 && viewMode() === 'DASHBOARD') {
-    <!-- Composição por tipo -->
-    <div class="ledger-card" style="padding: 1rem 1.5rem">
-      <p class="ledger-label">Composição por Tipo</p>
-      <apx-chart
-        [series]="allocationChartOptions().series"
-        [chart]="allocationChartOptions().chart"
-        [labels]="allocationChartOptions().labels"
-        [legend]="allocationChartOptions().legend"
-        [tooltip]="allocationChartOptions().tooltip"
-        [dataLabels]="allocationChartOptions().dataLabels"
-        [plotOptions]="allocationChartOptions().plotOptions"
-        [colors]="allocationChartOptions().colors"
-      />
-    </div>
+  @if (!loading() && assets().length > 0) {
+    <!-- Patrimônio total: o número que a tela existe pra mostrar -->
+    <section class="ledger-card" aria-label="Patrimônio total" style="padding: 1.75rem 2rem">
+      <span class="ledger-label" style="color: var(--color-ledger-ink-md)">Patrimônio Total</span>
+      <div
+        style="
+          font-family: var(--font-mono);
+          font-size: clamp(2rem, 5vw, 3rem);
+          font-weight: 500;
+          letter-spacing: -0.02em;
+          line-height: 1.1;
+          color: var(--color-ledger-ink);
+        "
+      >
+        {{ netWorth() | brlCurrency }}
+      </div>
+      <p class="text-body-sm" style="margin-top: 0.75rem; color: var(--color-ledger-ink-md)">
+        {{ assets().length }} {{ assets().length === 1 ? 'ativo' : 'ativos' }} em
+        {{ allocationByInstitution().length }}
+        {{ allocationByInstitution().length === 1 ? 'instituição' : 'instituições' }}
+      </p>
+    </section>
 
-    <div style="display: flex; flex-direction: column; gap: 0.5rem">
-      <p class="ledger-label">Ativos</p>
-      <div class="ledger-card" style="overflow-x: auto">
-        <div
-          style="
-            display: grid;
-            grid-template-columns: 1fr 120px 120px 90px 140px 120px 80px;
-            gap: 0.75rem;
-            padding: 0.625rem 1.25rem;
-            border-bottom: 2px solid var(--color-ledger-border-md);
-            background: var(--color-ledger-surface);
-          "
-        >
-          <span class="ledger-label" style="margin: 0">Nome</span>
-          <span class="ledger-label" style="margin: 0">Tipo</span>
-          <span class="ledger-label" style="margin: 0">Instituição</span>
-          <span class="ledger-label" style="margin: 0">Compra</span>
-          <span class="ledger-label" style="margin: 0">Pessoa</span>
-          <span class="ledger-label" style="margin: 0; text-align: right">Valor</span>
-          <span class="ledger-label" style="margin: 0; text-align: right">Ações</span>
-        </div>
+    <!-- Composição -->
+    <div
+      style="
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+      "
+    >
+      <section class="ledger-card" style="padding: 1.25rem 1.5rem">
+        <h2 class="ledger-h2">Por tipo</h2>
+        <apx-chart
+          [series]="allocationChartOptions().series"
+          [chart]="allocationChartOptions().chart"
+          [labels]="allocationChartOptions().labels"
+          [legend]="allocationChartOptions().legend"
+          [tooltip]="allocationChartOptions().tooltip"
+          [dataLabels]="allocationChartOptions().dataLabels"
+          [plotOptions]="allocationChartOptions().plotOptions"
+          [colors]="allocationChartOptions().colors"
+        />
+      </section>
 
-        @for (asset of assets(); track asset.id) {
-          <div
-            data-asset-row
-            style="
-              display: grid;
-              grid-template-columns: 1fr 120px 120px 90px 140px 120px 80px;
-              align-items: center;
-              gap: 0.75rem;
-              padding: 0.75rem 1.25rem;
-              border-bottom: 1px solid var(--color-ledger-border-lt);
-            "
-          >
-            <span class="font-medium truncate" style="color: var(--color-ledger-ink)">{{
-              asset.name
-            }}</span>
-            <span class="text-body-sm">{{ typeLabel(asset.type) }}</span>
-            <span
-              data-col="institution"
-              class="text-body-sm truncate"
-              style="color: var(--color-ledger-ink-lt)"
-              >{{ asset.institution ?? '—' }}</span
-            >
-            <span
-              data-col="purchaseDate"
+      <section
+        class="ledger-card"
+        style="padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 0.875rem"
+      >
+        <h2 class="ledger-h2">Por instituição</h2>
+        @for (inst of allocationByInstitution(); track inst.institution) {
+          <div style="display: flex; flex-direction: column; gap: 0.375rem">
+            <div
               class="text-body-sm"
-              style="color: var(--color-ledger-ink-lt)"
-              >{{ asset.purchaseDate ? (asset.purchaseDate | date: 'dd/MM/yyyy') : '—' }}</span
+              style="display: flex; justify-content: space-between; gap: 1rem"
             >
-            <span class="text-body-sm truncate" style="color: var(--color-ledger-ink-lt)">{{
-              asset.person?.name ?? '—'
-            }}</span>
-            <span class="text-body-sm" style="text-align: right; color: var(--color-ledger-ink)">{{
-              asset.currentValue | brlCurrency
-            }}</span>
-            <div style="display: flex; align-items: center; justify-content: flex-end; gap: 2px">
-              <!-- ativo da Pluggy é só-leitura: o backend responde 409 a PUT/DELETE -->
-              @if (asset.source !== 'PLUGGY') {
-                <button class="btn-ghost btn-icon" (click)="openEdit(asset)" title="Editar">
-                  <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                    <path
-                      d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                    />
-                  </svg>
-                </button>
-                <button class="btn-danger btn-icon" (click)="askDelete(asset.id)" title="Excluir">
-                  <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                    <path
-                      d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
-                    />
-                  </svg>
-                </button>
-              }
+              <span>{{ inst.institution }}</span>
+              <span class="ledger-num" style="font-size: 14px">{{ inst.total | brlCurrency }}</span>
+            </div>
+            <div
+              style="height: 8px; background: var(--color-ledger-stripe); border-radius: 4px"
+              aria-hidden="true"
+            >
+              <div
+                style="height: 100%; background: var(--color-ledger-accent); border-radius: 4px"
+                [style.width.%]="inst.share"
+              ></div>
             </div>
           </div>
         }
-      </div>
+      </section>
     </div>
-  }
 
-  @if (!loading() && assets().length > 0 && viewMode() === 'RELATORIO') {
-    <div style="display: flex; flex-direction: column; gap: 0.5rem">
-      <p class="ledger-label">Ativos por Tipo</p>
-      <div class="ledger-card" style="overflow-x: auto">
-        <div
-          style="
-            display: grid;
-            grid-template-columns: 1fr 120px 90px 140px 120px 80px;
-            gap: 0.75rem;
-            padding: 0.625rem 1.25rem;
-            border-bottom: 2px solid var(--color-ledger-border-md);
-          "
-        >
-          <span class="ledger-label" style="margin: 0">Nome</span>
-          <span class="ledger-label" style="margin: 0">Instituição</span>
-          <span class="ledger-label" style="margin: 0">Compra</span>
-          <span class="ledger-label" style="margin: 0">Pessoa</span>
-          <span class="ledger-label" style="margin: 0; text-align: right">Valor</span>
-          <span class="ledger-label" style="margin: 0; text-align: right">Ações</span>
-        </div>
-        @for (group of allocationByType(); track group.type) {
-          <div
-            style="
-              padding: 0.5rem 1.25rem;
-              background: var(--color-ledger-surface);
-              border-bottom: 2px solid var(--color-ledger-border-md);
-            "
-          >
-            <span class="ledger-label" style="margin: 0">{{ group.label }}</span>
-          </div>
-
-          @for (asset of group.items; track asset.id) {
-            <div
-              data-asset-row
-              style="
-                display: grid;
-                grid-template-columns: 1fr 120px 90px 140px 120px 80px;
-                align-items: center;
-                gap: 0.75rem;
-                padding: 0.5rem 1.25rem;
-                border-bottom: 1px solid var(--color-ledger-border-lt);
-              "
-            >
-              <span class="font-medium truncate" style="color: var(--color-ledger-ink)">{{
-                asset.name
-              }}</span>
-              <span
-                data-col="institution"
-                class="text-body-sm truncate"
-                style="color: var(--color-ledger-ink-lt)"
-                >{{ asset.institution ?? '—' }}</span
-              >
-              <span
-                data-col="purchaseDate"
-                class="text-body-sm"
-                style="color: var(--color-ledger-ink-lt)"
-                >{{ asset.purchaseDate ? (asset.purchaseDate | date: 'dd/MM/yyyy') : '—' }}</span
-              >
-              <span class="text-body-sm truncate" style="color: var(--color-ledger-ink-lt)">{{
-                asset.person?.name ?? '—'
-              }}</span>
-              <span
-                class="text-body-sm"
-                style="text-align: right; color: var(--color-ledger-ink)"
-                >{{ asset.currentValue | brlCurrency }}</span
-              >
-              <div style="display: flex; align-items: center; justify-content: flex-end; gap: 2px">
-                <!-- ativo da Pluggy é só-leitura: o backend responde 409 a PUT/DELETE -->
-                @if (asset.source !== 'PLUGGY') {
-                  <button class="btn-ghost btn-icon" (click)="openEdit(asset)" title="Editar">
-                    <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                      <path
-                        d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                      />
-                    </svg>
-                  </button>
-                  <button class="btn-danger btn-icon" (click)="askDelete(asset.id)" title="Excluir">
-                    <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                      <path
-                        d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
-                      />
-                    </svg>
-                  </button>
-                }
-              </div>
-            </div>
-          }
-
+    <!-- Ativos agrupados por tipo -->
+    <section style="display: flex; flex-direction: column; gap: 0.75rem">
+      <h2 class="ledger-h2">Ativos</h2>
+      @for (group of allocationByType(); track group.type) {
+        <div data-asset-group class="ledger-card" style="overflow-x: auto">
           <div
             style="
               display: flex;
-              align-items: center;
               justify-content: space-between;
-              padding: 0.5rem 1.25rem;
-              border-bottom: 2px solid var(--color-ledger-border-md);
+              align-items: baseline;
+              gap: 0.75rem;
+              padding: 0.875rem 1rem;
             "
           >
-            <span class="text-body-sm" style="color: var(--color-ledger-ink-lt)"
-              >Subtotal {{ group.label }}</span
-            >
-            <span class="text-body-sm font-medium" style="color: var(--color-ledger-ink)">{{
-              group.total | brlCurrency
-            }}</span>
+            <h3 class="ledger-h3">
+              {{ group.label }}
+              <span
+                class="text-body-sm"
+                style="
+                  font-family: var(--font-sans);
+                  font-weight: 400;
+                  color: var(--color-ledger-ink-md);
+                "
+              >
+                · {{ group.share | number: '1.0-0' }}%
+              </span>
+            </h3>
+            <span class="ledger-num" style="font-weight: 500">{{ group.total | brlCurrency }}</span>
           </div>
-        }
-      </div>
-    </div>
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 55%">Ativo</th>
+                <th scope="col" style="width: 25%">Instituição</th>
+                <th scope="col" class="col-num" style="width: 20%">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (asset of group.items; track asset.id) {
+                <tr data-asset-row>
+                  <td>
+                    <div style="display: flex; align-items: center; gap: 0.5rem">
+                      <span class="font-medium">{{ asset.name }}</span>
+                      <!-- ativo da Pluggy é só-leitura: o backend responde 409 a PUT/DELETE -->
+                      @if (asset.source !== 'PLUGGY') {
+                        <span
+                          class="text-body-sm"
+                          style="
+                            font-size: 11px;
+                            padding: 1px 6px;
+                            border: 1px solid var(--color-ledger-border-md);
+                            border-radius: var(--radius-ledger-sm);
+                            color: var(--color-ledger-ink-md);
+                          "
+                          >manual</span
+                        >
+                        <span style="margin-left: auto; display: flex; gap: 2px">
+                          <button
+                            class="btn-ghost btn-icon"
+                            title="Editar"
+                            [attr.aria-label]="'Editar ' + asset.name"
+                            (click)="openEdit(asset)"
+                          >
+                            <svg
+                              width="13"
+                              height="13"
+                              fill="currentColor"
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                              />
+                            </svg>
+                          </button>
+                          <button
+                            class="btn-danger btn-icon"
+                            title="Excluir"
+                            [attr.aria-label]="'Excluir ' + asset.name"
+                            (click)="askDelete(asset.id)"
+                          >
+                            <svg
+                              width="13"
+                              height="13"
+                              fill="currentColor"
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                              />
+                            </svg>
+                          </button>
+                        </span>
+                      }
+                    </div>
+                  </td>
+                  <td data-col="institution" style="color: var(--color-ledger-ink-md)">
+                    {{ asset.institution ?? '—' }}
+                  </td>
+                  <td class="col-num">{{ asset.currentValue | brlCurrency }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
   }
 </div>
+
+<!-- Painel: detalhes da última sincronização (aberto pelo toast ou pelo popover).
+     <dialog> modal nativo: prende o foco, fecha com Escape e deixa o resto da página inerte. -->
+<dialog
+  #syncDetailsDialog
+  data-sync-details
+  class="sync-details"
+  aria-label="Detalhes da sincronização"
+  (close)="onSyncDetailsClosed()"
+  (click)="$event.target === $event.currentTarget && showSyncDetails.set(false)"
+>
+  @if (showSyncDetails() && syncResult(); as result) {
+    <div class="ledger-card-header">
+      <div>
+        <h2 class="ledger-h2">Última sincronização</h2>
+        <p class="text-body-sm" style="color: var(--color-ledger-ink-md)">
+          {{ result.syncedAt | date: 'dd/MM HH:mm' }}
+        </p>
+      </div>
+      <button
+        class="btn-ghost btn-icon"
+        style="width: 44px; height: 44px"
+        aria-label="Fechar detalhes da sincronização"
+        (click)="showSyncDetails.set(false)"
+      >
+        ✕
+      </button>
+    </div>
+    <ul style="padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1rem">
+      @for (conn of result.connections; track $index) {
+        @if (conn.status === 'SUCCESS') {
+          <li class="text-body-sm" style="color: var(--color-ledger-ink)">
+            {{ conn.institution }}: {{ conn.imported }} ativo(s) ·
+            {{ conn.totalValue | brlCurrency }}
+            @if (conn.ignored.length > 0) {
+              <ul
+                style="
+                  margin-top: 0.375rem;
+                  padding-left: 0.75rem;
+                  border-left: 2px solid var(--color-ledger-border-md);
+                  display: flex;
+                  flex-direction: column;
+                  gap: 0.125rem;
+                  color: var(--color-ledger-ink-md);
+                "
+              >
+                @for (item of conn.ignored; track $index) {
+                  <li>{{ item.name }} — {{ ignoredReasonLabel(item.reason) }}</li>
+                }
+              </ul>
+            }
+          </li>
+        } @else {
+          <li class="text-body-sm" style="color: var(--color-ledger-negative)">
+            {{ conn.institution }}: falhou — {{ syncErrorLabel(conn.error) }}
+          </li>
+        }
+      }
+    </ul>
+  }
+</dialog>
 
 <!-- Modal: Formulário -->
 @if (showForm()) {

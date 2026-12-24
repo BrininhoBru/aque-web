@@ -5,6 +5,11 @@
 - **Repo:** BrininhoBru/aque-web
 - **Par no backend:** BrininhoBru/aque-backend#49 — `docs/specs/49-pluggy-sync.md` (mesma seção
   "Contrato de API"). Os dois PRs são publicados juntos.
+- **Revisto depois:** a UI descrita aqui (bloco de resultado com ✕, estado das conexões fixo no
+  cabeçalho, modos Dashboard/Relatório) foi substituída na branch `feat/patrimonio-redesign`:
+  uma visão só, o resultado da sincronização vira toast ("Ver detalhes" abre um painel lateral;
+  falha fica fixa até fechar) e o estado das conexões vai pra um popover "Atualizado há…". O
+  contrato de API e as regras de sincronização seguem valendo.
 
 ## Problema
 

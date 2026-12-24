@@ -62,12 +62,13 @@ describe('AssetsComponent', () => {
     return (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
   }
 
-  function syncButton(): HTMLButtonElement {
+  function query<T extends HTMLElement>(selector: string): T | null {
     fixture.detectChanges();
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button'),
-    ) as HTMLButtonElement[];
-    return buttons.find((b) => /Sincroniz/.test(b.textContent ?? ''))!;
+    return fixture.nativeElement.querySelector(selector) as T | null;
+  }
+
+  function syncButton(): HTMLButtonElement {
+    return query<HTMLButtonElement>('[data-sync-button]')!;
   }
 
   function flushInitialLoad(
@@ -96,7 +97,12 @@ describe('AssetsComponent', () => {
     http.expectOne('/api/persons').flush([]);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    // o effect do ThemeService grava o tema no localStorage e no <html>; não deixa vazar
+    localStorage.removeItem('aque_theme');
+    document.documentElement.classList.remove('dark');
+  });
 
   describe('formulário e composição', () => {
     beforeEach(() => flushInitialLoad());
@@ -135,14 +141,44 @@ describe('AssetsComponent', () => {
       const assets: Asset[] = [
         asset({ id: '1', type: 'ACAO', currentValue: 100 }),
         asset({ id: '2', type: 'FUNDO', currentValue: 50 }),
-        asset({ id: '3', type: 'ACAO', currentValue: 200 }),
+        asset({ id: '3', type: 'ACAO', currentValue: 250 }),
       ];
       component.assets.set(assets);
 
       const allocation = component.allocationByType();
       expect(allocation.length).toBe(2);
-      expect(allocation.find((a) => a.type === 'ACAO')?.total).toBe(300);
+      expect(allocation.find((a) => a.type === 'ACAO')?.total).toBe(350);
+      expect(allocation.find((a) => a.type === 'ACAO')?.share).toBe(87.5);
       expect(allocation.find((a) => a.type === 'FUNDO')?.items).toEqual([assets[1]]);
+    });
+
+    it('deve agrupar por instituição do maior pro menor e mandar ativo sem instituição pra Manual', () => {
+      component.assets.set([
+        asset({ id: '1', institution: 'Banco A', currentValue: 100 }),
+        asset({ id: '2', institution: null, currentValue: 50 }),
+        asset({ id: '3', institution: 'Banco B', currentValue: 400 }),
+        asset({ id: '4', institution: 'Banco A', currentValue: 100 }),
+      ]);
+
+      expect(component.allocationByInstitution()).toEqual([
+        { institution: 'Banco B', total: 400, share: 100 },
+        { institution: 'Banco A', total: 200, share: 50 },
+        { institution: 'Manual', total: 50, share: 12.5 },
+      ]);
+    });
+
+    it('deve mostrar o percentual de cada tipo na legenda do gráfico', () => {
+      component.assets.set([
+        asset({ id: '1', type: 'ACAO', currentValue: 75 }),
+        asset({ id: '2', type: 'FUNDO', currentValue: 25 }),
+      ]);
+      const formatter = component.allocationChartOptions().legend.formatter!;
+      expect(formatter('Ação', { seriesIndex: 0 })).toBe('Ação · 75%');
+      expect(formatter('Fundo', { seriesIndex: 1 })).toBe('Fundo · 25%');
+    });
+
+    it('não deve repetir o total no centro do gráfico já que ele está no destaque', () => {
+      expect(component.allocationChartOptions().plotOptions.pie?.donut?.labels?.show).toBeFalse();
     });
 
     it('deve oferecer o tipo Conta no formulário quando o modal abre', () => {
@@ -155,10 +191,28 @@ describe('AssetsComponent', () => {
       expect(component.allocationChartOptions().labels).toEqual(['Conta']);
     });
 
-    it('deve agrupar CONTA como Conta no relatório quando há ativo do tipo', () => {
+    it('deve mostrar o grupo Conta com subtotal na lista quando há ativo do tipo', () => {
       component.assets.set([asset({ type: 'CONTA', currentValue: 42 })]);
-      component.setViewMode('RELATORIO');
-      expect(text()).toContain('Subtotal Conta');
+      const group = query('[data-asset-group]')!;
+      const content = group.textContent!.replace(/\s+/g, ' ');
+      expect(content).toContain('Conta');
+      expect(content).toContain('R$ 42,00');
+    });
+
+    it('não deve ter alternância Dashboard/Relatório quando há ativos', () => {
+      component.assets.set([asset({})]);
+      const content = text();
+      expect(content).not.toContain('Dashboard');
+      expect(content).not.toContain('Relatório');
+    });
+
+    it('deve resumir quantidade de ativos e instituições abaixo do total quando há ativos', () => {
+      component.assets.set([
+        asset({ id: '1', institution: 'Banco A' }),
+        asset({ id: '2', institution: 'Banco B' }),
+        asset({ id: '3', institution: null }),
+      ]);
+      expect(text()).toContain('3 ativos em 3 instituições');
     });
 
     it('não deve mencionar a B3 quando não há ativos', () => {
@@ -177,7 +231,20 @@ describe('AssetsComponent', () => {
   });
 
   describe('sincronização', () => {
-    beforeEach(() => flushInitialLoad());
+    let toast: ToastService;
+
+    beforeEach(() => {
+      flushInitialLoad();
+      toast = TestBed.inject(ToastService);
+    });
+
+    const allSuccess: AssetSyncResult = {
+      syncedAt: '2026-01-31T07:00:05',
+      connections: [
+        connectionResult({ institution: 'Banco Ficticio', imported: 3, totalValue: 1000 }),
+        connectionResult({ institution: 'Outro Banco', imported: 1, totalValue: 234.56 }),
+      ],
+    };
 
     const result: AssetSyncResult = {
       syncedAt: '2026-01-31T07:00:05',
@@ -213,9 +280,16 @@ describe('AssetsComponent', () => {
       fixture.detectChanges();
     }
 
-    it('deve chamar POST /api/assets/sync quando clica em Sincronizar agora', () => {
+    function openDetails(body: AssetSyncResult = result): string {
+      clickSyncAndFlush(body);
+      const last = toast.toasts().at(-1)!;
+      last.action!.onClick();
+      return text();
+    }
+
+    it('deve chamar POST /api/assets/sync quando clica em Sincronizar', () => {
       const button = syncButton();
-      expect(button.textContent?.trim()).toBe('Sincronizar agora');
+      expect(button.textContent?.trim()).toBe('Sincronizar');
 
       button.click();
 
@@ -251,49 +325,117 @@ describe('AssetsComponent', () => {
       expect(component.connections()?.length).toBe(1);
     });
 
-    it('deve mostrar o bloco de resultado quando o sync retorna 200', () => {
+    it('não deve mostrar o resultado no corpo da página quando o sync retorna 200', () => {
       clickSyncAndFlush();
       expect(component.syncResult()).toEqual(result);
-      expect(text()).toContain('Banco Ficticio: 3 ativo(s) · R$');
+      expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
     });
 
-    it('deve mostrar instituição, quantidade e total quando a conexão teve sucesso', () => {
-      clickSyncAndFlush();
-      expect(text()).toContain('Banco Ficticio: 3 ativo(s) · R$ 1.234,56');
+    it('deve mostrar toast de sucesso com instituições e total quando todas as conexões funcionam', () => {
+      spyOn(toast, 'actionable').and.callThrough();
+      clickSyncAndFlush(allSuccess);
+
+      const [message, type, action, options] = (toast.actionable as jasmine.Spy).calls.mostRecent()
+        .args;
+      expect(message.replace(/\s+/g, ' ')).toBe('Sincronizado · 2 instituições · R$ 1.234,56');
+      expect(type).toBe('success');
+      expect(action.label).toBe('Ver detalhes');
+      expect(options?.sticky).toBeFalsy();
     });
 
-    it('deve listar cada ignorado com o rótulo do motivo quando a conexão teve sucesso', () => {
+    it('deve mostrar aviso fixo nomeando as instituições que falharam quando alguma conexão falha', () => {
+      spyOn(toast, 'actionable').and.callThrough();
       clickSyncAndFlush();
-      const content = text();
+
+      const [message, type, action, options] = (toast.actionable as jasmine.Spy).calls.mostRecent()
+        .args;
+      expect(message).toBe('Sincronização com falha em Corretora Ficticia, Outra Ficticia');
+      expect(type).toBe('warning');
+      expect(action.label).toBe('Ver detalhes');
+      expect(options).toEqual({ sticky: true });
+    });
+
+    it('deve abrir o painel com instituição, quantidade e total quando clica em Ver detalhes', () => {
+      expect(openDetails()).toContain('Banco Ficticio: 3 ativo(s) · R$ 1.234,56');
+    });
+
+    it('deve listar cada ignorado com o rótulo do motivo no painel de detalhes', () => {
+      const content = openDetails();
       expect(content).toContain('Fundo Resgatado X — resgatado');
       expect(content).toContain('Conta Zerada Y — saldo zerado');
       expect(content).toContain('CDB Antigo Z — valor desatualizado há mais de 30 dias');
       expect(content).toContain('Cartao W — cartão de crédito');
     });
 
-    it('deve mostrar o rótulo do erro quando a conexão falhou com código conhecido', () => {
-      clickSyncAndFlush();
-      expect(text()).toContain(
+    it('deve mostrar o rótulo do erro no painel quando a conexão falhou com código conhecido', () => {
+      expect(openDetails()).toContain(
         'Corretora Ficticia: falhou — autorização do banco expirou — renove no Pluggy Passport',
       );
     });
 
-    it('deve mostrar o código cru quando a conexão falhou com código desconhecido', () => {
-      clickSyncAndFlush();
-      expect(text()).toContain('Outra Ficticia: falhou — ALGUM_CODIGO_NOVO');
+    it('deve mostrar o código cru no painel quando a conexão falhou com código desconhecido', () => {
+      expect(openDetails()).toContain('Outra Ficticia: falhou — ALGUM_CODIGO_NOVO');
     });
 
-    it('deve pintar a linha de cor de erro quando a conexão falhou', () => {
-      clickSyncAndFlush();
+    it('deve pintar a linha de cor de erro no painel quando a conexão falhou', () => {
+      openDetails();
       const failed = Array.from(
         fixture.nativeElement.querySelectorAll('li') as NodeListOf<HTMLElement>,
       ).find((li) => li.textContent?.includes('Corretora Ficticia: falhou'))!;
       expect(failed.getAttribute('style')).toContain('--color-ledger-negative');
     });
 
-    it('deve mostrar toast com o message do backend e nenhum bloco quando o sync retorna 409', () => {
-      const toast = TestBed.inject(ToastService);
+    it('deve fechar o painel quando clica em fechar', () => {
+      openDetails();
+      query<HTMLButtonElement>('[aria-label="Fechar detalhes da sincronização"]')!.click();
+      expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
+    });
+
+    it('deve abrir o painel como dialog modal quando clica em Ver detalhes', () => {
+      openDetails();
+      const dialog = query<HTMLDialogElement>('dialog[data-sync-details]')!;
+      expect(dialog.open).toBeTrue();
+      expect(dialog.matches(':modal')).toBeTrue();
+    });
+
+    it('deve fechar o painel e devolver o foco ao Sincronizar quando o dialog fecha (Escape nativo)', async () => {
+      openDetails();
+      const dialog = query<HTMLDialogElement>('dialog[data-sync-details]')!;
+
+      // o evento close vem numa task própria, sem ordem garantida em relação a timers
+      const closed = new Promise((resolve) =>
+        dialog.addEventListener('close', resolve, { once: true }),
+      );
+      dialog.close(); // o Escape nativo dispara o mesmo evento close
+      await closed;
+
+      expect(component.showSyncDetails()).toBeFalse();
+      expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
+      expect(document.activeElement).toBe(syncButton());
+    });
+
+    it('não deve acumular avisos fixos quando sincroniza de novo depois de uma falha', () => {
+      clickSyncAndFlush();
+      clickSyncAndFlush();
+      expect(toast.toasts().length).toBe(1);
+    });
+
+    it('não deve abrir o painel sozinho quando um toast antigo é clicado durante uma nova sync', () => {
+      clickSyncAndFlush();
+      const staleAction = toast.toasts().at(-1)!.action!;
+
+      syncButton().click();
+      staleAction.onClick();
+      http.expectOne('/api/assets/sync').flush(allSuccess);
+      flushInitialLoad();
+
+      expect(component.showSyncDetails()).toBeFalse();
+      expect(query('dialog[data-sync-details]')?.hasAttribute('open')).toBeFalse();
+    });
+
+    it('deve mostrar toast com o message do backend e nenhum resultado quando o sync retorna 409', () => {
       spyOn(toast, 'error');
+      spyOn(toast, 'actionable');
 
       syncButton().click();
       http.expectOne('/api/assets/sync').flush(
@@ -306,13 +448,13 @@ describe('AssetsComponent', () => {
       );
 
       expect(toast.error).toHaveBeenCalledOnceWith('Sincronização já em andamento');
+      expect(toast.actionable).not.toHaveBeenCalled();
       expect(component.syncResult()).toBeNull();
-      expect(text()).not.toContain('falhou');
       expect(syncButton().disabled).toBeFalse();
     });
 
-    it('deve esconder o bloco anterior quando um novo sync falha com 409', () => {
-      clickSyncAndFlush();
+    it('deve fechar o painel anterior quando um novo sync começa', () => {
+      openDetails();
 
       syncButton().click();
       expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
@@ -324,24 +466,41 @@ describe('AssetsComponent', () => {
         );
 
       expect(component.syncResult()).toBeNull();
-      expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
-    });
-
-    it('deve fechar o bloco de resultado quando clica no ✕', () => {
-      clickSyncAndFlush();
-      const dismiss = (
-        Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]
-      ).find((b) => b.getAttribute('aria-label') === 'Fechar resultado da sincronização')!;
-
-      dismiss.click();
-
-      expect(component.syncResult()).toBeNull();
-      expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
     });
   });
 
   describe('estado das conexões', () => {
-    it('não deve mostrar Pluggy não configurada quando as conexões ainda não chegaram', () => {
+    function openConnections(): string {
+      query<HTMLButtonElement>('[data-connections-button]')!.click();
+      return text();
+    }
+
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('deve fechar o status das conexões com Escape e devolver o foco ao botão', () => {
+      flushInitialLoad([], [connectionStatus({})]);
+      const button = query<HTMLButtonElement>('[data-connections-button]')!;
+      button.click();
+      fixture.detectChanges();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+
+      expect(component.showConnections()).toBeFalse();
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('deve expor o status das conexões como disclosure, não como dialog', () => {
+      flushInitialLoad([], [connectionStatus({})]);
+      const button = query<HTMLButtonElement>('[data-connections-button]')!;
+      button.click();
+      const panel = query<HTMLElement>(`#${button.getAttribute('aria-controls')}`);
+      expect(panel).not.toBeNull();
+      expect(panel!.getAttribute('role')).not.toBe('dialog');
+    });
+
+    it('não deve mostrar o status das conexões quando elas ainda não chegaram', () => {
+      expect(query('[data-connections-button]')).toBeNull();
       expect(text()).not.toContain('Pluggy não configurada');
       flushInitialLoad();
     });
@@ -361,17 +520,49 @@ describe('AssetsComponent', () => {
       expect(text()).not.toContain('Pluggy não configurada');
     });
 
-    it('deve mostrar atualizado dd/MM HH:mm quando a conexão já sincronizou', () => {
+    it('deve mostrar Atualizado há N h a partir da sincronização mais recente', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-01-31T09:30:00'));
+      flushInitialLoad(
+        [],
+        [
+          connectionStatus({ lastSuccessAt: '2026-01-31T07:00:05' }),
+          connectionStatus({ institution: 'Outro', lastSuccessAt: '2026-01-30T07:00:05' }),
+        ],
+      );
+      expect(text()).toContain('Atualizado há 2 h');
+    });
+
+    it('deve mostrar Atualizado há N min quando sincronizou há menos de uma hora', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-01-31T07:20:00'));
       flushInitialLoad([], [connectionStatus({ lastSuccessAt: '2026-01-31T07:00:05' })]);
-      expect(text()).toContain('Banco Ficticio · atualizado 31/01 07:00');
+      expect(text()).toContain('Atualizado há 19 min');
     });
 
-    it('deve mostrar nunca sincronizado quando a conexão nunca sincronizou', () => {
+    it('deve mostrar Atualizado em dd/MM quando sincronizou há mais de um dia', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-02-03T07:20:00'));
+      flushInitialLoad([], [connectionStatus({ lastSuccessAt: '2026-01-31T07:00:05' })]);
+      expect(text()).toContain('Atualizado em 31/01');
+    });
+
+    it('deve mostrar Nunca sincronizado quando nenhuma conexão sincronizou', () => {
       flushInitialLoad([], [connectionStatus({})]);
-      expect(text()).toContain('Banco Ficticio · nunca sincronizado');
+      expect(text()).toContain('Nunca sincronizado');
     });
 
-    it('deve mostrar o rótulo do erro quando a conexão tem lastError', () => {
+    it('deve listar atualizado dd/MM HH:mm no popover quando a conexão já sincronizou', () => {
+      flushInitialLoad([], [connectionStatus({ lastSuccessAt: '2026-01-31T07:00:05' })]);
+      expect(openConnections()).toContain('Banco Ficticio · atualizado 31/01 07:00');
+    });
+
+    it('deve listar nunca sincronizado no popover quando a conexão nunca sincronizou', () => {
+      flushInitialLoad([], [connectionStatus({})]);
+      expect(openConnections()).toContain('Banco Ficticio · nunca sincronizado');
+    });
+
+    it('deve mostrar o rótulo do erro no popover quando a conexão tem lastError', () => {
       flushInitialLoad(
         [],
         [
@@ -381,7 +572,17 @@ describe('AssetsComponent', () => {
           }),
         ],
       );
-      expect(text()).toContain('chave da Pluggy expirou — gere outra no Passport');
+      expect(openConnections()).toContain('chave da Pluggy expirou — gere outra no Passport');
+    });
+
+    it('deve marcar o botão Sincronizar com indicador de erro quando alguma conexão tem lastError', () => {
+      flushInitialLoad([], [connectionStatus({ lastError: 'PLUGGY_UNAVAILABLE' })]);
+      expect(query('[data-sync-button] [data-error-dot]')).not.toBeNull();
+    });
+
+    it('não deve marcar o botão Sincronizar quando nenhuma conexão tem erro', () => {
+      flushInitialLoad([], [connectionStatus({ lastSuccessAt: '2026-01-31T07:00:05' })]);
+      expect(query('[data-sync-button] [data-error-dot]')).toBeNull();
     });
 
     it('deve mostrar Pluggy não configurada quando a lista de conexões é vazia', () => {
@@ -401,56 +602,44 @@ describe('AssetsComponent', () => {
       purchaseDate: '2025-03-15',
     });
 
-    function rowButtons(name: string): string[] {
+    function row(name: string): HTMLElement {
       fixture.detectChanges();
-      const row = (
+      return (
         Array.from(fixture.nativeElement.querySelectorAll('[data-asset-row]')) as HTMLElement[]
       ).find((r) => r.textContent?.includes(name))!;
-      return Array.from(row.querySelectorAll('button')).map((b) => b.getAttribute('title') ?? '');
+    }
+
+    function rowButtons(name: string): string[] {
+      return Array.from(row(name).querySelectorAll('button')).map(
+        (b) => b.getAttribute('title') ?? '',
+      );
     }
 
     beforeEach(() => flushInitialLoad([manual, pluggy]));
 
-    it('não deve ter Editar/Excluir quando o ativo vem da Pluggy no Dashboard', () => {
+    it('não deve ter Editar/Excluir quando o ativo vem da Pluggy', () => {
       expect(rowButtons('Pluggy Ficticio')).toEqual([]);
     });
 
-    it('deve ter Editar/Excluir quando o ativo é manual no Dashboard', () => {
+    it('deve ter Editar/Excluir quando o ativo é manual', () => {
       expect(rowButtons('Manual Ficticio')).toEqual(['Editar', 'Excluir']);
     });
 
-    it('não deve ter Editar/Excluir quando o ativo vem da Pluggy no Relatório', () => {
-      component.setViewMode('RELATORIO');
-      expect(rowButtons('Pluggy Ficticio')).toEqual([]);
+    it('deve marcar o ativo manual com o selo manual', () => {
+      expect(row('Manual Ficticio').textContent).toContain('manual');
+      expect(row('Pluggy Ficticio').textContent).not.toContain('manual');
     });
 
-    it('deve ter Editar/Excluir quando o ativo é manual no Relatório', () => {
-      component.setViewMode('RELATORIO');
-      expect(rowButtons('Manual Ficticio')).toEqual(['Editar', 'Excluir']);
+    it('deve exibir a instituição quando preenchida', () => {
+      expect(
+        row('Pluggy Ficticio').querySelector('[data-col="institution"]')?.textContent?.trim(),
+      ).toBe('Banco Ficticio');
     });
 
-    for (const mode of ['DASHBOARD', 'RELATORIO'] as const) {
-      it(`deve exibir instituição e data de compra quando preenchidas no modo ${mode}`, () => {
-        component.setViewMode(mode);
-        const content = text();
-        expect(content).toContain('Instituição');
-        expect(content).toContain('Compra');
-        expect(content).toContain('Banco Ficticio');
-        expect(content).toContain('15/03/2025');
-      });
-
-      it(`deve exibir — em instituição e compra quando são nulas no modo ${mode}`, () => {
-        component.setViewMode(mode);
-        fixture.detectChanges();
-        const row = (
-          Array.from(fixture.nativeElement.querySelectorAll('[data-asset-row]')) as HTMLElement[]
-        ).find((r) => r.textContent?.includes('Manual Ficticio'))!;
-        const cells = Array.from(row.querySelectorAll('[data-col]')) as HTMLElement[];
-        const byCol = (col: string) =>
-          cells.find((c) => c.dataset['col'] === col)?.textContent?.trim();
-        expect(byCol('institution')).toBe('—');
-        expect(byCol('purchaseDate')).toBe('—');
-      });
-    }
+    it('deve exibir — em instituição quando é nula', () => {
+      expect(
+        row('Manual Ficticio').querySelector('[data-col="institution"]')?.textContent?.trim(),
+      ).toBe('—');
+    });
   });
 });

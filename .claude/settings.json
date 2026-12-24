@@ -24,7 +24,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "case \"$(jq -r '.tool_input.file_path')\" in *.ts|*.html) npx prettier --write \"$(jq -r '.tool_input.file_path')\" ;; esac"
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *.ts|*.html) npx prettier --write --no-error-on-unmatched-pattern -- \"$f\" ;; esac"
           }
         ]
       }

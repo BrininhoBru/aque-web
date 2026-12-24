@@ -29,7 +29,11 @@ const UNDO_DELETE_WINDOW_MS = 4000;
 
 // fronteira de confiança: o valor vem da URL, o usuário pode editá-la à mão
 function pickValid<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T;
-function pickValid<T extends string>(value: string | null, allowed: readonly T[], fallback: null): T | null;
+function pickValid<T extends string>(
+  value: string | null,
+  allowed: readonly T[],
+  fallback: null,
+): T | null;
 function pickValid<T extends string>(
   value: string | null,
   allowed: readonly T[],
@@ -62,86 +66,124 @@ function compareByColumn(a: Transaction, b: Transaction, column: SortColumn): nu
   standalone: true,
   imports: [CommonModule, BrlCurrencyPipe],
   templateUrl: './transactions.component.html',
-  styles: [`
-    /* ── Filter bar ──────────────────────────────────────────── */
-    .tx-filter-bar {
-      padding: 1rem 1.25rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: flex-end;
-      background: var(--color-ledger-surface);
-    }
-    .tx-filter-category {
-      display: flex;
-      flex-direction: column;
-      min-width: 10rem;
-      max-width: 16rem;
-    }
-    @media (max-width: 639px) {
-      .tx-filter-category { min-width: 0; max-width: none; width: 100%; }
-    }
+  styles: [
+    `
+      /* ── Filter bar ──────────────────────────────────────────── */
+      .tx-filter-bar {
+        padding: 1rem 1.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: flex-end;
+        background: var(--color-ledger-surface);
+      }
+      .tx-filter-category {
+        display: flex;
+        flex-direction: column;
+        min-width: 10rem;
+        max-width: 16rem;
+      }
+      @media (max-width: 639px) {
+        .tx-filter-category {
+          min-width: 0;
+          max-width: none;
+          width: 100%;
+        }
+      }
 
-    /* ── Card layout ─────────────────────────────────────────── */
-    /* .ledger-table checkboxes: styles.css reseta appearance de todo input pra
+      /* ── Card layout ─────────────────────────────────────────── */
+      /* .ledger-table checkboxes: styles.css reseta appearance de todo input pra
        permitir os inputs customizados (.ledger-input/.ledger-select) — um checkbox
        sem aparência nativa e sem largura/altura própria fica invisível (0x0), então
        precisa restaurar a aparência nativa aqui, escopado só a esses dois checkboxes. */
-    .ledger-table input[type="checkbox"] {
-      appearance: auto;
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
-    .tx-card {
-      padding: 0.875rem 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.625rem;
-    }
-    .tx-card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-    .tx-card-desc {
-      display: flex;
-      align-items: center;
-      gap: 0.375rem;
-      flex: 1;
-      min-width: 0;
-    }
-    .tx-card-recurring-icon { color: var(--color-ledger-ink-lt); flex-shrink: 0; }
-    .tx-card-title {
-      font-size: 15px;
-      font-weight: 500;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .tx-card-mid { display: flex; align-items: center; justify-content: space-between; }
-    .tx-card-category { font-size: 13px; color: var(--color-ledger-ink-md); }
-    .tx-card-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 0.625rem;
-      border-top: 1px solid var(--color-ledger-border-lt);
-    }
-    .tx-card-amounts { display: flex; gap: 1.25rem; }
-    .tx-card-amount-item { display: flex; flex-direction: column; gap: 2px; }
-    .tx-card-amount-value { font-family: var(--font-mono); font-size: 14px; line-height: 1; }
-    .tx-card-actions { display: flex; gap: 4px; }
-    .tx-card-summary {
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.625rem;
-    }
-    .tx-summary-row { display: flex; align-items: center; justify-content: space-between; }
-    .tx-summary-value { font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
-  `],
+      .ledger-table input[type='checkbox'] {
+        appearance: auto;
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+      }
+      .tx-card {
+        padding: 0.875rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+      }
+      .tx-card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .tx-card-desc {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        flex: 1;
+        min-width: 0;
+      }
+      .tx-card-recurring-icon {
+        color: var(--color-ledger-ink-lt);
+        flex-shrink: 0;
+      }
+      .tx-card-title {
+        font-size: 15px;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tx-card-mid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .tx-card-category {
+        font-size: 13px;
+        color: var(--color-ledger-ink-md);
+      }
+      .tx-card-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--color-ledger-border-lt);
+      }
+      .tx-card-amounts {
+        display: flex;
+        gap: 1.25rem;
+      }
+      .tx-card-amount-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .tx-card-amount-value {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        line-height: 1;
+      }
+      .tx-card-actions {
+        display: flex;
+        gap: 4px;
+      }
+      .tx-card-summary {
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+      }
+      .tx-summary-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .tx-summary-value {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 500;
+      }
+    `,
+  ],
 })
 export class TransactionsComponent implements OnInit {
   private readonly transactionService = inject(TransactionService);
@@ -162,15 +204,27 @@ export class TransactionsComponent implements OnInit {
   readonly bulkUpdating = signal(false);
 
   // Filtros — inicializados a partir dos query params da URL, pra sobreviver a navegação/reload
-  readonly filterCategoryId = signal<string>(this.route.snapshot.queryParamMap.get('categoryId') ?? '');
+  readonly filterCategoryId = signal<string>(
+    this.route.snapshot.queryParamMap.get('categoryId') ?? '',
+  );
   readonly filterType = signal<FilterType>(
-    pickValid(this.route.snapshot.queryParamMap.get('type'), ['TODOS', 'RECEITA', 'DESPESA'], 'TODOS'),
+    pickValid(
+      this.route.snapshot.queryParamMap.get('type'),
+      ['TODOS', 'RECEITA', 'DESPESA'],
+      'TODOS',
+    ),
   );
   readonly filterStatus = signal<FilterStatus>(
-    pickValid(this.route.snapshot.queryParamMap.get('status'), ['TODOS', 'PENDENTE', 'PAGO'], 'TODOS'),
+    pickValid(
+      this.route.snapshot.queryParamMap.get('status'),
+      ['TODOS', 'PENDENTE', 'PAGO'],
+      'TODOS',
+    ),
   );
   readonly searchText = signal<string>(this.route.snapshot.queryParamMap.get('search') ?? '');
-  readonly filterOverdue = signal<boolean>(this.route.snapshot.queryParamMap.get('overdue') === '1');
+  readonly filterOverdue = signal<boolean>(
+    this.route.snapshot.queryParamMap.get('overdue') === '1',
+  );
   readonly sortColumn = signal<SortColumn | null>(
     pickValid(this.route.snapshot.queryParamMap.get('sortBy'), SORT_COLUMNS, null),
   );
@@ -384,7 +438,9 @@ export class TransactionsComponent implements OnInit {
 
     this.transactionService.updatePayment(t.id, amountPaid).subscribe({
       next: () => {
-        this.toast.success(amountPaid ? 'Lançamento marcado como pago.' : 'Lançamento marcado como pendente.');
+        this.toast.success(
+          amountPaid ? 'Lançamento marcado como pago.' : 'Lançamento marcado como pendente.',
+        );
         this.togglingId.set(null);
         this.load();
       },
@@ -410,7 +466,8 @@ export class TransactionsComponent implements OnInit {
 
   toggleSelectAll(): void {
     const visibleIds = this.filtered().map((t) => t.id);
-    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => this.selectedIds().has(id));
+    const allSelected =
+      visibleIds.length > 0 && visibleIds.every((id) => this.selectedIds().has(id));
     this.selectedIds.set(allSelected ? new Set() : new Set(visibleIds));
   }
 

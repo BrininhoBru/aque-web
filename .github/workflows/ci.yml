@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+# Padrão mínimo; cada job declara só o que precisa a mais.
+permissions:
+  contents: read
+
+# Em PR, um push novo cancela o run anterior. Em push (dev/main) nada é cancelado,
+# pra não interromper a publicação da imagem na main.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/brininhobru/aque-web
+
+# Estágios: quality ‖ test → build (publica só no push na main) → report.
+# O deploy é manual no homelab: o CI só publica a imagem no GHCR.
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions pinadas por SHA de commit (tags são mutáveis); o Dependabot
+      # (github-actions) mantém o SHA e o comentário de versão em dia.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      # Mesma flag do Dockerfile
+      - run: npm ci --legacy-peer-deps
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Formatação (prettier)
+        run: npm run format:check
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      # O Chrome já vem instalado no runner ubuntu-latest
+      - name: Testes (Karma, Chrome headless)
+        run: npx ng test --watch=false --browsers=ChromeHeadless
+
+  build:
+    needs: [quality, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push da imagem no GHCR (só em push na main)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Login no GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Metadados da imagem
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+      # Toda execução valida que a imagem de produção constrói; só o push na main publica.
+      # Só linux/amd64: produção roda num homelab x86.
+      - name: Build da imagem (push só na main)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Roda sempre: consolida o resultado dos estágios num job summary e num comentário
+  # fixo no PR, e falha se algum estágio falhou ou foi cancelado.
+  report:
+    needs: [quality, test, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # comentário fixo do relatório
+    steps:
+      - name: Montar relatório
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          TEST: ${{ needs.test.result }}
+          BUILD: ${{ needs.build.result }}
+          PUBLISHED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Em PR, mostra a branch e o commit do PR, não o ref/commit de merge sintético
+          REF: ${{ github.head_ref || github.ref_name }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          icone() { case "$1" in success) echo "✅";; skipped) echo "⏭️";; cancelled) echo "⚪";; *) echo "❌";; esac; }
+          if [ "$PUBLISHED" = true ]; then imagem="publicada no GHCR"; else imagem="só build, sem publicar"; fi
+          {
+            echo "## Relatório do CI — aque-web"
+            echo
+            echo "Commit \`${SHA::7}\` · \`${REF}\`"
+            echo
+            echo "| Estágio | Resultado |"
+            echo "|---|---|"
+            echo "| Qualidade (typecheck, prettier) | $(icone "$QUALITY") $QUALITY |"
+            echo "| Testes | $(icone "$TEST") $TEST |"
+            echo "| Build da imagem Docker ($imagem) | $(icone "$BUILD") $BUILD |"
+            echo
+            echo "[Detalhes do run]($RUN_URL)"
+          } > relatorio.md
+          cat relatorio.md >> "$GITHUB_STEP_SUMMARY"
+      # PRs do Dependabot e de forks recebem GITHUB_TOKEN só de leitura: o comentário
+      # falha, mas não deve reprovar o report (o resultado continua no job summary).
+      - name: Comentário fixo no PR
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
+        with:
+          header: ci-report
+          path: relatorio.md
+      - name: Falhar se algum estágio falhou
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "::error::Algum estágio do pipeline falhou ou foi cancelado — ver a tabela do relatório."
+          exit 1

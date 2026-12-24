@@ -45,7 +45,9 @@ describe('CategoryService', () => {
 
   describe('create()', () => {
     it('deve enviar POST com os dados da categoria', () => {
-      service.create({ name: 'Viagem', type: 'DESPESA' }).subscribe((res) => expect(res).toEqual(category));
+      service
+        .create({ name: 'Viagem', type: 'DESPESA' })
+        .subscribe((res) => expect(res).toEqual(category));
 
       const req = http.expectOne('/api/categories');
       expect(req.request.method).toBe('POST');

@@ -18,13 +18,19 @@ describe('ToastService', () => {
     it('deve adicionar um toast do tipo correspondente', () => {
       service.success('Salvo!');
       expect(service.toasts().length).toBe(1);
-      expect(service.toasts()[0]).toEqual(jasmine.objectContaining({ message: 'Salvo!', type: 'success' }));
+      expect(service.toasts()[0]).toEqual(
+        jasmine.objectContaining({ message: 'Salvo!', type: 'success' }),
+      );
 
       service.error('Erro!');
-      expect(service.toasts()[1]).toEqual(jasmine.objectContaining({ message: 'Erro!', type: 'error' }));
+      expect(service.toasts()[1]).toEqual(
+        jasmine.objectContaining({ message: 'Erro!', type: 'error' }),
+      );
 
       service.warning('Atenção!');
-      expect(service.toasts()[2]).toEqual(jasmine.objectContaining({ message: 'Atenção!', type: 'warning' }));
+      expect(service.toasts()[2]).toEqual(
+        jasmine.objectContaining({ message: 'Atenção!', type: 'warning' }),
+      );
     });
 
     it('deve dar ids incrementais e distintos pra cada toast', () => {

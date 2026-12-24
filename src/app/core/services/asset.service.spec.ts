@@ -63,7 +63,12 @@ describe('AssetService', () => {
 
   describe('create()', () => {
     it('deve enviar POST com os dados do ativo', () => {
-      const payload = { name: 'VALE3', type: 'ACAO' as const, currentValue: 314.48, personId: null };
+      const payload = {
+        name: 'VALE3',
+        type: 'ACAO' as const,
+        currentValue: 314.48,
+        personId: null,
+      };
       service.create(payload).subscribe((res) => expect(res).toEqual(asset));
 
       const req = http.expectOne('/api/assets');
@@ -75,7 +80,12 @@ describe('AssetService', () => {
 
   describe('update()', () => {
     it('deve enviar PUT pro id informado', () => {
-      const payload = { name: 'VALE3 Atualizado', type: 'ACAO' as const, currentValue: 400, personId: null };
+      const payload = {
+        name: 'VALE3 Atualizado',
+        type: 'ACAO' as const,
+        currentValue: 400,
+        personId: null,
+      };
       service.update('1', payload).subscribe();
 
       const req = http.expectOne('/api/assets/1');

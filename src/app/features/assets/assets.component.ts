@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { form, FormField, required, minLength, min } from '@angular/forms/signals';
 import {
   NgApexchartsModule,
@@ -53,6 +53,11 @@ const SYNC_ERROR_LABELS: Record<string, string> = {
   PLUGGY_UNAVAILABLE: 'Pluggy indisponível',
 };
 
+const MANUAL_INSTITUTION = 'Manual';
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
 interface AssetModel {
   name: string;
   type: AssetType;
@@ -71,6 +76,7 @@ export class AssetsComponent implements OnInit {
   private readonly theme = inject(ThemeService);
   private readonly personService = inject(PersonService);
   private readonly toast = inject(ToastService);
+  private readonly brl = new BrlCurrencyPipe();
 
   readonly assets = signal<Asset[]>([]);
   readonly persons = signal<Person[]>([]);
@@ -82,9 +88,10 @@ export class AssetsComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   readonly confirmDeleteId = signal<string | null>(null);
   readonly syncResult = signal<AssetSyncResult | null>(null);
+  readonly showSyncDetails = signal(false);
+  readonly showConnections = signal(false);
   // null = ainda não carregou ou o GET falhou; só [] de verdade significa "não configurada"
   readonly connections = signal<PluggyConnectionStatus[] | null>(null);
-  readonly viewMode = signal<'DASHBOARD' | 'RELATORIO'>('DASHBOARD');
 
   readonly assetTypes: { value: AssetType; label: string }[] = [
     { value: 'RENDA_FIXA', label: 'Renda Fixa' },
@@ -119,6 +126,7 @@ export class AssetsComponent implements OnInit {
   );
 
   readonly allocationByType = computed(() => {
+    const grandTotal = this.assets().reduce((sum, a) => sum + a.currentValue, 0);
     const groups = new Map<AssetType, Asset[]>();
     for (const asset of this.assets()) {
       const group = groups.get(asset.type) ?? [];
@@ -129,13 +137,49 @@ export class AssetsComponent implements OnInit {
       .filter((t) => groups.has(t.value))
       .map((t) => {
         const items = groups.get(t.value)!;
+        const total = items.reduce((sum, a) => sum + a.currentValue, 0);
         return {
           type: t.value,
           label: t.label,
           items,
-          total: items.reduce((sum, a) => sum + a.currentValue, 0),
+          total,
+          share: this.percentOf(total, grandTotal),
         };
       });
+  });
+
+  // share = % do maior grupo, que vira a largura da barra
+  readonly allocationByInstitution = computed(() => {
+    const totals = new Map<string, number>();
+    for (const asset of this.assets()) {
+      const key = asset.institution ?? MANUAL_INSTITUTION;
+      totals.set(key, (totals.get(key) ?? 0) + asset.currentValue);
+    }
+    const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+    const largest = sorted[0]?.[1] ?? 0;
+    return sorted.map(([institution, total]) => ({
+      institution,
+      total,
+      share: this.percentOf(total, largest),
+    }));
+  });
+
+  readonly hasConnectionError = computed(() => !!this.connections()?.some((c) => c.lastError));
+
+  readonly lastUpdatedLabel = computed(() => {
+    const connections = this.connections();
+    if (!connections) return null;
+    if (connections.length === 0) return 'Pluggy não configurada';
+    const latest = Math.max(
+      ...connections.map((c) => (c.lastSuccessAt ? new Date(c.lastSuccessAt).getTime() : 0)),
+    );
+    if (!latest) return 'Nunca sincronizado';
+    // ponytail: relativo ao carregamento da tela; não reavalia com o passar do tempo
+    const elapsed = Date.now() - latest;
+    if (elapsed < MINUTE_MS) return 'Atualizado agora';
+    if (elapsed < HOUR_MS) return `Atualizado há ${Math.floor(elapsed / MINUTE_MS)} min`;
+    if (elapsed < DAY_MS) return `Atualizado há ${Math.floor(elapsed / HOUR_MS)} h`;
+    return `Atualizado em ${formatDate(latest, 'dd/MM', 'en-US')}`;
   });
 
   readonly allocationChartOptions = computed<AllocationChartOptions>(() => {
@@ -147,7 +191,7 @@ export class AssetsComponent implements OnInit {
       labels: items.map((i) => i.label),
       chart: {
         type: 'donut',
-        height: 280,
+        height: 220,
         background: 'transparent',
         foreColor: theme.foreColor,
         fontFamily: 'system-ui, sans-serif',
@@ -159,30 +203,16 @@ export class AssetsComponent implements OnInit {
         pie: {
           donut: {
             size: '65%',
-            labels: {
-              show: true,
-              total: {
-                show: true,
-                label: 'Total',
-                color: theme.foreColor,
-                fontSize: '12px',
-                formatter: (w: { globals: { seriesTotals: number[] } }) => {
-                  const total = w.globals.seriesTotals.reduce((a: number, b: number) => a + b, 0);
-                  return 'R$ ' + total.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-                },
-              },
-            },
+            // o total já é o destaque da tela; repetir no centro só disputa atenção
+            labels: { show: false },
           },
         },
       },
-      dataLabels: {
-        enabled: true,
-        formatter: (val: number) => val.toFixed(1) + '%',
-        style: { fontSize: '11px', fontFamily: 'system-ui, sans-serif' },
-        dropShadow: { enabled: false },
-      },
+      dataLabels: { enabled: false },
       legend: {
         position: 'bottom',
+        formatter: (name: string, opts: { seriesIndex: number }) =>
+          `${name} · ${Math.round(items[opts.seriesIndex]?.share ?? 0)}%`,
         fontSize: '12px',
         fontFamily: 'system-ui, sans-serif',
         labels: { colors: theme.foreColor },
@@ -240,10 +270,6 @@ export class AssetsComponent implements OnInit {
 
   typeLabel(type: AssetType): string {
     return this.assetTypes.find((t) => t.value === type)?.label ?? type;
-  }
-
-  setViewMode(mode: 'DASHBOARD' | 'RELATORIO'): void {
-    this.viewMode.set(mode);
   }
 
   openCreate(): void {
@@ -324,10 +350,13 @@ export class AssetsComponent implements OnInit {
     if (this.syncing()) return;
     this.syncing.set(true);
     this.syncResult.set(null);
+    this.showSyncDetails.set(false);
+    this.showConnections.set(false);
 
     this.assetService.sync().subscribe({
       next: (result) => {
         this.syncResult.set(result);
+        this.notifySyncResult(result);
         this.load();
         this.loadNetWorth();
         this.loadConnections();
@@ -338,8 +367,34 @@ export class AssetsComponent implements OnInit {
     });
   }
 
-  dismissSyncResult(): void {
-    this.syncResult.set(null);
+  openSyncDetails(): void {
+    this.showConnections.set(false);
+    this.showSyncDetails.set(true);
+  }
+
+  // o resultado da sync é secundário: vira toast, e o detalhe fica no painel lateral
+  private notifySyncResult(result: AssetSyncResult): void {
+    const action = { label: 'Ver detalhes', onClick: () => this.openSyncDetails() };
+    const failed = result.connections.filter((c) => c.status === 'FAILED');
+    if (failed.length > 0) {
+      const names = failed.map((c) => c.institution).join(', ');
+      this.toast.actionable(`Sincronização com falha em ${names}`, 'warning', action, {
+        sticky: true,
+      });
+      return;
+    }
+    const total = result.connections.reduce((sum, c) => sum + c.totalValue, 0);
+    const count = result.connections.length;
+    const label = count === 1 ? 'instituição' : 'instituições';
+    this.toast.actionable(
+      `Sincronizado · ${count} ${label} · ${this.brl.transform(total)}`,
+      'success',
+      action,
+    );
+  }
+
+  private percentOf(value: number, whole: number): number {
+    return whole > 0 ? (value / whole) * 100 : 0;
   }
 
   ignoredReasonLabel(reason: IgnoredReason): string {

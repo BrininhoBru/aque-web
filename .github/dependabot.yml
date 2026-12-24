@@ -42,6 +42,12 @@ updates:
       # O ecossistema docker não aceita semver-major-days: com ele, a config inteira
       # fica inválida e o Dependabot para de rodar em todos os ecossistemas.
       default-days: 7
+    # Major do Node é decisão nossa (só LTS pares, junto com o node-version do CI): o
+    # Dependabot propõe majors ímpares sem suporte longo, como o 25 (#74). Digest e
+    # minor/patch do 22 continuam vindo. Atualizar à mão na troca de LTS.
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
     groups:
       majors:
         update-types: [major]

@@ -32,7 +32,11 @@ describe('chartTheme', () => {
 
   it('deve devolver apenas cores literais, não custom properties', () => {
     // o ApexCharts escreve esses valores em atributos do SVG, onde var(--x) não resolve
-    const todas = [...chartTheme(true).series, chartTheme(true).foreColor, chartTheme(true).gridBorder];
+    const todas = [
+      ...chartTheme(true).series,
+      chartTheme(true).foreColor,
+      chartTheme(true).gridBorder,
+    ];
     for (const cor of todas) {
       expect(cor).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }

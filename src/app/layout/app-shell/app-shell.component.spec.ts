@@ -41,7 +41,9 @@ describe('AppShellComponent', () => {
     const sobrepoe = t.left < m.right && t.right > m.left && t.top < m.bottom && t.bottom > m.top;
 
     expect(sobrepoe)
-      .withContext(`toggle ${JSON.stringify(t.toJSON())} sobrepõe o mês ${JSON.stringify(m.toJSON())}`)
+      .withContext(
+        `toggle ${JSON.stringify(t.toJSON())} sobrepõe o mês ${JSON.stringify(m.toJSON())}`,
+      )
       .toBeFalse();
   });
 

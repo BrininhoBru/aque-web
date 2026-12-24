@@ -10,7 +10,11 @@ import { CurrencyInputComponent } from '../../shared/components/currency-input/c
 type FilterActive = 'TODOS' | 'ATIVOS' | 'INATIVOS';
 type SortColumn = 'description' | 'category' | 'type' | 'defaultAmount';
 
-function compareByColumn(a: RecurringTransaction, b: RecurringTransaction, column: SortColumn): number {
+function compareByColumn(
+  a: RecurringTransaction,
+  b: RecurringTransaction,
+  column: SortColumn,
+): number {
   switch (column) {
     case 'description':
       return a.description.localeCompare(b.description);
@@ -28,41 +32,63 @@ function compareByColumn(a: RecurringTransaction, b: RecurringTransaction, colum
   standalone: true,
   imports: [CommonModule, FormField, CurrencyInputComponent],
   templateUrl: './recurring.component.html',
-  styles: [`
-    /* ── Card layout ─────────────────────────────────────────── */
-    .rc-card {
-      padding: 0.875rem 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-    .rc-card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-    .rc-card-desc { display: flex; align-items: center; gap: 0.375rem; flex: 1; min-width: 0; }
-    .rc-card-icon { color: var(--color-ledger-ink-lt); flex-shrink: 0; }
-    .rc-card-title {
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--color-ledger-ink);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .rc-card-mid {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 0.5rem;
-      border-top: 1px solid var(--color-ledger-border-lt);
-    }
-    .rc-card-category { font-size: 13px; color: var(--color-ledger-ink-md); }
-    .rc-card-amount { font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
-    .rc-card-actions { display: flex; gap: 4px; justify-content: flex-end; }
-  `],
+  styles: [
+    `
+      /* ── Card layout ─────────────────────────────────────────── */
+      .rc-card {
+        padding: 0.875rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .rc-card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .rc-card-desc {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        flex: 1;
+        min-width: 0;
+      }
+      .rc-card-icon {
+        color: var(--color-ledger-ink-lt);
+        flex-shrink: 0;
+      }
+      .rc-card-title {
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--color-ledger-ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .rc-card-mid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--color-ledger-border-lt);
+      }
+      .rc-card-category {
+        font-size: 13px;
+        color: var(--color-ledger-ink-md);
+      }
+      .rc-card-amount {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .rc-card-actions {
+        display: flex;
+        gap: 4px;
+        justify-content: flex-end;
+      }
+    `,
+  ],
 })
 export class RecurringComponent implements OnInit {
   private readonly recurringService = inject(RecurringService);
@@ -176,7 +202,13 @@ export class RecurringComponent implements OnInit {
 
   openCreate(): void {
     this.editingId.set(null);
-    this.model.set({ description: '', categoryId: '', type: 'DESPESA', defaultAmount: 0, dueDay: null });
+    this.model.set({
+      description: '',
+      categoryId: '',
+      type: 'DESPESA',
+      defaultAmount: 0,
+      dueDay: null,
+    });
     this.showForm.set(true);
   }
 

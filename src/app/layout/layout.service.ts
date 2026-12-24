@@ -5,7 +5,7 @@ const DESKTOP_BREAKPOINT = 768;
 @Injectable({ providedIn: 'root' })
 export class LayoutService {
   readonly sidebarOpen = signal(
-    typeof window !== 'undefined' ? window.innerWidth >= DESKTOP_BREAKPOINT : true
+    typeof window !== 'undefined' ? window.innerWidth >= DESKTOP_BREAKPOINT : true,
   );
 
   constructor() {
@@ -21,7 +21,7 @@ export class LayoutService {
   }
 
   toggle(): void {
-    this.sidebarOpen.update(v => !v);
+    this.sidebarOpen.update((v) => !v);
   }
 
   close(): void {

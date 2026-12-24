@@ -32,17 +32,24 @@ export class ToastService {
     this.add(message, 'warning');
   }
 
-  actionable(message: string, type: ToastType, action: ToastAction): void {
-    this.add(message, type, action);
+  // sticky: o toast só sai quando o usuário fecha — pra falha que ele precisa ver
+  actionable(
+    message: string,
+    type: ToastType,
+    action: ToastAction,
+    options: { sticky?: boolean } = {},
+  ): number {
+    return this.add(message, type, action, options.sticky);
   }
 
   dismiss(id: number): void {
     this._toasts.update((t) => t.filter((toast) => toast.id !== id));
   }
 
-  private add(message: string, type: ToastType, action?: ToastAction): void {
+  private add(message: string, type: ToastType, action?: ToastAction, sticky = false): number {
     const id = this.nextId++;
     this._toasts.update((t) => [...t, { id, message, type, action }]);
-    setTimeout(() => this.dismiss(id), 4000);
+    if (!sticky) setTimeout(() => this.dismiss(id), 4000);
+    return id;
   }
 }

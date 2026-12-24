@@ -55,6 +55,11 @@ describe('ToastService', () => {
       );
     });
 
+    it('deve devolver o id do toast criado', () => {
+      const id = service.actionable('Falhou.', 'warning', { label: 'Ver', onClick: () => {} });
+      expect(service.toasts()[0].id).toBe(id);
+    });
+
     it('success()/error()/warning() continuam sem ação', () => {
       service.success('a');
       expect(service.toasts()[0].action).toBeUndefined();
@@ -84,6 +89,24 @@ describe('ToastService', () => {
         jasmine.clock().tick(4000);
 
         expect(service.toasts().length).toBe(0);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('não deve remover automaticamente quando o toast acionável é sticky', () => {
+      jasmine.clock().install();
+      try {
+        service.actionable(
+          'Falhou.',
+          'warning',
+          { label: 'Ver', onClick: () => {} },
+          { sticky: true },
+        );
+
+        jasmine.clock().tick(10000);
+
+        expect(service.toasts().length).toBe(1);
       } finally {
         jasmine.clock().uninstall();
       }

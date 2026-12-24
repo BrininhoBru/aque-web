@@ -54,6 +54,13 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Deployment
+
+Every push to `main` (a `dev` → `main` release PR) publishes `ghcr.io/brininhobru/aque-web:<commit sha>`.
+The homelab picks it up on its own within about a minute and rolls back if the healthcheck fails.
+The production compose, the deployer and the runbook live in
+[`aque-backend/deploy/`](https://github.com/BrininhoBru/aque-backend/tree/main/deploy).
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

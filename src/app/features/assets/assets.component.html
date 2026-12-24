@@ -1,11 +1,22 @@
 <div class="page-content">
   <!-- Header -->
-  <div class="page-header" style="flex-wrap: wrap; gap: 0.75rem;">
+  <div class="page-header" style="flex-wrap: wrap; gap: 0.75rem">
     <div>
       <h1 class="ledger-h1">Patrimônio</h1>
-      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">Seus ativos e investimentos</p>
+      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">
+        Seus ativos e investimentos
+      </p>
       @if (connections(); as connectionList) {
-        <ul class="text-body-sm" style="margin-top: 0.25rem; display: flex; flex-direction: column; gap: 0.125rem; color: var(--color-ledger-ink-lt);">
+        <ul
+          class="text-body-sm"
+          style="
+            margin-top: 0.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.125rem;
+            color: var(--color-ledger-ink-lt);
+          "
+        >
           @for (conn of connectionList; track $index) {
             <li>
               {{ conn.institution }} ·
@@ -15,7 +26,9 @@
                 nunca sincronizado
               }
               @if (conn.lastError) {
-                <span style="color: var(--color-ledger-negative)">· {{ syncErrorLabel(conn.lastError) }}</span>
+                <span style="color: var(--color-ledger-negative)"
+                  >· {{ syncErrorLabel(conn.lastError) }}</span
+                >
               }
             </li>
           } @empty {
@@ -39,38 +52,75 @@
 
   <!-- Dashboard / Relatório -->
   <div class="btn-row">
-    <button class="btn btn-sm"
+    <button
+      class="btn btn-sm"
       [class.btn-primary]="viewMode() === 'DASHBOARD'"
       [class.btn-secondary]="viewMode() !== 'DASHBOARD'"
       (click)="setViewMode('DASHBOARD')"
-    >Dashboard</button>
-    <button class="btn btn-sm"
+    >
+      Dashboard
+    </button>
+    <button
+      class="btn btn-sm"
       [class.btn-primary]="viewMode() === 'RELATORIO'"
       [class.btn-secondary]="viewMode() !== 'RELATORIO'"
       (click)="setViewMode('RELATORIO')"
-    >Relatório</button>
+    >
+      Relatório
+    </button>
   </div>
 
   <!-- Patrimônio total -->
-  <div class="ledger-card" style="padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between;">
-    <span class="ledger-label" style="margin: 0;">Patrimônio Total</span>
-    <span [class.ledger-h2]="viewMode() === 'DASHBOARD'" [class.ledger-h3]="viewMode() === 'RELATORIO'" style="color: var(--color-ledger-ink)">{{ netWorth() | brlCurrency }}</span>
+  <div
+    class="ledger-card"
+    style="
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    "
+  >
+    <span class="ledger-label" style="margin: 0">Patrimônio Total</span>
+    <span
+      [class.ledger-h2]="viewMode() === 'DASHBOARD'"
+      [class.ledger-h3]="viewMode() === 'RELATORIO'"
+      style="color: var(--color-ledger-ink)"
+      >{{ netWorth() | brlCurrency }}</span
+    >
   </div>
 
   <!-- Resultado da última sincronização: uma linha por conexão, um dismiss pro conjunto -->
   @if (syncResult(); as result) {
-    <div class="ledger-card" style="padding: 1rem 1.5rem;">
-      <div style="display: flex; align-items: center; justify-content: space-between;">
-        <p class="font-medium" style="color: var(--color-ledger-ink); margin: 0;">Sincronização concluída</p>
-        <button class="btn-ghost btn-icon" aria-label="Fechar resultado da sincronização" (click)="dismissSyncResult()">✕</button>
+    <div class="ledger-card" style="padding: 1rem 1.5rem">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <p class="font-medium" style="color: var(--color-ledger-ink); margin: 0">
+          Sincronização concluída
+        </p>
+        <button
+          class="btn-ghost btn-icon"
+          aria-label="Fechar resultado da sincronização"
+          (click)="dismissSyncResult()"
+        >
+          ✕
+        </button>
       </div>
-      <ul style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+      <ul style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem">
         @for (conn of result.connections; track $index) {
           @if (conn.status === 'SUCCESS') {
             <li class="text-body-sm" style="color: var(--color-ledger-ink)">
-              {{ conn.institution }}: {{ conn.imported }} ativo(s) · {{ conn.totalValue | brlCurrency }}
+              {{ conn.institution }}: {{ conn.imported }} ativo(s) ·
+              {{ conn.totalValue | brlCurrency }}
               @if (conn.ignored.length > 0) {
-                <ul style="margin-top: 0.25rem; padding-left: 1rem; display: flex; flex-direction: column; gap: 0.125rem; color: var(--color-ledger-ink-lt);">
+                <ul
+                  style="
+                    margin-top: 0.25rem;
+                    padding-left: 1rem;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.125rem;
+                    color: var(--color-ledger-ink-lt);
+                  "
+                >
                   @for (item of conn.ignored; track $index) {
                     <li>{{ item.name }} — {{ ignoredReasonLabel(item.reason) }}</li>
                   }
@@ -89,8 +139,11 @@
 
   <!-- Loading -->
   @if (loading()) {
-    <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0;">
-      <div class="w-8 h-8 rounded-full border-2 animate-spin" style="border-color: var(--color-ledger-accent); border-top-color: transparent"></div>
+    <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0">
+      <div
+        class="w-8 h-8 rounded-full border-2 animate-spin"
+        style="border-color: var(--color-ledger-accent); border-top-color: transparent"
+      ></div>
     </div>
   }
 
@@ -98,7 +151,9 @@
     <div class="ledger-card">
       <div class="ledger-empty">
         <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/>
+          <path
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"
+          />
         </svg>
         <p class="ledger-empty-title">Nenhum ativo cadastrado</p>
         <p class="ledger-empty-desc">Cadastre ativos manualmente ou sincronize com a Pluggy.</p>
@@ -109,7 +164,7 @@
 
   @if (!loading() && assets().length > 0 && viewMode() === 'DASHBOARD') {
     <!-- Composição por tipo -->
-    <div class="ledger-card" style="padding: 1rem 1.5rem;">
+    <div class="ledger-card" style="padding: 1rem 1.5rem">
       <p class="ledger-label">Composição por Tipo</p>
       <apx-chart
         [series]="allocationChartOptions().series"
@@ -123,38 +178,77 @@
       />
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+    <div style="display: flex; flex-direction: column; gap: 0.5rem">
       <p class="ledger-label">Ativos</p>
-      <div class="ledger-card" style="overflow-x: auto;">
-        <div style="display: grid; grid-template-columns: 1fr 120px 120px 90px 140px 120px 80px; gap: 0.75rem; padding: 0.625rem 1.25rem; border-bottom: 2px solid var(--color-ledger-border-md); background: var(--color-ledger-surface);">
-          <span class="ledger-label" style="margin: 0;">Nome</span>
-          <span class="ledger-label" style="margin: 0;">Tipo</span>
-          <span class="ledger-label" style="margin: 0;">Instituição</span>
-          <span class="ledger-label" style="margin: 0;">Compra</span>
-          <span class="ledger-label" style="margin: 0;">Pessoa</span>
-          <span class="ledger-label" style="margin: 0; text-align: right;">Valor</span>
-          <span class="ledger-label" style="margin: 0; text-align: right;">Ações</span>
+      <div class="ledger-card" style="overflow-x: auto">
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 120px 120px 90px 140px 120px 80px;
+            gap: 0.75rem;
+            padding: 0.625rem 1.25rem;
+            border-bottom: 2px solid var(--color-ledger-border-md);
+            background: var(--color-ledger-surface);
+          "
+        >
+          <span class="ledger-label" style="margin: 0">Nome</span>
+          <span class="ledger-label" style="margin: 0">Tipo</span>
+          <span class="ledger-label" style="margin: 0">Instituição</span>
+          <span class="ledger-label" style="margin: 0">Compra</span>
+          <span class="ledger-label" style="margin: 0">Pessoa</span>
+          <span class="ledger-label" style="margin: 0; text-align: right">Valor</span>
+          <span class="ledger-label" style="margin: 0; text-align: right">Ações</span>
         </div>
 
         @for (asset of assets(); track asset.id) {
-          <div data-asset-row style="display: grid; grid-template-columns: 1fr 120px 120px 90px 140px 120px 80px; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--color-ledger-border-lt);">
-            <span class="font-medium truncate" style="color: var(--color-ledger-ink)">{{ asset.name }}</span>
+          <div
+            data-asset-row
+            style="
+              display: grid;
+              grid-template-columns: 1fr 120px 120px 90px 140px 120px 80px;
+              align-items: center;
+              gap: 0.75rem;
+              padding: 0.75rem 1.25rem;
+              border-bottom: 1px solid var(--color-ledger-border-lt);
+            "
+          >
+            <span class="font-medium truncate" style="color: var(--color-ledger-ink)">{{
+              asset.name
+            }}</span>
             <span class="text-body-sm">{{ typeLabel(asset.type) }}</span>
-            <span data-col="institution" class="text-body-sm truncate" style="color: var(--color-ledger-ink-lt)">{{ asset.institution ?? '—' }}</span>
-            <span data-col="purchaseDate" class="text-body-sm" style="color: var(--color-ledger-ink-lt)">{{ asset.purchaseDate ? (asset.purchaseDate | date: 'dd/MM/yyyy') : '—' }}</span>
-            <span class="text-body-sm truncate" style="color: var(--color-ledger-ink-lt)">{{ asset.person?.name ?? '—' }}</span>
-            <span class="text-body-sm" style="text-align: right; color: var(--color-ledger-ink)">{{ asset.currentValue | brlCurrency }}</span>
-            <div style="display: flex; align-items: center; justify-content: flex-end; gap: 2px;">
+            <span
+              data-col="institution"
+              class="text-body-sm truncate"
+              style="color: var(--color-ledger-ink-lt)"
+              >{{ asset.institution ?? '—' }}</span
+            >
+            <span
+              data-col="purchaseDate"
+              class="text-body-sm"
+              style="color: var(--color-ledger-ink-lt)"
+              >{{ asset.purchaseDate ? (asset.purchaseDate | date: 'dd/MM/yyyy') : '—' }}</span
+            >
+            <span class="text-body-sm truncate" style="color: var(--color-ledger-ink-lt)">{{
+              asset.person?.name ?? '—'
+            }}</span>
+            <span class="text-body-sm" style="text-align: right; color: var(--color-ledger-ink)">{{
+              asset.currentValue | brlCurrency
+            }}</span>
+            <div style="display: flex; align-items: center; justify-content: flex-end; gap: 2px">
               <!-- ativo da Pluggy é só-leitura: o backend responde 409 a PUT/DELETE -->
               @if (asset.source !== 'PLUGGY') {
                 <button class="btn-ghost btn-icon" (click)="openEdit(asset)" title="Editar">
                   <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                    <path
+                      d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                    />
                   </svg>
                 </button>
                 <button class="btn-danger btn-icon" (click)="askDelete(asset.id)" title="Excluir">
                   <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                    <path
+                      d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                    />
                   </svg>
                 </button>
               }
@@ -166,40 +260,86 @@
   }
 
   @if (!loading() && assets().length > 0 && viewMode() === 'RELATORIO') {
-    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+    <div style="display: flex; flex-direction: column; gap: 0.5rem">
       <p class="ledger-label">Ativos por Tipo</p>
-      <div class="ledger-card" style="overflow-x: auto;">
-        <div style="display: grid; grid-template-columns: 1fr 120px 90px 140px 120px 80px; gap: 0.75rem; padding: 0.625rem 1.25rem; border-bottom: 2px solid var(--color-ledger-border-md);">
-          <span class="ledger-label" style="margin: 0;">Nome</span>
-          <span class="ledger-label" style="margin: 0;">Instituição</span>
-          <span class="ledger-label" style="margin: 0;">Compra</span>
-          <span class="ledger-label" style="margin: 0;">Pessoa</span>
-          <span class="ledger-label" style="margin: 0; text-align: right;">Valor</span>
-          <span class="ledger-label" style="margin: 0; text-align: right;">Ações</span>
+      <div class="ledger-card" style="overflow-x: auto">
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 120px 90px 140px 120px 80px;
+            gap: 0.75rem;
+            padding: 0.625rem 1.25rem;
+            border-bottom: 2px solid var(--color-ledger-border-md);
+          "
+        >
+          <span class="ledger-label" style="margin: 0">Nome</span>
+          <span class="ledger-label" style="margin: 0">Instituição</span>
+          <span class="ledger-label" style="margin: 0">Compra</span>
+          <span class="ledger-label" style="margin: 0">Pessoa</span>
+          <span class="ledger-label" style="margin: 0; text-align: right">Valor</span>
+          <span class="ledger-label" style="margin: 0; text-align: right">Ações</span>
         </div>
         @for (group of allocationByType(); track group.type) {
-          <div style="padding: 0.5rem 1.25rem; background: var(--color-ledger-surface); border-bottom: 2px solid var(--color-ledger-border-md);">
-            <span class="ledger-label" style="margin: 0;">{{ group.label }}</span>
+          <div
+            style="
+              padding: 0.5rem 1.25rem;
+              background: var(--color-ledger-surface);
+              border-bottom: 2px solid var(--color-ledger-border-md);
+            "
+          >
+            <span class="ledger-label" style="margin: 0">{{ group.label }}</span>
           </div>
 
           @for (asset of group.items; track asset.id) {
-            <div data-asset-row style="display: grid; grid-template-columns: 1fr 120px 90px 140px 120px 80px; align-items: center; gap: 0.75rem; padding: 0.5rem 1.25rem; border-bottom: 1px solid var(--color-ledger-border-lt);">
-              <span class="font-medium truncate" style="color: var(--color-ledger-ink)">{{ asset.name }}</span>
-              <span data-col="institution" class="text-body-sm truncate" style="color: var(--color-ledger-ink-lt)">{{ asset.institution ?? '—' }}</span>
-              <span data-col="purchaseDate" class="text-body-sm" style="color: var(--color-ledger-ink-lt)">{{ asset.purchaseDate ? (asset.purchaseDate | date: 'dd/MM/yyyy') : '—' }}</span>
-              <span class="text-body-sm truncate" style="color: var(--color-ledger-ink-lt)">{{ asset.person?.name ?? '—' }}</span>
-              <span class="text-body-sm" style="text-align: right; color: var(--color-ledger-ink)">{{ asset.currentValue | brlCurrency }}</span>
-              <div style="display: flex; align-items: center; justify-content: flex-end; gap: 2px;">
+            <div
+              data-asset-row
+              style="
+                display: grid;
+                grid-template-columns: 1fr 120px 90px 140px 120px 80px;
+                align-items: center;
+                gap: 0.75rem;
+                padding: 0.5rem 1.25rem;
+                border-bottom: 1px solid var(--color-ledger-border-lt);
+              "
+            >
+              <span class="font-medium truncate" style="color: var(--color-ledger-ink)">{{
+                asset.name
+              }}</span>
+              <span
+                data-col="institution"
+                class="text-body-sm truncate"
+                style="color: var(--color-ledger-ink-lt)"
+                >{{ asset.institution ?? '—' }}</span
+              >
+              <span
+                data-col="purchaseDate"
+                class="text-body-sm"
+                style="color: var(--color-ledger-ink-lt)"
+                >{{ asset.purchaseDate ? (asset.purchaseDate | date: 'dd/MM/yyyy') : '—' }}</span
+              >
+              <span class="text-body-sm truncate" style="color: var(--color-ledger-ink-lt)">{{
+                asset.person?.name ?? '—'
+              }}</span>
+              <span
+                class="text-body-sm"
+                style="text-align: right; color: var(--color-ledger-ink)"
+                >{{ asset.currentValue | brlCurrency }}</span
+              >
+              <div style="display: flex; align-items: center; justify-content: flex-end; gap: 2px">
                 <!-- ativo da Pluggy é só-leitura: o backend responde 409 a PUT/DELETE -->
                 @if (asset.source !== 'PLUGGY') {
                   <button class="btn-ghost btn-icon" (click)="openEdit(asset)" title="Editar">
                     <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                      <path
+                        d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                      />
                     </svg>
                   </button>
                   <button class="btn-danger btn-icon" (click)="askDelete(asset.id)" title="Excluir">
                     <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      />
                     </svg>
                   </button>
                 }
@@ -207,9 +347,21 @@
             </div>
           }
 
-          <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 1.25rem; border-bottom: 2px solid var(--color-ledger-border-md);">
-            <span class="text-body-sm" style="color: var(--color-ledger-ink-lt)">Subtotal {{ group.label }}</span>
-            <span class="text-body-sm font-medium" style="color: var(--color-ledger-ink)">{{ group.total | brlCurrency }}</span>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              padding: 0.5rem 1.25rem;
+              border-bottom: 2px solid var(--color-ledger-border-md);
+            "
+          >
+            <span class="text-body-sm" style="color: var(--color-ledger-ink-lt)"
+              >Subtotal {{ group.label }}</span
+            >
+            <span class="text-body-sm font-medium" style="color: var(--color-ledger-ink)">{{
+              group.total | brlCurrency
+            }}</span>
           </div>
         }
       </div>
@@ -219,17 +371,35 @@
 
 <!-- Modal: Formulário -->
 @if (showForm()) {
-  <div class="fixed inset-0 z-40 flex items-center justify-center p-4" style="background: rgba(44, 36, 22, 0.5); backdrop-filter: blur(4px)" (click)="closeForm()">
-    <div class="ledger-card w-full max-w-sm" style="display: flex; flex-direction: column; gap: 0;" (click)="$event.stopPropagation()">
+  <div
+    class="fixed inset-0 z-40 flex items-center justify-center p-4"
+    style="background: rgba(44, 36, 22, 0.5); backdrop-filter: blur(4px)"
+    (click)="closeForm()"
+  >
+    <div
+      class="ledger-card w-full max-w-sm"
+      style="display: flex; flex-direction: column; gap: 0"
+      (click)="$event.stopPropagation()"
+    >
       <div class="ledger-card-header">
         <h3 class="ledger-h3">{{ editingId() ? 'Editar Ativo' : 'Novo Ativo' }}</h3>
         <button class="btn-ghost btn-icon" (click)="closeForm()">✕</button>
       </div>
 
-      <form (submit)="$event.preventDefault(); save()" class="ledger-card-body" style="display: flex; flex-direction: column; gap: 1rem;">
+      <form
+        (submit)="$event.preventDefault(); save()"
+        class="ledger-card-body"
+        style="display: flex; flex-direction: column; gap: 1rem"
+      >
         <div class="ledger-form-group">
           <label class="ledger-label">Nome</label>
-          <input class="ledger-input" type="text" [formField]="assetForm.name" placeholder="Ex: VALE3, Tesouro Prefixado 2029..." autofocus />
+          <input
+            class="ledger-input"
+            type="text"
+            [formField]="assetForm.name"
+            placeholder="Ex: VALE3, Tesouro Prefixado 2029..."
+            autofocus
+          />
           @if (assetForm.name().touched() && assetForm.name().invalid()) {
             <p class="ledger-error">{{ assetForm.name().errors()[0]?.message }}</p>
           }
@@ -237,13 +407,17 @@
 
         <div class="ledger-form-group">
           <label class="ledger-label">Tipo</label>
-          <div class="btn-row" style="flex-wrap: wrap;">
+          <div class="btn-row" style="flex-wrap: wrap">
             @for (opt of assetTypes; track opt.value) {
-              <button type="button" class="btn btn-sm"
+              <button
+                type="button"
+                class="btn btn-sm"
                 [class.btn-primary]="assetForm.type().value() === opt.value"
                 [class.btn-secondary]="assetForm.type().value() !== opt.value"
                 (click)="setType(opt.value)"
-              >{{ opt.label }}</button>
+              >
+                {{ opt.label }}
+              </button>
             }
           </div>
         </div>
@@ -256,12 +430,14 @@
           }
         </div>
 
-        <div class="ledger-form-group" style="margin-bottom: 0;">
+        <div class="ledger-form-group" style="margin-bottom: 0">
           <label class="ledger-label">Pessoa (opcional)</label>
           <select class="ledger-select" (change)="setPerson($event)">
             <option value="" [selected]="assetForm.personId().value() === null">— Nenhuma —</option>
             @for (person of persons(); track person.id) {
-              <option [value]="person.id" [selected]="assetForm.personId().value() === person.id">{{ person.name }}</option>
+              <option [value]="person.id" [selected]="assetForm.personId().value() === person.id">
+                {{ person.name }}
+              </option>
             }
           </select>
         </div>
@@ -279,22 +455,55 @@
 
 <!-- Modal: Confirmação de exclusão -->
 @if (confirmDeleteId()) {
-  <div class="fixed inset-0 z-40 flex items-center justify-center p-4" style="background: rgba(44, 36, 22, 0.5); backdrop-filter: blur(4px)">
-    <div class="ledger-card w-full max-w-xs" style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem;">
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center;">
-        <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--color-ledger-negative-bg); border: 1px solid var(--color-ledger-negative-bd); display: flex; align-items: center; justify-content: center;">
-          <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24" style="color: var(--color-ledger-negative)">
-            <path d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+  <div
+    class="fixed inset-0 z-40 flex items-center justify-center p-4"
+    style="background: rgba(44, 36, 22, 0.5); backdrop-filter: blur(4px)"
+  >
+    <div
+      class="ledger-card w-full max-w-xs"
+      style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem"
+    >
+      <div
+        style="
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.75rem;
+          text-align: center;
+        "
+      >
+        <div
+          style="
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--color-ledger-negative-bg);
+            border: 1px solid var(--color-ledger-negative-bd);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          "
+        >
+          <svg
+            width="22"
+            height="22"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+            style="color: var(--color-ledger-negative)"
+          >
+            <path d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
           </svg>
         </div>
         <div>
           <p class="ledger-h3">Excluir ativo?</p>
-          <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-lt)">Esta ação não pode ser desfeita.</p>
+          <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-lt)">
+            Esta ação não pode ser desfeita.
+          </p>
         </div>
       </div>
-      <div style="display: flex; gap: 0.5rem;">
-        <button class="btn-secondary" style="flex: 1;" (click)="cancelDelete()">Cancelar</button>
-        <button class="btn-danger" style="flex: 1;" (click)="confirmDelete()">Excluir</button>
+      <div style="display: flex; gap: 0.5rem">
+        <button class="btn-secondary" style="flex: 1" (click)="cancelDelete()">Cancelar</button>
+        <button class="btn-danger" style="flex: 1" (click)="confirmDelete()">Excluir</button>
       </div>
     </div>
   </div>

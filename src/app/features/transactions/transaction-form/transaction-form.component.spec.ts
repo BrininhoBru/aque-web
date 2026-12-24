@@ -151,7 +151,9 @@ describe('TransactionFormComponent', () => {
       const toast = TestBed.inject(ToastService);
       spyOn(toast, 'error');
 
-      http.expectOne((req) => req.url.includes('/api/categories')).flush('erro', { status: 500, statusText: 'Server Error' });
+      http
+        .expectOne((req) => req.url.includes('/api/categories'))
+        .flush('erro', { status: 500, statusText: 'Server Error' });
 
       expect(toast.error).not.toHaveBeenCalled();
     });
@@ -162,7 +164,9 @@ describe('TransactionFormComponent', () => {
       http.expectOne((req) => req.url.includes('/api/categories')).flush([]);
 
       component.loadTransaction('id-inexistente');
-      http.expectOne((req) => req.url.includes('/api/transactions')).flush('erro', { status: 500, statusText: 'Server Error' });
+      http
+        .expectOne((req) => req.url.includes('/api/transactions'))
+        .flush('erro', { status: 500, statusText: 'Server Error' });
 
       expect(component.loading()).toBeFalse();
       expect(toast.error).not.toHaveBeenCalled();
@@ -186,7 +190,9 @@ describe('TransactionFormComponent', () => {
       fixture.detectChanges();
       component.save();
 
-      http.expectOne((req) => req.url.includes('/api/transactions')).flush('erro', { status: 500, statusText: 'Server Error' });
+      http
+        .expectOne((req) => req.url.includes('/api/transactions'))
+        .flush('erro', { status: 500, statusText: 'Server Error' });
 
       expect(component.saving()).toBeFalse();
       expect(toast.error).not.toHaveBeenCalled();
@@ -272,22 +278,24 @@ describe('TransactionFormComponent', () => {
       http.expectOne((req) => req.url.includes('/api/categories')).flush([]);
       await fixture.whenStable();
 
-      http.expectOne((req) => req.url.includes('/api/transactions')).flush([
-        {
-          id: 'transacao-1',
-          description: 'Aluguel',
-          category: { id: 'cat-1', name: 'Moradia', type: 'DESPESA', predefined: true },
-          type: 'DESPESA',
-          referenceMonth: 8,
-          referenceYear: 2026,
-          amountExpected: 1500,
-          amountPaid: null,
-          status: 'PENDENTE',
-          dueDate: null,
-          recurringId: null,
-          isOverride: false,
-        },
-      ]);
+      http
+        .expectOne((req) => req.url.includes('/api/transactions'))
+        .flush([
+          {
+            id: 'transacao-1',
+            description: 'Aluguel',
+            category: { id: 'cat-1', name: 'Moradia', type: 'DESPESA', predefined: true },
+            type: 'DESPESA',
+            referenceMonth: 8,
+            referenceYear: 2026,
+            amountExpected: 1500,
+            amountPaid: null,
+            status: 'PENDENTE',
+            dueDate: null,
+            recurringId: null,
+            isOverride: false,
+          },
+        ]);
       fixture.detectChanges();
       await fixture.whenStable();
 

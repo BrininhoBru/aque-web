@@ -169,7 +169,9 @@ describe('AssetsComponent', () => {
 
     it('não deve ter input de arquivo quando a tela renderiza', () => {
       fixture.detectChanges();
-      const inputs = Array.from(fixture.nativeElement.querySelectorAll('input')) as HTMLInputElement[];
+      const inputs = Array.from(
+        fixture.nativeElement.querySelectorAll('input'),
+      ) as HTMLInputElement[];
       expect(inputs.some((input) => input.type === 'file')).toBeFalse();
     });
   });
@@ -294,16 +296,14 @@ describe('AssetsComponent', () => {
       spyOn(toast, 'error');
 
       syncButton().click();
-      http
-        .expectOne('/api/assets/sync')
-        .flush(
-          {
-            status: 409,
-            message: 'Sincronização já em andamento',
-            timestamp: '2026-01-31T07:00:05',
-          },
-          { status: 409, statusText: 'Conflict' },
-        );
+      http.expectOne('/api/assets/sync').flush(
+        {
+          status: 409,
+          message: 'Sincronização já em andamento',
+          timestamp: '2026-01-31T07:00:05',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
 
       expect(toast.error).toHaveBeenCalledOnceWith('Sincronização já em andamento');
       expect(component.syncResult()).toBeNull();
@@ -318,7 +318,10 @@ describe('AssetsComponent', () => {
       expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
       http
         .expectOne('/api/assets/sync')
-        .flush({ status: 409, message: 'Sincronização já em andamento' }, { status: 409, statusText: 'Conflict' });
+        .flush(
+          { status: 409, message: 'Sincronização já em andamento' },
+          { status: 409, statusText: 'Conflict' },
+        );
 
       expect(component.syncResult()).toBeNull();
       expect(text()).not.toContain('Banco Ficticio: 3 ativo(s)');
@@ -349,7 +352,10 @@ describe('AssetsComponent', () => {
       http.expectOne('/api/assets/net-worth').flush({ totalValue: 0 });
       http
         .expectOne('/api/assets/connections')
-        .flush({ status: 500, message: 'Erro interno' }, { status: 500, statusText: 'Server Error' });
+        .flush(
+          { status: 500, message: 'Erro interno' },
+          { status: 500, statusText: 'Server Error' },
+        );
 
       expect(component.connections()).toBeNull();
       expect(text()).not.toContain('Pluggy não configurada');

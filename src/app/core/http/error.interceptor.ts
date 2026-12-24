@@ -37,7 +37,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       if (error.status === 0 || error.status >= 500) {
-        console.error(`Erro inesperado (${error.status || 'network'}) em ${req.method} ${req.url}`, error);
+        console.error(
+          `Erro inesperado (${error.status || 'network'}) em ${req.method} ${req.url}`,
+          error,
+        );
       }
 
       return throwError(() => error);

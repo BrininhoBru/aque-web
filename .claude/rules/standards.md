@@ -78,9 +78,9 @@ Uma task só é considerada concluída quando:
 - [ ] Documentação relevante atualizada (README, CLAUDE.md, comentários de API)
 - [ ] Sem TODOs ou débitos técnicos não documentados/registrados
 
-**Gap conhecido no aque-web**: o workflow do GitHub Actions (`docker-publish.yml`) só
-builda e publica a imagem Docker no push pra `main` — não roda `npm test` nem lint.
-"Lint e testes passando no CI" não é hoje verificável automaticamente neste repo.
+No aque-web, o CI (`.github/workflows/ci.yml`) roda `npm run typecheck`,
+`npm run format:check` e os testes em todo PR, e só builda a imagem se passarem.
+**Gap conhecido**: não há ESLint, então "lint" no CI hoje é só typecheck + Prettier.
 
 ## Template de Pull Request
 Todo PR segue esta estrutura (a skill `/gerar-pr` já gera isso automaticamente):

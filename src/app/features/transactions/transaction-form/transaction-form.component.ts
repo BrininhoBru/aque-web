@@ -1,4 +1,13 @@
-import { Component, ElementRef, afterRenderEffect, inject, signal, computed, viewChild, OnInit } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  inject,
+  signal,
+  computed,
+  viewChild,
+  OnInit,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { form, FormField, required, min, max, validate } from '@angular/forms/signals';
@@ -28,17 +37,24 @@ interface TransactionModel {
   standalone: true,
   imports: [CommonModule, FormField, CurrencyInputComponent],
   templateUrl: './transaction-form.component.html',
-  styles: [`
-    .loader {
-      width: 14px; height: 14px;
-      border: 2px solid rgba(245, 240, 232, 0.3);
-      border-top-color: var(--color-ledger-ink-inv);
-      border-radius: 50%;
-      animation: spin 0.6s linear infinite;
-      display: inline-block;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-  `],
+  styles: [
+    `
+      .loader {
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(245, 240, 232, 0.3);
+        border-top-color: var(--color-ledger-ink-inv);
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+        display: inline-block;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    `,
+  ],
 })
 export class TransactionFormComponent implements OnInit {
   private readonly transactionService = inject(TransactionService);

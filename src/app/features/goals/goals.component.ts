@@ -10,10 +10,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
-import { form, FormField, min, required } from '@angular/forms/signals';
+import { Subscription } from 'rxjs';
+import { form, FormField, required } from '@angular/forms/signals';
 import { GoalService } from '../../core/services/goal.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { Goal } from '../../core/models';
+import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
 import { notBlank } from '../../shared/validators/not-blank.validator';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
 import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
@@ -59,6 +61,12 @@ export class GoalsComponent implements OnInit {
   private readonly deleteDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteDialog');
   private readonly newButton = viewChild.required<ElementRef<HTMLButtonElement>>('newButton');
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private loadSubscription?: Subscription;
+  // cada abertura do formulário é uma sessão: resposta de sessão antiga não mexe na atual
+  private readonly formSession = createLatestRequestGuard();
+  private formSessionId = 0;
+
   // null = ainda não carregou ou o GET falhou; só [] de verdade mostra a tela vazia
   private readonly _goals = signal<Goal[] | null>(null);
   readonly goals = this._goals.asReadonly();
@@ -96,20 +104,21 @@ export class GoalsComponent implements OnInit {
   readonly goalForm = form(this.model, (f) => {
     required(f.name, { message: 'Nome obrigatório' });
     notBlank(f.name, { message: 'Nome não pode ser só espaços' });
-    min(f.targetAmount, 0.01, { message: 'O valor alvo deve ser maior que zero' });
   });
 
   ngOnInit(): void {
     this.load();
   }
 
-  load(): void {
+  load(afterLoad?: () => void): void {
     // spinner só na primeira carga: recarregar não pode desmontar a lista e derrubar o foco
     this.loading.set(this._goals() === null);
-    this.goalService.getAll().subscribe({
+    this.loadSubscription?.unsubscribe();
+    this.loadSubscription = this.goalService.getAll().subscribe({
       next: (data) => {
         this._goals.set(data);
         this.loading.set(false);
+        if (afterLoad) afterNextRender(afterLoad, { injector: this.injector });
       },
       // errorInterceptor já avisa; o handler evita que o RxJS relance o erro
       error: () => this.loading.set(false),
@@ -117,6 +126,7 @@ export class GoalsComponent implements OnInit {
   }
 
   openForm(goal?: Goal): void {
+    this.formSessionId = this.formSession.next();
     this.editingId.set(goal?.id ?? null);
     this.goalForm().reset(
       goal
@@ -139,19 +149,31 @@ export class GoalsComponent implements OnInit {
     this.saving.set(true);
 
     const { name, targetAmount, targetDate } = this.model();
-    const payload = { name: name.trim(), targetAmount, targetDate: targetDate || null };
+    // 0,00 é o que sobra ao apagar o valor pela máscara: também é "sem valor alvo"
+    const payload = {
+      name: name.trim(),
+      targetAmount: targetAmount || null,
+      targetDate: targetDate || null,
+    };
     const id = this.editingId();
+    const session = this.formSessionId;
     const request$ = id ? this.goalService.update(id, payload) : this.goalService.create(payload);
 
     request$.subscribe({
       next: () => {
         this.toast.success(id ? 'Caixinha atualizada!' : 'Caixinha criada!');
-        this.closeForm();
         this.saving.set(false);
-        this.load();
+        if (this.formSession.isCurrent(session)) this.closeForm();
+        // o cartão pode mudar de lugar (ou o botão de criar sumir) e levar o foco junto
+        this.load(() => this.focusAfterSave(id));
       },
       error: () => this.saving.set(false),
     });
+  }
+
+  private focusAfterSave(id: string | null): void {
+    const edit = this.host.nativeElement.querySelector<HTMLElement>(`[data-edit="${id}"]`);
+    (edit ?? this.newButton().nativeElement).focus();
   }
 
   move(goal: Goal, offset: -1 | 1, button: EventTarget | null): void {
@@ -195,7 +217,8 @@ export class GoalsComponent implements OnInit {
     this.saving.set(true);
 
     const done = () => {
-      this.closeDelete();
+      // cancelada e reaberta para outra caixinha: a confirmação nova fica
+      if (this.deleting() === goal) this.closeDelete();
       this.saving.set(false);
       this.load();
     };

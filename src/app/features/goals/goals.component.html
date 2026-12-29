@@ -79,6 +79,7 @@
               </button>
               <button
                 class="btn-ghost btn-sm"
+                [attr.data-edit]="card.goal.id"
                 [attr.aria-label]="'Editar ' + card.goal.name"
                 (click)="openForm(card.goal)"
               >
@@ -165,11 +166,6 @@
       <label class="ledger-form-group" style="margin-bottom: 0">
         <span class="ledger-label">Valor alvo (opcional)</span>
         <app-currency-input [formField]="goalForm.targetAmount" />
-        @if (goalForm.targetAmount().invalid()) {
-          <span class="ledger-error" style="display: block">{{
-            goalForm.targetAmount().errors()[0]?.message
-          }}</span>
-        }
       </label>
       <div class="ledger-form-group" style="margin-bottom: 0">
         <label class="ledger-label" for="goal-date">Data (opcional)</label>

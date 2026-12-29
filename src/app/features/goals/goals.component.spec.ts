@@ -27,7 +27,7 @@ const untargeted = goal({
   remainingAmount: null,
 });
 const paint = goal({ id: 'p', name: 'Pintar' });
-const console5 = goal({ id: 'c', name: 'Videogame' });
+const videogame = goal({ id: 'c', name: 'Videogame' });
 
 describe('GoalsComponent', () => {
   let fixture: ComponentFixture<GoalsComponent>;
@@ -140,7 +140,7 @@ describe('GoalsComponent', () => {
   });
 
   it('deve listar as sem valor alvo primeiro, sem número de prioridade e sem barra', () => {
-    load([paint, untargeted, console5, goal({ id: 'x', completedAt: '2026-10-15' })]);
+    load([paint, untargeted, videogame, goal({ id: 'x', completedAt: '2026-10-15' })]);
 
     const list = cards();
     expect(list.length).toBe(3);
@@ -150,20 +150,30 @@ describe('GoalsComponent', () => {
     expect(query('[role="progressbar"]')).toBeNull();
   });
 
-  it('não deve salvar sem nome ou com valor alvo zero', () => {
+  it('não deve salvar sem nome', () => {
     load([]);
     query<HTMLButtonElement>('[data-new]').click();
-    const save = query<HTMLButtonElement>('[data-save]');
 
     type('#goal-name', '   ');
-    expect(save.disabled).toBeTrue();
+    expect(query<HTMLButtonElement>('[data-save]').disabled).toBeTrue();
+  });
 
-    type('#goal-name', 'Pintar');
+  it('deve tratar valor alvo 0,00 como sem valor alvo', () => {
+    load([paint]);
+    button('Editar Pintar').click();
+    // apagar um dígito com a máscara deixa 0,00, não o campo vazio
+    type('[data-form-dialog] app-currency-input input', '0,0');
+    const save = query<HTMLButtonElement>('[data-save]');
+
+    expect(query<HTMLInputElement>('[data-form-dialog] app-currency-input input').value).toBe(
+      '0,00',
+    );
     expect(save.disabled).toBeFalse();
-
-    type('[data-form-dialog] app-currency-input input', '0');
-    expect(save.disabled).toBeTrue();
-    expect(text()).toContain('O valor alvo deve ser maior que zero');
+    save.click();
+    const req = http.expectOne('/api/goals/p');
+    expect(req.request.body.targetAmount).toBeNull();
+    req.flush(paint);
+    load([paint]);
   });
 
   it('deve criar sem valor nem data, enviando null', () => {
@@ -204,7 +214,7 @@ describe('GoalsComponent', () => {
   });
 
   it('deve salvar a nova prioridade com todas as ativas e manter o foco', async () => {
-    load([untargeted, paint, console5]);
+    load([untargeted, paint, videogame]);
     const up = button('Subir Videogame');
     up.focus();
     up.click();
@@ -213,7 +223,7 @@ describe('GoalsComponent', () => {
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ goalIds: ['r', 'c', 'p'] });
     req.flush(null);
-    load([untargeted, console5, paint]);
+    load([untargeted, videogame, paint]);
     await fixture.whenStable();
 
     expect(cards()[1]).toMatch(/^1\. Videogame/);
@@ -221,13 +231,13 @@ describe('GoalsComponent', () => {
   });
 
   it('deve descer uma caixinha', () => {
-    load([paint, console5]);
+    load([paint, videogame]);
     button('Descer Pintar').click();
 
     const req = http.expectOne('/api/goals/order');
     expect(req.request.body).toEqual({ goalIds: ['c', 'p'] });
     req.flush(null);
-    load([console5, paint]);
+    load([videogame, paint]);
   });
 
   it('não deve mover além das pontas nem entre com e sem valor alvo', () => {
@@ -241,12 +251,116 @@ describe('GoalsComponent', () => {
   });
 
   it('deve buscar de novo quando o backend recusa a nova ordem', () => {
-    load([paint, console5]);
+    load([paint, videogame]);
     button('Descer Pintar').click();
     http.expectOne('/api/goals/order').flush({}, { status: 400, statusText: 'Erro' });
-    load([paint, console5]);
+    load([paint, videogame]);
 
     expect(cards()[0]).toMatch(/^1\. Pintar/);
+  });
+
+  it('deve cancelar a carga anterior para a resposta velha não sobrescrever a nova', () => {
+    load([paint, videogame]);
+    button('Descer Pintar').click();
+    http.expectOne('/api/goals/order').flush(null);
+    const stale = http.expectOne('/api/goals');
+    button('Subir Pintar').click();
+    http.expectOne('/api/goals/order').flush(null);
+
+    expect(stale.cancelled).toBeTrue();
+    load([paint, videogame]);
+  });
+
+  for (const outcome of ['sucesso', 'erro']) {
+    it(`não deve mexer no novo formulário quando a resposta antiga chega com ${outcome}`, () => {
+      load([paint]);
+      button('Editar Pintar').click();
+      query<HTMLButtonElement>('[data-save]').click();
+      const req = http.expectOne('/api/goals/p');
+      formDialog().close(); // Cancelar, ✕ ou Esc
+      query<HTMLButtonElement>('[data-new]').click();
+      type('#goal-name', 'Viagem');
+
+      if (outcome === 'sucesso') {
+        req.flush(paint);
+        load([paint]);
+      } else {
+        req.flush({}, { status: 500, statusText: 'Erro' });
+      }
+
+      expect(formDialog().open).toBeTrue();
+      expect(query<HTMLInputElement>('#goal-name').value).toBe('Viagem');
+      expect(query<HTMLButtonElement>('[data-save]').disabled).toBeFalse();
+    });
+  }
+
+  it('não deve fechar a confirmação de outra caixinha quando a exclusão antiga termina', async () => {
+    load([paint, videogame]);
+    button('Excluir Pintar').click();
+    query<HTMLButtonElement>('[data-confirm-delete]').click();
+    const req = http.expectOne('/api/goals/p');
+    const dialog = query<HTMLDialogElement>('[data-delete-dialog]');
+    dialog.close();
+    await new Promise((resolve) => dialog.addEventListener('close', resolve, { once: true }));
+    button('Excluir Videogame').click();
+
+    req.flush(null);
+    load([videogame]);
+
+    expect(dialog.open).toBeTrue();
+    expect(text()).toContain('Excluir Videogame?');
+  });
+
+  it('deve levar o foco para Nova caixinha depois de criar a primeira', async () => {
+    load([]);
+    const first = query<HTMLButtonElement>('[data-create-first]');
+    first.focus();
+    first.click();
+    type('#goal-name', 'Reserva');
+    query<HTMLButtonElement>('[data-save]').click();
+    http.expectOne('/api/goals').flush(untargeted);
+    load([untargeted]);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(query('[data-new]'));
+  });
+
+  it('deve manter o foco em Editar quando o cartão muda de grupo', async () => {
+    load([videogame, paint]);
+    const edit = button('Editar Pintar');
+    edit.focus();
+    edit.click();
+    type('[data-form-dialog] app-currency-input input', '');
+    query<HTMLButtonElement>('[data-save]').click();
+    http.expectOne('/api/goals/p').flush(paint);
+    load([{ ...paint, targetAmount: null, remainingAmount: null }, videogame]);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(button('Editar Pintar'));
+  });
+
+  it('deve manter o digitado e liberar o botão quando salvar falha', () => {
+    load([]);
+    query<HTMLButtonElement>('[data-new]').click();
+    type('#goal-name', 'Viagem');
+    query<HTMLButtonElement>('[data-save]').click();
+    http.expectOne('/api/goals').flush({}, { status: 500, statusText: 'Erro' });
+
+    expect(formDialog().open).toBeTrue();
+    expect(query<HTMLInputElement>('#goal-name').value).toBe('Viagem');
+    expect(query<HTMLButtonElement>('[data-save]').disabled).toBeFalse();
+  });
+
+  it('deve liberar a exclusão de novo quando excluir falha', async () => {
+    load([paint]);
+    button('Excluir Pintar').click();
+    query<HTMLButtonElement>('[data-confirm-delete]').click();
+    http.expectOne('/api/goals/p').flush({}, { status: 500, statusText: 'Erro' });
+    load([paint]);
+    await new Promise((resolve) => setTimeout(resolve));
+    button('Excluir Pintar').click();
+
+    expect(query<HTMLButtonElement>('[data-confirm-delete]').disabled).toBeFalse();
   });
 
   it('deve excluir só depois de confirmar, avisando que os investimentos ficam', () => {

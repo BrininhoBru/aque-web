@@ -79,6 +79,13 @@
               </button>
               <button
                 class="btn-ghost btn-sm"
+                [attr.aria-label]="'Escolher investimentos de ' + card.goal.name"
+                (click)="assetPicker.open(card.goal)"
+              >
+                Escolher investimentos
+              </button>
+              <button
+                class="btn-ghost btn-sm"
                 [attr.data-edit]="card.goal.id"
                 [attr.aria-label]="'Editar ' + card.goal.name"
                 (click)="openForm(card.goal)"
@@ -131,6 +138,17 @@
               </div>
             }
           </dl>
+
+          @if (card.percent !== null) {
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem">
+              <progress
+                max="100"
+                [value]="card.percent"
+                [attr.aria-label]="'Progresso de ' + card.goal.name"
+              ></progress>
+              <span class="ledger-num text-body-sm">{{ card.percent }}%</span>
+            </div>
+          }
         </li>
       }
     </ul>
@@ -214,3 +232,5 @@
     </div>
   </div>
 </dialog>
+
+<app-asset-picker #assetPicker [goals]="goals() ?? []" (changed)="load()" />

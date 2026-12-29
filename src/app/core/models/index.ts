@@ -100,6 +100,9 @@ export interface Asset {
   purchaseDate: string | null;
   valueDate: string | null;
   person: Person | null;
+  /** PENDING: ainda sem escolha; DISMISSED: não é de caixinha */
+  goalStatus: 'PENDING' | 'LINKED' | 'DISMISSED';
+  goalId: string | null;
 }
 
 export interface NetWorthSummary {

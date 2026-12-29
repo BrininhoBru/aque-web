@@ -25,6 +25,8 @@ function asset(overrides: Partial<Asset>): Asset {
     purchaseDate: null,
     valueDate: null,
     person: null,
+    goalStatus: 'DISMISSED',
+    goalId: null,
     ...overrides,
   };
 }

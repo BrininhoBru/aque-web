@@ -19,6 +19,7 @@ import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
 import { notBlank } from '../../shared/validators/not-blank.validator';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
 import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
+import { AssetPickerComponent } from './asset-picker.component';
 
 interface GoalModel {
   name: string;
@@ -28,30 +29,18 @@ interface GoalModel {
 
 const EMPTY_MODEL: GoalModel = { name: '', targetAmount: null, targetDate: '' };
 
+// em centavos: 57 / 100 * 100 daria 56,999… e o floor tiraria um ponto
+function progressPercent(goal: Goal, targetAmount: number): number {
+  const saved = Math.round(goal.savedAmount * 100);
+  return Math.min(100, Math.floor((saved * 100) / Math.round(targetAmount * 100)));
+}
+
 @Component({
   selector: 'app-goals',
   standalone: true,
-  imports: [CommonModule, FormField, BrlCurrencyPipe, CurrencyInputComponent],
+  imports: [CommonModule, FormField, BrlCurrencyPipe, CurrencyInputComponent, AssetPickerComponent],
   templateUrl: './goals.component.html',
-  styles: [
-    `
-      dialog {
-        margin: auto;
-        width: min(24rem, calc(100% - 2rem));
-        padding: 0;
-        color: var(--color-ledger-ink);
-      }
-      dialog::backdrop {
-        background: rgba(44, 36, 22, 0.5);
-        backdrop-filter: blur(4px);
-      }
-      /* aria-disabled em vez de disabled: o foco não se perde ao chegar na ponta */
-      button[aria-disabled='true'] {
-        opacity: 0.4;
-        cursor: not-allowed;
-      }
-    `,
-  ],
+  styleUrl: './goals.component.css',
 })
 export class GoalsComponent implements OnInit {
   private readonly goalService = inject(GoalService);
@@ -94,6 +83,7 @@ export class GoalsComponent implements OnInit {
         priority: goal.targetAmount === null ? null : index + 1,
         isFirst: index === 0,
         isLast: index === group.length - 1,
+        percent: goal.targetAmount === null ? null : progressPercent(goal, goal.targetAmount),
         isOverdue: !!goal.targetDate && goal.targetDate < today && goal.remainingAmount !== 0,
       })),
     );

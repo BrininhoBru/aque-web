@@ -2,8 +2,9 @@ import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { GoalsComponent } from './goals.component';
-import { Goal } from '../../core/models';
+import { Asset, Goal } from '../../core/models';
 import { errorInterceptor } from '../../core/http/error.interceptor';
+import { ToastService } from '../../shared/services/toast.service';
 import { SECONDARY_NAV } from '../../layout/nav-items';
 
 function goal(overrides: Partial<Goal>): Goal {
@@ -16,6 +17,25 @@ function goal(overrides: Partial<Goal>): Goal {
     remainingAmount: 2500,
     monthlyAmount: null,
     completedAt: null,
+    ...overrides,
+  };
+}
+
+function asset(overrides: Partial<Asset>): Asset {
+  return {
+    id: 'a-1',
+    name: 'CDB FICTICIO',
+    type: 'RENDA_FIXA',
+    currentValue: 1000,
+    source: 'PLUGGY',
+    institution: 'BANCO FICTICIO',
+    subtype: null,
+    quantity: null,
+    purchaseDate: '2026-03-10',
+    valueDate: null,
+    person: null,
+    goalStatus: 'PENDING',
+    goalId: null,
     ...overrides,
   };
 }
@@ -147,7 +167,31 @@ describe('GoalsComponent', () => {
     expect(list[0]).toMatch(/^Reserva/);
     expect(list[1]).toMatch(/^1\. Pintar/);
     expect(list[2]).toMatch(/^2\. Videogame/);
-    expect(query('[role="progressbar"]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('[data-goal] progress').length).toBe(2);
+    expect(query('[data-goal]:first-child progress')).toBeNull();
+  });
+
+  it('deve mostrar o percentual arredondado para baixo em uma barra com nome', () => {
+    load([goal({ name: 'Pintar', targetAmount: 3000, savedAmount: 2999.99 })]);
+
+    const bar = query<HTMLProgressElement>('progress');
+    expect(bar.value).toBe(99);
+    expect(bar.max).toBe(100);
+    expect(bar.getAttribute('aria-label')).toBe('Progresso de Pintar');
+    expect(cards()[0]).toContain('99%');
+  });
+
+  it('não deve perder um ponto percentual por erro de ponto flutuante', () => {
+    load([goal({ targetAmount: 100, savedAmount: 57 })]);
+
+    expect(query<HTMLProgressElement>('progress').value).toBe(57);
+  });
+
+  it('deve limitar o percentual a 100%', () => {
+    load([goal({ targetAmount: 1000, savedAmount: 2500, remainingAmount: 0 })]);
+
+    expect(query<HTMLProgressElement>('progress').value).toBe(100);
+    expect(cards()[0]).toContain('100%');
   });
 
   it('não deve salvar sem nome', () => {
@@ -361,6 +405,245 @@ describe('GoalsComponent', () => {
     button('Excluir Pintar').click();
 
     expect(query<HTMLButtonElement>('[data-confirm-delete]').disabled).toBeFalse();
+  });
+
+  describe('escolher investimentos', () => {
+    const here = asset({ id: 'aqui', name: 'CDB A', goalStatus: 'LINKED', goalId: 'p' });
+    const elsewhere = asset({ id: 'outra', name: 'CDB B', goalStatus: 'LINKED', goalId: 'c' });
+    const fresh = asset({ id: 'novo', name: 'CDB C', currentValue: 1234.5 });
+    const manual = asset({
+      id: 'manual',
+      name: 'COFRE MANUAL',
+      source: 'MANUAL',
+      institution: null,
+      purchaseDate: null,
+      goalStatus: 'DISMISSED',
+    });
+    const all = [here, elsewhere, fresh, manual];
+
+    function picker(): HTMLDialogElement {
+      return query<HTMLDialogElement>('[data-picker-dialog]');
+    }
+
+    function row(id: string): string {
+      return query(`[data-asset="${id}"]`).textContent!.replace(/\s+/g, ' ').trim();
+    }
+
+    function checkbox(id: string): HTMLInputElement {
+      return query<HTMLInputElement>(`[data-asset="${id}"] input[type="checkbox"]`);
+    }
+
+    function flushAssets(assets: Asset[] = all): void {
+      http.expectOne('/api/assets').flush(assets);
+      fixture.detectChanges();
+    }
+
+    function open(name = 'Pintar', assets: Asset[] = all): void {
+      button(`Escolher investimentos de ${name}`).click();
+      flushAssets(assets);
+    }
+
+    function save(): HTMLButtonElement {
+      return query<HTMLButtonElement>('[data-save-assets]');
+    }
+
+    function expectLink() {
+      return http.expectOne('/api/assets/goal');
+    }
+
+    beforeEach(() => load([paint, videogame]));
+
+    it('deve listar todos os ativos com seus dados e a caixinha atual', () => {
+      open();
+
+      expect(picker().matches(':modal')).toBeTrue();
+      expect(row('aqui')).toContain('CDB A');
+      expect(row('aqui')).toContain('BANCO FICTICIO');
+      expect(row('aqui')).toContain('10/03/2026');
+      expect(row('aqui')).toContain('1.000,00');
+      expect(row('aqui')).toContain('Em Pintar');
+      expect(row('outra')).toContain('Em Videogame');
+      expect(row('novo')).toContain('1.234,50');
+      expect(row('novo')).toContain('Sem caixinha');
+      expect(row('manual')).toContain('Não é de caixinha');
+      expect(all.map((a) => checkbox(a.id).checked)).toEqual([true, false, false, false]);
+    });
+
+    it('deve nomear cada checkbox com os dados do ativo', () => {
+      open();
+
+      expect(checkbox('outra').labels![0].textContent).toContain('CDB B');
+      expect(checkbox('outra').labels![0].textContent).toContain('Em Videogame');
+    });
+
+    it('deve buscar a lista de novo a cada abertura', () => {
+      open();
+      picker().close();
+      open('Pintar', [asset({ id: 'id-novo' })]);
+
+      expect(query('[data-asset="aqui"]')).toBeNull();
+      expect(query('[data-asset="id-novo"]')).not.toBeNull();
+    });
+
+    it('deve dizer que não há investimentos quando a lista vem vazia', () => {
+      open('Pintar', []);
+
+      expect(text()).toContain('Nenhum investimento cadastrado');
+      expect(text()).not.toContain('Não foi possível carregar os investimentos');
+    });
+
+    it('deve separar erro de carga de lista vazia e permitir tentar de novo', () => {
+      button('Escolher investimentos de Pintar').click();
+      http.expectOne('/api/assets').flush({}, { status: 500, statusText: 'Erro' });
+
+      expect(text()).toContain('Não foi possível carregar os investimentos');
+      expect(text()).not.toContain('Nenhum investimento cadastrado');
+      const retry = query<HTMLButtonElement>('[data-retry-assets]');
+      retry.focus();
+      retry.click();
+      // o botão some: o foco continua dentro do diálogo
+      fixture.detectChanges();
+      expect(picker().contains(document.activeElement)).toBeTrue();
+      flushAssets();
+      expect(query('[data-asset="aqui"]')).not.toBeNull();
+    });
+
+    it('não deve gerar requisição sem mudança', () => {
+      open();
+      checkbox('novo').click();
+      checkbox('novo').click();
+      save().click();
+
+      expect(picker().open).toBeFalse();
+      http.expectNone('/api/assets/goal');
+    });
+
+    it('deve ligar vários de uma vez, trocar de caixinha, retirar e atualizar o cartão', () => {
+      open();
+      checkbox('aqui').click();
+      checkbox('outra').click();
+      checkbox('novo').click();
+      save().click();
+
+      const link = expectLink();
+      expect(link.request.method).toBe('PUT');
+      expect(link.request.body).toEqual({ assetIds: ['outra', 'novo'], goalId: 'p' });
+      link.flush(null);
+      const remove = expectLink();
+      expect(remove.request.body).toEqual({ assetIds: ['aqui'], goalId: null });
+      remove.flush(null);
+      load([
+        { ...paint, savedAmount: 2234.5, remainingAmount: 1765.5, monthlyAmount: 294.25 },
+        videogame,
+      ]);
+
+      expect(picker().open).toBeFalse();
+      expect(cards()[0]).toContain('2.234,50');
+      expect(cards()[0]).toContain('1.765,50');
+      expect(cards()[0]).toContain('294,25');
+      expect(query<HTMLProgressElement>('[data-goal] progress').value).toBe(55);
+    });
+
+    it('deve enviar só a retirada quando nada novo foi marcado', () => {
+      open();
+      checkbox('aqui').click();
+      save().click();
+
+      const remove = expectLink();
+      expect(remove.request.body).toEqual({ assetIds: ['aqui'], goalId: null });
+      remove.flush(null);
+      load([paint, videogame]);
+    });
+
+    it('deve devolver o foco ao botão que abriu depois de salvar', async () => {
+      const opener = button('Escolher investimentos de Pintar');
+      opener.focus();
+      open();
+      checkbox('novo').click();
+      save().focus();
+      save().click();
+      // desabilitar o botão focado jogaria o foco no body
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(save());
+      save().click();
+      expectLink().flush(null);
+      load([paint, videogame]);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it('deve mostrar a mensagem uma vez e recarregar quando a lista ficou velha', () => {
+      open();
+      checkbox('novo').click();
+      save().click();
+      expectLink().flush(
+        { message: 'Atualize a página' },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      load([paint, videogame]);
+      flushAssets([asset({ id: 'id-novo' })]);
+      expect(
+        TestBed.inject(ToastService)
+          .toasts()
+          .map((t) => t.message),
+      ).toEqual(['Atualize a página']);
+      expect(picker().open).toBeTrue();
+      expect(checkbox('id-novo').checked).toBeFalse();
+    });
+
+    it('deve mostrar o que o backend tem quando a segunda chamada falha', () => {
+      open();
+      checkbox('aqui').click();
+      checkbox('novo').click();
+      save().click();
+      expectLink().flush(null);
+      expectLink().flush({}, { status: 500, statusText: 'Erro' });
+
+      load([paint, videogame]);
+      flushAssets([here, { ...fresh, goalStatus: 'LINKED', goalId: 'p' }]);
+      expect(checkbox('aqui').checked).toBeTrue();
+      expect(checkbox('novo').checked).toBeTrue();
+      expect(save().getAttribute('aria-disabled')).toBe('false');
+    });
+
+    for (const outcome of ['sucesso', 'erro']) {
+      it(`não deve mexer no seletor aberto depois quando a resposta antiga chega com ${outcome}`, () => {
+        open();
+        checkbox('novo').click();
+        save().click();
+        const old = expectLink();
+        picker().close();
+        open('Videogame');
+        checkbox('manual').click();
+
+        if (outcome === 'sucesso') {
+          old.flush(null);
+          load([paint, videogame]);
+          // a lista nova pode ter sido lida antes da gravação: busca outra vez
+          flushAssets([here, elsewhere, { ...fresh, goalStatus: 'LINKED', goalId: 'p' }, manual]);
+          expect(row('novo')).toContain('Em Pintar');
+        } else {
+          old.flush({}, { status: 500, statusText: 'Erro' });
+          load([paint, videogame]);
+          flushAssets();
+        }
+
+        expect(picker().open).toBeTrue();
+        expect(checkbox('manual').checked).toBeTrue();
+        expect(save().getAttribute('aria-disabled')).toBe('false');
+      });
+    }
+
+    it('deve cancelar a lista pedida por uma abertura anterior', () => {
+      button('Escolher investimentos de Pintar').click();
+      const stale = http.expectOne('/api/assets');
+      picker().close();
+      open('Videogame');
+
+      expect(stale.cancelled).toBeTrue();
+    });
   });
 
   it('deve excluir só depois de confirmar, avisando que os investimentos ficam', () => {

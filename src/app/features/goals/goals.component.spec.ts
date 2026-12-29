@@ -429,6 +429,19 @@ describe('GoalsComponent', () => {
     expect(document.activeElement).toBe(button('Editar Pintar'));
   });
 
+  it('não deve puxar o foco de quem foi para outro lugar enquanto salvava', async () => {
+    load([paint, videogame]);
+    button('Editar Pintar').click();
+    query<HTMLButtonElement>('[data-save]').click();
+    http.expectOne('/api/goals/p').flush(paint);
+    const elsewhere = button('Excluir Videogame');
+    elsewhere.focus();
+    load([paint, videogame]);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
   it('deve manter o digitado e liberar o botão quando salvar falha', () => {
     load([]);
     query<HTMLButtonElement>('[data-new]').click();
@@ -1605,6 +1618,31 @@ describe('GoalsComponent', () => {
       expect(document.activeElement).toBe(opener);
       button('Concluir Pintar').click();
       expect(confirmButton().getAttribute('aria-disabled')).toBe('false');
+    });
+
+    it('não deve puxar o foco de quem foi para outro lugar enquanto concluía', async () => {
+      start();
+      button('Concluir Pintar').click();
+      confirmButton().click();
+      expectComplete().flush(done);
+      const elsewhere = button('Excluir Videogame');
+      elsewhere.focus();
+      reload([videogame, done]);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(elsewhere);
+    });
+
+    it('deve levar o foco para Nova caixinha quando falha e o cartão sumiu', async () => {
+      start();
+      button('Concluir Pintar').focus();
+      button('Concluir Pintar').click();
+      confirmButton().click();
+      expectComplete().flush({}, { status: 404, statusText: 'Not Found' });
+      reload([videogame]);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(query('[data-new]'));
     });
 
     it('não deve fechar a confirmação de outra caixinha quando a resposta antiga chega', async () => {

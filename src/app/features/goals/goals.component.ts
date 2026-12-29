@@ -195,15 +195,17 @@ export class GoalsComponent implements OnInit {
         this.saving.set(false);
         if (this.formSession.isCurrent(session)) this.closeForm();
         // o cartão pode mudar de lugar (ou o botão de criar sumir) e levar o foco junto
-        this.load(() => this.focusAfterSave(id));
+        this.load(() => this.focusIfLost(`[data-edit="${id}"]`));
       },
       error: () => this.saving.set(false),
     });
   }
 
-  private focusAfterSave(id: string | null): void {
-    const edit = this.host.nativeElement.querySelector<HTMLElement>(`[data-edit="${id}"]`);
-    (edit ?? this.newButton().nativeElement).focus();
+  // quem já focou outra coisa fica onde está; elemento removido deixa o foco no body
+  private focusIfLost(selector: string): void {
+    if (document.activeElement !== document.body) return;
+    const target = this.host.nativeElement.querySelector<HTMLElement>(selector);
+    (target ?? this.newButton().nativeElement).focus();
   }
 
   move(goal: Goal, offset: -1 | 1, button: EventTarget | null): void {
@@ -249,12 +251,8 @@ export class GoalsComponent implements OnInit {
       // cancelada e reaberta para outra caixinha: a confirmação nova fica
       if (this.completing() === goal) this.closeComplete();
       this.saving.set(false);
-      // o cartão muda de seção e leva o foco junto; se não concluiu, não há o que focar
-      this.reload(() =>
-        this.host.nativeElement
-          .querySelector<HTMLElement>(`[data-completed="${goal.id}"]`)
-          ?.focus(),
-      );
+      // o cartão muda de seção, ou some, e leva o foco junto
+      this.reload(() => this.focusIfLost(`[data-completed="${goal.id}"]`));
     };
     this.goalService.complete(goal.id).subscribe({
       next: () => {

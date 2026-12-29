@@ -20,6 +20,7 @@ import { notBlank } from '../../shared/validators/not-blank.validator';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
 import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
 import { AssetPickerComponent } from './asset-picker.component';
+import { PendingAssetsComponent } from './pending-assets.component';
 
 interface GoalModel {
   name: string;
@@ -38,7 +39,14 @@ function progressPercent(goal: Goal, targetAmount: number): number {
 @Component({
   selector: 'app-goals',
   standalone: true,
-  imports: [CommonModule, FormField, BrlCurrencyPipe, CurrencyInputComponent, AssetPickerComponent],
+  imports: [
+    CommonModule,
+    FormField,
+    BrlCurrencyPipe,
+    CurrencyInputComponent,
+    AssetPickerComponent,
+    PendingAssetsComponent,
+  ],
   templateUrl: './goals.component.html',
   styleUrl: './goals.component.css',
 })
@@ -50,6 +58,7 @@ export class GoalsComponent implements OnInit {
   private readonly deleteDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteDialog');
   private readonly newButton = viewChild.required<ElementRef<HTMLButtonElement>>('newButton');
 
+  private readonly pendingAssets = viewChild.required(PendingAssetsComponent);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private loadSubscription?: Subscription;
   // cada abertura do formulário é uma sessão: resposta de sessão antiga não mexe na atual
@@ -73,6 +82,9 @@ export class GoalsComponent implements OnInit {
   private readonly targeted = computed(() =>
     this.activeGoals().filter((g) => g.targetAmount !== null),
   );
+
+  // na ordem da tela, para o select do aviso
+  readonly choosableGoals = computed(() => [...this.untargeted(), ...this.targeted()]);
 
   // sem valor alvo vêm primeiro e não têm prioridade numerada; subir e descer ficam no grupo
   readonly cards = computed(() => {
@@ -211,6 +223,8 @@ export class GoalsComponent implements OnInit {
       if (this.deleting() === goal) this.closeDelete();
       this.saving.set(false);
       this.load();
+      // os ativos da caixinha excluída voltam ao aviso
+      this.pendingAssets().load();
     };
     this.goalService.delete(goal.id).subscribe({
       next: () => {

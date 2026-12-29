@@ -1,6 +1,10 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { GoalsComponent } from './goals.component';
 import { Asset, Goal } from '../../core/models';
 import { errorInterceptor } from '../../core/http/error.interceptor';
@@ -52,6 +56,8 @@ const videogame = goal({ id: 'c', name: 'Videogame' });
 describe('GoalsComponent', () => {
   let fixture: ComponentFixture<GoalsComponent>;
   let http: HttpTestingController;
+  /** pedido de ativos que o aviso faz ao abrir a tela */
+  let notice: TestRequest;
 
   function text(): string {
     fixture.detectChanges();
@@ -103,6 +109,7 @@ describe('GoalsComponent', () => {
     // no documento: showModal e foco só funcionam em elemento conectado
     document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
+    notice = http.expectOne('/api/assets');
   });
 
   afterEach(() => {
@@ -350,6 +357,7 @@ describe('GoalsComponent', () => {
 
     req.flush(null);
     load([videogame]);
+    http.expectOne('/api/assets').flush([]);
 
     expect(dialog.open).toBeTrue();
     expect(text()).toContain('Excluir Videogame?');
@@ -401,6 +409,7 @@ describe('GoalsComponent', () => {
     query<HTMLButtonElement>('[data-confirm-delete]').click();
     http.expectOne('/api/goals/p').flush({}, { status: 500, statusText: 'Erro' });
     load([paint]);
+    http.expectOne('/api/assets').flush([]);
     await new Promise((resolve) => setTimeout(resolve));
     button('Excluir Pintar').click();
 
@@ -451,7 +460,19 @@ describe('GoalsComponent', () => {
       return http.expectOne('/api/assets/goal');
     }
 
-    beforeEach(() => load([paint, videogame]));
+    // depois de uma gravação o aviso recarrega junto: o primeiro pedido é o dele
+    function reload(goals: Goal[], noticeAssets: Asset[] = []): void {
+      load(goals);
+      let taken = false;
+      const [first] = http.match((r) => r.url === '/api/assets' && !taken && (taken = true));
+      first.flush(noticeAssets);
+      fixture.detectChanges();
+    }
+
+    beforeEach(() => {
+      load([paint, videogame]);
+      notice.flush([]);
+    });
 
     it('deve listar todos os ativos com seus dados e a caixinha atual', () => {
       open();
@@ -532,7 +553,7 @@ describe('GoalsComponent', () => {
       const remove = expectLink();
       expect(remove.request.body).toEqual({ assetIds: ['aqui'], goalId: null });
       remove.flush(null);
-      load([
+      reload([
         { ...paint, savedAmount: 2234.5, remainingAmount: 1765.5, monthlyAmount: 294.25 },
         videogame,
       ]);
@@ -552,7 +573,7 @@ describe('GoalsComponent', () => {
       const remove = expectLink();
       expect(remove.request.body).toEqual({ assetIds: ['aqui'], goalId: null });
       remove.flush(null);
-      load([paint, videogame]);
+      reload([paint, videogame]);
     });
 
     it('deve devolver o foco ao botão que abriu depois de salvar', async () => {
@@ -567,7 +588,7 @@ describe('GoalsComponent', () => {
       expect(document.activeElement).toBe(save());
       save().click();
       expectLink().flush(null);
-      load([paint, videogame]);
+      reload([paint, videogame]);
       await fixture.whenStable();
 
       expect(document.activeElement).toBe(opener);
@@ -582,7 +603,7 @@ describe('GoalsComponent', () => {
         { status: 404, statusText: 'Not Found' },
       );
 
-      load([paint, videogame]);
+      reload([paint, videogame]);
       flushAssets([asset({ id: 'id-novo' })]);
       expect(
         TestBed.inject(ToastService)
@@ -601,7 +622,7 @@ describe('GoalsComponent', () => {
       expectLink().flush(null);
       expectLink().flush({}, { status: 500, statusText: 'Erro' });
 
-      load([paint, videogame]);
+      reload([paint, videogame]);
       flushAssets([here, { ...fresh, goalStatus: 'LINKED', goalId: 'p' }]);
       expect(checkbox('aqui').checked).toBeTrue();
       expect(checkbox('novo').checked).toBeTrue();
@@ -622,13 +643,13 @@ describe('GoalsComponent', () => {
 
         if (outcome === 'sucesso') {
           old.flush(null);
-          load([paint, videogame]);
+          reload([paint, videogame]);
           // a lista nova pode ter sido lida antes da gravação: busca outra vez
           flushAssets([here, elsewhere, { ...fresh, goalStatus: 'LINKED', goalId: 'p' }, manual]);
           expect(row('novo')).toContain('Em Pintar');
         } else {
           old.flush({}, { status: 500, statusText: 'Erro' });
-          load([paint, videogame]);
+          reload([paint, videogame]);
           flushAssets();
         }
 
@@ -672,14 +693,14 @@ describe('GoalsComponent', () => {
       const current = expectLink();
 
       old.flush(null);
-      load([paint, videogame]);
+      reload([paint, videogame]);
       flushAssets();
 
       expect(save().getAttribute('aria-disabled')).toBe('true');
       save().click();
       http.expectNone('/api/assets/goal');
       current.flush(null);
-      load([paint, videogame]);
+      reload([paint, videogame]);
     });
 
     it('deve dizer que está em outra caixinha quando ela não está na lista da tela', () => {
@@ -700,7 +721,7 @@ describe('GoalsComponent', () => {
       expect(text()).toContain('Carregando investimentos');
       expect(save().getAttribute('aria-disabled')).toBe('true');
       expect(picker().contains(document.activeElement)).toBeTrue();
-      load([paint, videogame]);
+      reload([paint, videogame]);
       flushAssets();
     });
 
@@ -711,6 +732,409 @@ describe('GoalsComponent', () => {
       open('Videogame');
 
       expect(stale.cancelled).toBeTrue();
+    });
+  });
+
+  describe('aviso de investimentos novos', () => {
+    const first = asset({ id: 'n1', name: 'CDB NOVO A', currentValue: 1234.5 });
+    const second = asset({ id: 'n2', name: 'CDB NOVO B', institution: null, purchaseDate: null });
+    const third = asset({ id: 'n3', name: 'CDB NOVO C' });
+    const linked = asset({ id: 'l', name: 'CDB LIGADO', goalStatus: 'LINKED', goalId: 'p' });
+    const dismissed = asset({ id: 'd', name: 'CDB FORA', goalStatus: 'DISMISSED' });
+
+    function flushAssets(assets: Asset[]): void {
+      http.expectOne('/api/assets').flush(assets);
+      fixture.detectChanges();
+    }
+
+    function start(assets: Asset[] = [first, second], goals: Goal[] = [paint, videogame]): void {
+      load(goals);
+      notice.flush(assets);
+      fixture.detectChanges();
+    }
+
+    function reload(assets: Asset[], goals: Goal[] = [paint, videogame]): void {
+      load(goals);
+      flushAssets(assets);
+    }
+
+    function rows(): string[] {
+      fixture.detectChanges();
+      const items = fixture.nativeElement.querySelectorAll('[data-pending]');
+      return [...(items as NodeListOf<HTMLElement>)].map((el) => el.dataset['pending']!);
+    }
+
+    function select(id: string): HTMLSelectElement {
+      return query<HTMLSelectElement>(`[data-pending="${id}"] select`);
+    }
+
+    function confirm(id: string): HTMLButtonElement {
+      return query<HTMLButtonElement>(`[data-pending="${id}"] button`);
+    }
+
+    function choose(id: string, value: string): void {
+      const el = select(id);
+      el.value = value;
+      el.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+
+    function status(): HTMLElement {
+      return query('app-pending-assets [role="status"]');
+    }
+
+    function announced(): string {
+      return status().textContent!.trim();
+    }
+
+    function dismissAll(): HTMLButtonElement {
+      return query<HTMLButtonElement>('[data-dismiss-all]');
+    }
+
+    function dismissDialog(): HTMLDialogElement {
+      return query<HTMLDialogElement>('[data-dismiss-dialog]');
+    }
+
+    function confirmDismiss(): void {
+      query<HTMLButtonElement>('[data-confirm-dismiss]').click();
+    }
+
+    function expectLink() {
+      return http.expectOne('/api/assets/goal');
+    }
+
+    it('não deve aparecer sem ativo pendente', () => {
+      start([linked, dismissed]);
+
+      expect(query('[data-notice]')).toBeNull();
+      expect(announced()).toBe('');
+    });
+
+    it('deve contar no singular e no plural em uma região anunciada', () => {
+      // a região já existe antes da resposta, senão o leitor de tela não anuncia
+      const region = status();
+      expect(region.getAttribute('aria-live')).toBe('polite');
+      start([first, linked, dismissed]);
+
+      expect(status()).toBe(region);
+      expect(announced()).toBe('1 investimento novo sem caixinha');
+      button('Editar Pintar').click();
+      formDialog().close();
+      choose('n1', 'none');
+      confirm('n1').click();
+      expectLink().flush(null);
+      reload([first, second]);
+      expect(announced()).toBe('2 investimentos novos sem caixinha');
+      expect(query('[data-notice] h2').textContent!.trim()).toBe(
+        '2 investimentos novos sem caixinha',
+      );
+    });
+
+    it('deve mostrar os dados de cada item, ou um traço quando não houver', () => {
+      start();
+      const row = (id: string) =>
+        query(`[data-pending="${id}"] p`).textContent!.replace(/\s+/g, ' ').trim();
+
+      expect(rows()).toEqual(['n1', 'n2']);
+      expect(query('[data-pending="n1"]').textContent).toContain('CDB NOVO A');
+      expect(query('[data-pending="n1"]').textContent).toContain('1.234,50');
+      expect(row('n1')).toBe('BANCO FICTICIO · Compra em 10/03/2026');
+      expect(row('n2')).toBe('— · Compra em —');
+    });
+
+    it('deve nomear e descrever cada escolha, mesmo com nomes iguais', () => {
+      start();
+
+      expect(select('n1').getAttribute('aria-label')).toBe('Caixinha de CDB NOVO A');
+      expect(confirm('n1').getAttribute('aria-label')).toBe('Confirmar CDB NOVO A');
+      for (const el of [select('n1'), confirm('n1')]) {
+        const description = document.getElementById(el.getAttribute('aria-describedby')!)!;
+        expect(description.textContent).toContain('BANCO FICTICIO');
+        expect(description.textContent).toContain('1.234,50');
+      }
+    });
+
+    it('deve oferecer as caixinhas ativas na ordem da tela e Não é de caixinha', () => {
+      start([first], [paint, untargeted, goal({ id: 'x', completedAt: '2026-10-15' })]);
+
+      const options = [...select('n1').options].map((o) => o.textContent!.trim());
+      expect(options).toEqual(['Escolher...', 'Reserva', 'Pintar', 'Não é de caixinha']);
+      expect(select('n1').value).toBe('');
+    });
+
+    it('não deve gravar ao mudar o select, só ao confirmar', () => {
+      start();
+      expect(confirm('n1').getAttribute('aria-disabled')).toBe('true');
+      confirm('n1').click();
+      choose('n1', 'p');
+      choose('n1', 'c');
+      http.expectNone('/api/assets/goal');
+      expect(confirm('n1').getAttribute('aria-disabled')).toBe('false');
+
+      confirm('n1').click();
+      const req = expectLink();
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ assetIds: ['n1'], goalId: 'c' });
+      req.flush(null);
+      reload([second]);
+    });
+
+    it('deve atualizar o saldo da caixinha e tirar o item ao escolher', () => {
+      start();
+      choose('n1', 'p');
+      confirm('n1').click();
+      expectLink().flush(null);
+      reload(
+        [{ ...first, goalStatus: 'LINKED', goalId: 'p' }, second],
+        [{ ...paint, savedAmount: 2734.5 }, videogame],
+      );
+
+      expect(rows()).toEqual(['n2']);
+      expect(cards()[0]).toContain('2.734,50');
+      expect(announced()).toBe('1 investimento novo sem caixinha');
+    });
+
+    it('deve tirar o item com Não é de caixinha sem mudar saldo', () => {
+      start();
+      const before = cards();
+      choose('n1', 'none');
+      confirm('n1').click();
+      const req = expectLink();
+      expect(req.request.body).toEqual({ assetIds: ['n1'], goalId: null });
+      req.flush(null);
+      reload([{ ...first, goalStatus: 'DISMISSED' }, second]);
+
+      expect(rows()).toEqual(['n2']);
+      expect(cards()).toEqual(before);
+    });
+
+    it('deve sumir e ainda anunciar quando o último pendente sai', () => {
+      start([first]);
+      choose('n1', 'none');
+      confirm('n1').click();
+      expectLink().flush(null);
+      reload([{ ...first, goalStatus: 'DISMISSED' }]);
+
+      expect(query('[data-notice]')).toBeNull();
+      expect(announced()).toBe('Nenhum investimento novo sem caixinha');
+    });
+
+    it('deve gravar uma escolha por vez, até a lista nova chegar', () => {
+      start();
+      choose('n1', 'p');
+      choose('n2', 'c');
+      confirm('n1').click();
+      const req = expectLink();
+      confirm('n1').click();
+      confirm('n2').click();
+      dismissAll().click();
+      http.expectNone('/api/assets/goal');
+      expect(dismissDialog().open).toBeFalse();
+
+      req.flush(null);
+      load([paint, videogame]);
+      // gravou, mas a lista na tela ainda é a velha
+      confirm('n1').click();
+      http.expectNone('/api/assets/goal');
+      flushAssets([second]);
+
+      expect(select('n2').value).toBe('c');
+      confirm('n2').click();
+      expectLink().flush(null);
+      reload([]);
+    });
+
+    it('deve manter o item e a escolha quando a gravação falha', () => {
+      start();
+      choose('n1', 'p');
+      confirm('n1').click();
+      expectLink().flush({}, { status: 500, statusText: 'Erro' });
+
+      expect(rows()).toEqual(['n1', 'n2']);
+      reload([first, second]);
+      expect(rows()).toEqual(['n1', 'n2']);
+      expect(select('n1').value).toBe('p');
+      expect(confirm('n1').getAttribute('aria-disabled')).toBe('false');
+    });
+
+    it('deve avisar a falha de carga sem derrubar a tela e permitir tentar de novo', () => {
+      load([paint]);
+      notice.flush({}, { status: 500, statusText: 'Erro' });
+
+      expect(text()).toContain('Não foi possível verificar se há investimentos novos');
+      expect(announced()).toBe('');
+      expect(cards().length).toBe(1);
+      const retry = query<HTMLButtonElement>('[data-retry-notice]');
+      retry.focus();
+      retry.click();
+      flushAssets([first]);
+
+      expect(text()).not.toContain('Não foi possível verificar');
+      expect(rows()).toEqual(['n1']);
+      expect(document.activeElement).toBe(select('n1'));
+    });
+
+    it('não deve dizer que não há pendentes quando a recarga falha', () => {
+      start([first]);
+      choose('n1', 'p');
+      confirm('n1').click();
+      expectLink().flush(null);
+      load([paint, videogame]);
+      http.expectOne('/api/assets').flush({}, { status: 500, statusText: 'Erro' });
+
+      expect(text()).toContain('Não foi possível verificar se há investimentos novos');
+      expect(announced()).toBe('');
+      expect(query('[data-pending]')).toBeNull();
+    });
+
+    it('deve cancelar a carga anterior para a resposta velha não trazer o item de volta', () => {
+      load([paint, videogame]);
+      button('Excluir Pintar').click();
+      query<HTMLButtonElement>('[data-confirm-delete]').click();
+      http.expectOne('/api/goals/p').flush(null);
+
+      expect(notice.cancelled).toBeTrue();
+      reload([first], [videogame]);
+      expect(rows()).toEqual(['n1']);
+    });
+
+    it('não deve enviar uma caixinha que foi excluída depois de escolhida', () => {
+      start([first]);
+      choose('n1', 'p');
+      button('Excluir Pintar').click();
+      query<HTMLButtonElement>('[data-confirm-delete]').click();
+      http.expectOne('/api/goals/p').flush(null);
+      reload([first], [videogame]);
+
+      expect(select('n1').value).toBe('');
+      confirm('n1').click();
+      http.expectNone('/api/assets/goal');
+    });
+
+    it('deve dispensar todos só depois de confirmar', async () => {
+      start([first, second, linked]);
+      dismissAll().click();
+
+      expect(dismissDialog().matches(':modal')).toBeTrue();
+      expect(dismissDialog().textContent).toContain('2 investimentos');
+      http.expectNone('/api/assets/goal');
+      query<HTMLButtonElement>('[data-cancel-dismiss]').click();
+      expect(dismissDialog().open).toBeFalse();
+      http.expectNone('/api/assets/goal');
+
+      await new Promise((resolve) => setTimeout(resolve));
+      dismissAll().click();
+      confirmDismiss();
+      const req = expectLink();
+      expect(req.request.body).toEqual({ assetIds: ['n1', 'n2'], goalId: null });
+      expect(dismissDialog().open).toBeFalse();
+      req.flush(null);
+      reload([linked]);
+
+      expect(query('[data-notice]')).toBeNull();
+    });
+
+    it('deve dispensar só os itens que a pessoa viu ao pedir', () => {
+      load([paint, videogame]);
+      notice.flush([first, second]);
+      button('Excluir Pintar').click();
+      query<HTMLButtonElement>('[data-confirm-delete]').click();
+      const remove = http.expectOne('/api/goals/p');
+      query<HTMLDialogElement>('[data-delete-dialog]').close();
+      dismissAll().click();
+      // a exclusão termina com a confirmação aberta e traz um item a mais; o n2 saiu
+      remove.flush(null);
+      reload([first, third], [videogame]);
+      confirmDismiss();
+
+      const req = expectLink();
+      expect(req.request.body).toEqual({ assetIds: ['n1'], goalId: null });
+      req.flush(null);
+      reload([third], [videogame]);
+    });
+
+    it('deve permitir dispensar sem nenhuma caixinha criada', () => {
+      start([first, second], []);
+      choose('n1', 'none');
+      confirm('n1').click();
+      expectLink().flush(null);
+      reload([second], []);
+      dismissAll().click();
+      confirmDismiss();
+      expectLink().flush(null);
+      reload([], []);
+
+      expect(query('[data-notice]')).toBeNull();
+    });
+
+    it('deve atualizar quando o seletor de investimentos muda as ligações', () => {
+      start([first]);
+      button('Escolher investimentos de Pintar').click();
+      flushAssets([first]);
+      query<HTMLInputElement>('[data-asset="n1"] input').click();
+      query<HTMLButtonElement>('[data-save-assets]').click();
+      expectLink().flush(null);
+      reload([{ ...first, goalStatus: 'LINKED', goalId: 'p' }]);
+
+      expect(query('[data-notice]')).toBeNull();
+    });
+
+    async function chooseWithFocus(id: string, after: Asset[]): Promise<void> {
+      choose(id, 'none');
+      confirm(id).focus();
+      confirm(id).click();
+      // desabilitar o botão focado jogaria o foco no body
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(confirm(id));
+      expectLink().flush(null);
+      reload(after);
+      await fixture.whenStable();
+    }
+
+    it('deve levar o foco ao próximo item quando o escolhido some', async () => {
+      start([first, second, third]);
+      await chooseWithFocus('n2', [first, third]);
+
+      expect(document.activeElement).toBe(select('n3'));
+    });
+
+    it('deve levar o foco ao anterior quando some o último da lista', async () => {
+      start([first, second]);
+      await chooseWithFocus('n2', [first]);
+
+      expect(document.activeElement).toBe(select('n1'));
+    });
+
+    it('deve levar o foco à contagem quando o aviso some', async () => {
+      start([first]);
+      await chooseWithFocus('n1', []);
+
+      expect(document.activeElement).toBe(status());
+    });
+
+    it('deve levar o foco à contagem depois de dispensar todos', async () => {
+      start();
+      dismissAll().focus();
+      dismissAll().click();
+      confirmDismiss();
+      expectLink().flush(null);
+      reload([]);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(status());
+    });
+
+    it('não deve puxar o foco de quem já saiu do aviso', async () => {
+      start();
+      choose('n1', 'none');
+      confirm('n1').click();
+      const elsewhere = query<HTMLButtonElement>('[data-new]');
+      elsewhere.focus();
+      expectLink().flush(null);
+      reload([second]);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(elsewhere);
     });
   });
 
@@ -728,6 +1152,7 @@ describe('GoalsComponent', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush(null);
     load([]);
+    http.expectOne('/api/assets').flush([]);
 
     expect(dialog.open).toBeFalse();
     expect(document.activeElement).toBe(query('[data-new]'));

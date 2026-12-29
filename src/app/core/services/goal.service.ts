@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Goal } from '../models';
+import { Goal, GoalAvailability } from '../models';
 import { environment } from '../../../environments/environment';
 
 export interface GoalPayload {
@@ -17,6 +17,10 @@ export class GoalService {
 
   getAll(): Observable<Goal[]> {
     return this.http.get<Goal[]>(this.base);
+  }
+
+  getAvailability(): Observable<GoalAvailability> {
+    return this.http.get<GoalAvailability>(`${this.base}/availability`);
   }
 
   create(data: GoalPayload): Observable<Goal> {

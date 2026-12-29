@@ -150,3 +150,14 @@ export interface Goal {
   monthlyAmount: number | null;
   completedAt: string | null;
 }
+
+export interface GoalAvailability {
+  year: number;
+  month: number;
+  /** recebido menos pago no mês */
+  leftover: number;
+  saved: number;
+  pendingExpenses: number;
+  /** livre para guardar; pode ser negativo */
+  available: number;
+}

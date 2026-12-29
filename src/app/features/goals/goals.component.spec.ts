@@ -113,6 +113,8 @@ describe('GoalsComponent', () => {
   });
 
   afterEach(() => {
+    // o cartão do mês pede a cada recarga; os testes dele conferem isso um a um
+    http.match('/api/goals/availability');
     http.verify();
     fixture.nativeElement.remove();
   });
@@ -1193,6 +1195,180 @@ describe('GoalsComponent', () => {
       await fixture.whenStable();
 
       expect(document.activeElement).toBe(elsewhere);
+    });
+  });
+
+  describe('livre para guardar no mês', () => {
+    // valores que não fecham a conta: a tela mostra o que o backend mandou, sem recalcular
+    const month = {
+      year: 2026,
+      month: 12,
+      leftover: 1600,
+      saved: 700,
+      pendingExpenses: 500,
+      available: 999.99,
+    };
+
+    function availability() {
+      return http.expectOne('/api/goals/availability');
+    }
+
+    function monthCard(): HTMLElement {
+      return query('[data-availability]');
+    }
+
+    function cardText(): string {
+      return monthCard().textContent!.replace(/\s+/g, ' ').trim();
+    }
+
+    function value(name: string): HTMLElement {
+      return query(`[data-availability] [data-value="${name}"]`);
+    }
+
+    function start(assets: Asset[] = []): void {
+      load([paint]);
+      notice.flush(assets);
+      availability().flush(month);
+      fixture.detectChanges();
+    }
+
+    it('deve mostrar o mês e os quatro valores do backend', () => {
+      start();
+
+      expect(cardText()).toContain('Livre para guardar em Dezembro 2026');
+      expect(value('available').textContent).toContain('999,99');
+      expect(value('leftover').textContent).toContain('1.600,00');
+      expect(value('saved').textContent).toContain('700,00');
+      expect(value('pendingExpenses').textContent).toContain('500,00');
+      expect(value('available').style.color).toBe('');
+      expect(cardText()).not.toContain('negativo');
+    });
+
+    it('deve mostrar valor negativo com sinal, cor de alerta e texto', () => {
+      load([paint]);
+      availability().flush({ ...month, leftover: -20, available: -100 });
+
+      for (const name of ['available', 'leftover']) {
+        expect(value(name).textContent).withContext(name).toContain('-');
+        expect(value(name).style.color).withContext(name).toBe('var(--color-ledger-negative)');
+      }
+      expect(cardText()).toContain('Valor negativo');
+      notice.flush([]);
+    });
+
+    it('não deve tratar zero como negativo', () => {
+      load([paint]);
+      availability().flush({ ...month, available: 0 });
+
+      expect(value('available').textContent).toContain('0,00');
+      expect(value('available').style.color).toBe('');
+      expect(cardText()).not.toContain('negativo');
+      notice.flush([]);
+    });
+
+    it('não deve derrubar a tela quando falha e deve permitir tentar de novo', async () => {
+      load([paint]);
+      notice.flush([]);
+      availability().flush({}, { status: 500, statusText: 'Erro' });
+
+      expect(cardText()).toContain('Não foi possível calcular o que está livre no mês');
+      expect(cards().length).toBe(1);
+      const retry = query<HTMLButtonElement>('[data-retry-availability]');
+      retry.focus();
+      retry.click();
+      availability().flush(month);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(value('available').textContent).toContain('999,99');
+      // o botão sumiu: o foco fica no cartão
+      expect(monthCard().contains(document.activeElement)).toBeTrue();
+    });
+
+    function reloaded(): void {
+      availability().flush({ ...month, available: 123.45 });
+      expect(value('available').textContent).toContain('123,45');
+    }
+
+    const fresh = asset({ id: 'n1' });
+
+    for (const outcome of ['sucesso', 'erro']) {
+      it(`deve atualizar depois de escolher no aviso, com ${outcome}`, () => {
+        start([fresh]);
+        const select = query<HTMLSelectElement>('[data-pending="n1"] select');
+        select.value = 'none';
+        select.dispatchEvent(new Event('change'));
+        query<HTMLButtonElement>('[data-pending="n1"] button').click();
+        const link = http.expectOne('/api/assets/goal');
+        if (outcome === 'sucesso') link.flush(null);
+        else link.flush({}, { status: 500, statusText: 'Erro' });
+
+        reloaded();
+        load([paint]);
+        http.expectOne('/api/assets').flush([]);
+      });
+    }
+
+    it('deve atualizar depois de dispensar todos', () => {
+      start([fresh]);
+      query<HTMLButtonElement>('[data-dismiss-all]').click();
+      query<HTMLButtonElement>('[data-confirm-dismiss]').click();
+      http.expectOne('/api/assets/goal').flush(null);
+
+      reloaded();
+      load([paint]);
+      http.expectOne('/api/assets').flush([]);
+    });
+
+    it('deve atualizar depois de trocar os investimentos de uma caixinha', () => {
+      start();
+      button('Escolher investimentos de Pintar').click();
+      http.expectOne('/api/assets').flush([fresh]);
+      query<HTMLInputElement>('[data-asset="n1"] input').click();
+      query<HTMLButtonElement>('[data-save-assets]').click();
+      http.expectOne('/api/assets/goal').flush(null);
+
+      reloaded();
+      load([paint]);
+      http.expectOne('/api/assets').flush([]);
+    });
+
+    it('deve atualizar depois de excluir uma caixinha', () => {
+      start();
+      button('Excluir Pintar').click();
+      query<HTMLButtonElement>('[data-confirm-delete]').click();
+      http.expectOne('/api/goals/p').flush(null);
+
+      reloaded();
+      load([]);
+      http.expectOne('/api/assets').flush([]);
+    });
+
+    it('não deve deixar a resposta atrasada sobrescrever a nova', () => {
+      load([paint]);
+      notice.flush([]);
+      const stale = availability();
+      button('Excluir Pintar').click();
+      query<HTMLButtonElement>('[data-confirm-delete]').click();
+      http.expectOne('/api/goals/p').flush(null);
+
+      expect(stale.cancelled).toBeTrue();
+      reloaded();
+      load([]);
+      http.expectOne('/api/assets').flush([]);
+    });
+
+    it('não deve manter os números velhos quando a recarga falha', () => {
+      start();
+      button('Excluir Pintar').click();
+      query<HTMLButtonElement>('[data-confirm-delete]').click();
+      http.expectOne('/api/goals/p').flush(null);
+      availability().flush({}, { status: 500, statusText: 'Erro' });
+
+      expect(cardText()).not.toContain('999,99');
+      expect(query('[data-retry-availability]')).not.toBeNull();
+      load([]);
+      http.expectOne('/api/assets').flush([]);
     });
   });
 

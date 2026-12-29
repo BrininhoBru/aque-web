@@ -21,6 +21,7 @@ import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
 import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
 import { AssetPickerComponent } from './asset-picker.component';
 import { PendingAssetsComponent } from './pending-assets.component';
+import { MonthlyAvailabilityComponent } from './monthly-availability.component';
 
 interface GoalModel {
   name: string;
@@ -46,6 +47,7 @@ function progressPercent(goal: Goal, targetAmount: number): number {
     CurrencyInputComponent,
     AssetPickerComponent,
     PendingAssetsComponent,
+    MonthlyAvailabilityComponent,
   ],
   templateUrl: './goals.component.html',
   styleUrl: './goals.component.css',
@@ -59,6 +61,7 @@ export class GoalsComponent implements OnInit {
   private readonly newButton = viewChild.required<ElementRef<HTMLButtonElement>>('newButton');
 
   private readonly pendingAssets = viewChild.required(PendingAssetsComponent);
+  private readonly availability = viewChild.required(MonthlyAvailabilityComponent);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private loadSubscription?: Subscription;
   // cada abertura do formulário é uma sessão: resposta de sessão antiga não mexe na atual
@@ -129,10 +132,11 @@ export class GoalsComponent implements OnInit {
     });
   }
 
-  /** quando as ligações mudam: caixinhas e aviso */
+  /** quando as ligações mudam: caixinhas, aviso e cartão do mês */
   reload(afterLoad?: () => void): void {
     this.load(afterLoad);
     this.pendingAssets().load();
+    this.availability().load();
   }
 
   focusNewButton(): void {

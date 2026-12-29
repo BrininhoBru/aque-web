@@ -134,3 +134,16 @@ export interface PluggyConnectionStatus {
   lastSuccessAt: string | null;
   lastError: string | null;
 }
+
+export interface Goal {
+  id: string;
+  name: string;
+  /** targetAmount, remainingAmount e monthlyAmount são nulos em caixinha sem valor alvo */
+  targetAmount: number | null;
+  targetDate: string | null;
+  savedAmount: number;
+  remainingAmount: number | null;
+  /** nulo também sem data ou com a data vencida */
+  monthlyAmount: number | null;
+  completedAt: string | null;
+}

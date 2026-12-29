@@ -9,10 +9,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { GoalService } from '../../core/services/goal.service';
-import { GoalAvailability } from '../../core/models';
-import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
-import { MonthYearPipe } from '../../shared/pipes/month-year.pipe';
+import { GoalService } from '../../../core/services/goal.service';
+import { GoalAvailability } from '../../../core/models';
+import { BrlCurrencyPipe } from '../../../shared/pipes/brl-currency.pipe';
+import { MonthYearPipe } from '../../../shared/pipes/month-year.pipe';
 
 @Component({
   selector: 'app-monthly-availability',

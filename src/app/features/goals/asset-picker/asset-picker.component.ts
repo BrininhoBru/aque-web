@@ -1,11 +1,11 @@
 import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription, concat } from 'rxjs';
-import { AssetService } from '../../core/services/asset.service';
-import { ToastService } from '../../shared/services/toast.service';
-import { Asset, Goal } from '../../core/models';
-import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
-import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
+import { AssetService } from '../../../core/services/asset.service';
+import { ToastService } from '../../../shared/services/toast.service';
+import { Asset, Goal } from '../../../core/models';
+import { createLatestRequestGuard } from '../../../core/rxjs/latest-request-guard';
+import { BrlCurrencyPipe } from '../../../shared/pipes/brl-currency.pipe';
 
 @Component({
   selector: 'app-asset-picker',

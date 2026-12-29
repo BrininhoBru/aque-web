@@ -20,9 +20,9 @@ import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
 import { notBlank } from '../../shared/validators/not-blank.validator';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
 import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
-import { AssetPickerComponent } from './asset-picker.component';
-import { PendingAssetsComponent } from './pending-assets.component';
-import { MonthlyAvailabilityComponent } from './monthly-availability.component';
+import { AssetPickerComponent } from './asset-picker/asset-picker.component';
+import { PendingAssetsComponent } from './pending-assets/pending-assets.component';
+import { MonthlyAvailabilityComponent } from './monthly-availability/monthly-availability.component';
 
 interface GoalModel {
   name: string;

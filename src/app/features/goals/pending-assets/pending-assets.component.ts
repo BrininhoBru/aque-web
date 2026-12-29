@@ -13,10 +13,10 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
-import { AssetService } from '../../core/services/asset.service';
-import { ToastService } from '../../shared/services/toast.service';
-import { Asset, Goal } from '../../core/models';
-import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
+import { AssetService } from '../../../core/services/asset.service';
+import { ToastService } from '../../../shared/services/toast.service';
+import { Asset, Goal } from '../../../core/models';
+import { BrlCurrencyPipe } from '../../../shared/pipes/brl-currency.pipe';
 
 const NOT_A_GOAL = 'none';
 

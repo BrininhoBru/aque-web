@@ -84,7 +84,9 @@ export class GoalsComponent implements OnInit {
   );
 
   // na ordem da tela, para o select do aviso
-  readonly choosableGoals = computed(() => [...this.untargeted(), ...this.targeted()]);
+  readonly choosableGoals = computed(() =>
+    this._goals() === null ? null : [...this.untargeted(), ...this.targeted()],
+  );
 
   // sem valor alvo vêm primeiro e não têm prioridade numerada; subir e descer ficam no grupo
   readonly cards = computed(() => {
@@ -125,6 +127,16 @@ export class GoalsComponent implements OnInit {
       // errorInterceptor já avisa; o handler evita que o RxJS relance o erro
       error: () => this.loading.set(false),
     });
+  }
+
+  /** quando as ligações mudam: caixinhas e aviso */
+  reload(afterLoad?: () => void): void {
+    this.load(afterLoad);
+    this.pendingAssets().load();
+  }
+
+  focusNewButton(): void {
+    this.newButton().nativeElement.focus();
   }
 
   openForm(goal?: Goal): void {
@@ -222,16 +234,15 @@ export class GoalsComponent implements OnInit {
       // cancelada e reaberta para outra caixinha: a confirmação nova fica
       if (this.deleting() === goal) this.closeDelete();
       this.saving.set(false);
-      this.load();
       // os ativos da caixinha excluída voltam ao aviso
-      this.pendingAssets().load();
+      this.reload();
     };
     this.goalService.delete(goal.id).subscribe({
       next: () => {
         this.toast.success('Caixinha excluída.');
         done();
         // o botão que abriu o diálogo some com o cartão
-        this.newButton().nativeElement.focus();
+        this.focusNewButton();
       },
       error: done,
     });

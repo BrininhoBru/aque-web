@@ -14,7 +14,11 @@
     </button>
   </div>
 
-  <app-pending-assets #pendingNotice [goals]="choosableGoals()" (changed)="load()" />
+  <app-pending-assets
+    [goals]="choosableGoals()"
+    (changed)="reload()"
+    (focusLost)="focusNewButton()"
+  />
 
   @if (loading()) {
     <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0">
@@ -235,4 +239,4 @@
   </div>
 </dialog>
 
-<app-asset-picker #assetPicker [goals]="goals() ?? []" (changed)="load(); pendingNotice.load()" />
+<app-asset-picker #assetPicker [goals]="goals() ?? []" (changed)="reload()" />

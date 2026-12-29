@@ -1105,14 +1105,72 @@ describe('GoalsComponent', () => {
       expect(document.activeElement).toBe(select('n1'));
     });
 
-    it('deve levar o foco à contagem quando o aviso some', async () => {
+    it('deve levar o foco para Nova caixinha e anunciar quando o aviso some', async () => {
       start([first]);
       await chooseWithFocus('n1', []);
 
-      expect(document.activeElement).toBe(status());
+      expect(document.activeElement).toBe(query('[data-new]'));
+      expect(announced()).toBe('Nenhum investimento novo sem caixinha');
     });
 
-    it('deve levar o foco à contagem depois de dispensar todos', async () => {
+    it('deve levar o foco a Tentar de novo quando a recarga falha depois de gravar', async () => {
+      start([first]);
+      choose('n1', 'none');
+      confirm('n1').focus();
+      confirm('n1').click();
+      expectLink().flush(null);
+      load([paint, videogame]);
+      http.expectOne('/api/assets').flush({}, { status: 500, statusText: 'Erro' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(query('[data-retry-notice]'));
+    });
+
+    for (const outcome of ['não chegou', 'falhou']) {
+      it(`não deve oferecer escolhas enquanto a lista de caixinhas ${outcome}`, () => {
+        const goalsRequest = http.expectOne('/api/goals');
+        if (outcome === 'falhou') goalsRequest.flush({}, { status: 500, statusText: 'Erro' });
+        notice.flush([first]);
+
+        expect(query('[data-pending] select')).toBeNull();
+        expect(dismissAll()).toBeNull();
+        if (outcome === 'não chegou') goalsRequest.flush([]);
+        else query<HTMLButtonElement>('[data-retry]').click();
+        if (outcome === 'falhou') load([]);
+
+        // lista vazia de verdade: dá para dispensar
+        expect(select('n1')).not.toBeNull();
+        expect(dismissAll()).not.toBeNull();
+      });
+    }
+
+    it('não deve deixar Dispensar agir enquanto a lista recarrega', () => {
+      load([paint, videogame]);
+      notice.flush([first, second]);
+      button('Excluir Pintar').click();
+      query<HTMLButtonElement>('[data-confirm-delete]').click();
+      const remove = http.expectOne('/api/goals/p');
+      query<HTMLDialogElement>('[data-delete-dialog]').close();
+      dismissAll().click();
+      remove.flush(null);
+      const confirmButton = query<HTMLButtonElement>('[data-confirm-dismiss]');
+      confirmButton.focus();
+      confirmButton.click();
+
+      expect(dismissDialog().open).toBeTrue();
+      expect(confirmButton.getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(confirmButton);
+      http.expectNone('/api/assets/goal');
+
+      reload([first, second], [videogame]);
+      expect(confirmButton.getAttribute('aria-disabled')).toBe('false');
+      confirmDismiss();
+      expectLink().flush(null);
+      reload([], [videogame]);
+    });
+
+    it('deve levar o foco para Nova caixinha depois de dispensar todos', async () => {
       start();
       dismissAll().focus();
       dismissAll().click();
@@ -1121,7 +1179,7 @@ describe('GoalsComponent', () => {
       reload([]);
       await fixture.whenStable();
 
-      expect(document.activeElement).toBe(status());
+      expect(document.activeElement).toBe(query('[data-new]'));
     });
 
     it('não deve puxar o foco de quem já saiu do aviso', async () => {

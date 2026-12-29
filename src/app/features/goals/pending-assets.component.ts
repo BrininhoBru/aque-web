@@ -33,11 +33,13 @@ export class PendingAssetsComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private readonly status = viewChild.required<ElementRef<HTMLElement>>('status');
 
-  readonly goals = input.required<Goal[]>();
-  /** as ligações podem ter mudado, mesmo quando a gravação falha */
+  /** null = a lista de caixinhas ainda não carregou ou falhou */
+  readonly goals = input.required<Goal[] | null>();
+  /** as ligações podem ter mudado, mesmo quando a gravação falha; quem ouve recarrega tudo */
   readonly changed = output<void>();
+  /** o que estava focado sumiu e não sobrou nada no aviso para receber o foco */
+  readonly focusLost = output<void>();
 
   readonly notGoal = NOT_A_GOAL;
   // null = carregando ou falhou: não dá para afirmar que não há pendentes
@@ -79,7 +81,7 @@ export class PendingAssetsComponent implements OnInit {
   // caixinha excluída depois de escolhida volta a "Escolher..."
   choice(asset: Asset): string {
     const chosen = this.choices.get(asset.id) ?? '';
-    const exists = chosen === NOT_A_GOAL || this.goals().some((g) => g.id === chosen);
+    const exists = chosen === NOT_A_GOAL || !!this.goals()?.some((g) => g.id === chosen);
     return exists ? chosen : '';
   }
 
@@ -105,10 +107,11 @@ export class PendingAssetsComponent implements OnInit {
   }
 
   dismissAll(): void {
+    if (this.busy() || this.failed()) return;
     this.closeDialog();
     // só o que a pessoa viu ao pedir, menos o que deixou de estar pendente nesse meio tempo
     const ids = this.dismissing().filter((id) => this.assets().some((a) => a.id === id));
-    if (ids.length === 0 || this.busy()) return;
+    if (ids.length === 0) return;
     this.link(ids, null);
   }
 
@@ -117,7 +120,6 @@ export class PendingAssetsComponent implements OnInit {
     const done = () => {
       this.writing.set(false);
       this.changed.emit();
-      this.load();
     };
     this.assetService.setGoal(assetIds, goalId).subscribe({
       next: () => {
@@ -144,16 +146,16 @@ export class PendingAssetsComponent implements OnInit {
     this.reloading.set(false);
 
     if (!hadFocus) return;
-    // o que estava focado pode ter sumido: próximo item, tentar de novo ou a contagem
+    // o que estava focado pode ter sumido: próximo item, tentar de novo ou quem contém o aviso
     afterNextRender(
       () => {
         if (active!.isConnected) return;
         const selects = host.querySelectorAll('select');
         const target =
           selects[Math.min(index, selects.length - 1)] ??
-          host.querySelector<HTMLElement>('[data-retry-notice]') ??
-          this.status().nativeElement;
-        target.focus();
+          host.querySelector<HTMLElement>('[data-retry-notice]');
+        if (target) target.focus();
+        else this.focusLost.emit();
       },
       { injector: this.injector },
     );

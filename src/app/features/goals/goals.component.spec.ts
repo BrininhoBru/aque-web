@@ -265,6 +265,17 @@ describe('GoalsComponent', () => {
     load([paint]);
   });
 
+  it('deve explicar no campo de valor alvo como deixar sem valor', () => {
+    load([]);
+    query<HTMLButtonElement>('[data-new]').click();
+
+    const input = query<HTMLInputElement>('[data-form-dialog] app-currency-input input');
+    const hint = query(`#${input.getAttribute('aria-describedby')}`);
+    expect(hint.textContent!.trim()).toBe('0,00 ou vazio: sem valor alvo.');
+    // a dica descreve o campo, não entra no nome dele
+    expect(input.labels![0].textContent).not.toContain('0,00 ou vazio');
+  });
+
   it('deve criar sem valor nem data, enviando null', () => {
     load([]);
     query<HTMLButtonElement>('[data-new]').click();

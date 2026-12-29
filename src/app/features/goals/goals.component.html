@@ -256,10 +256,13 @@
         }
       </div>
       <!-- o label envolve o componente pra nomear o input interno -->
-      <label class="ledger-form-group" style="margin-bottom: 0">
-        <span class="ledger-label">Valor alvo (opcional)</span>
-        <app-currency-input [formField]="goalForm.targetAmount" />
-      </label>
+      <div class="ledger-form-group" style="margin-bottom: 0">
+        <label>
+          <span class="ledger-label">Valor alvo (opcional)</span>
+          <app-currency-input [formField]="goalForm.targetAmount" describedBy="goal-target-hint" />
+        </label>
+        <p class="ledger-hint" id="goal-target-hint">0,00 ou vazio: sem valor alvo.</p>
+      </div>
       <div class="ledger-form-group" style="margin-bottom: 0">
         <label class="ledger-label" for="goal-date">Data (opcional)</label>
         <input id="goal-date" class="ledger-input" type="date" [formField]="goalForm.targetDate" />

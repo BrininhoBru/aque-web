@@ -10,9 +10,28 @@ dialog::backdrop {
   backdrop-filter: blur(4px);
 }
 
-progress {
-  flex: 1;
+input[type='checkbox'] {
   accent-color: var(--color-ledger-accent);
+}
+
+/* a trilha nativa é cinza forte e faz 0% parecer cheio */
+progress {
+  appearance: none;
+  flex: 1;
+  height: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--color-ledger-border-st);
+  border-radius: 999px;
+  background: var(--color-ledger-page);
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  background: var(--color-ledger-accent);
+}
+progress::-moz-progress-bar {
+  background: var(--color-ledger-accent);
 }
 
 /* aria-disabled em vez de disabled: o foco não se perde */

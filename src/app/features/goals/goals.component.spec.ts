@@ -476,6 +476,13 @@ describe('GoalsComponent', () => {
       notice.flush([]);
     });
 
+    // o reset global de input já zerou a caixa: marcada ou não, ela não aparecia
+    it('deve mostrar as caixas de seleção', () => {
+      open();
+
+      expect(checkbox('aqui').offsetWidth).toBeGreaterThan(0);
+    });
+
     it('deve listar todos os ativos com seus dados e a caixinha atual', () => {
       open();
 

@@ -133,7 +133,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-input,
+/* checkbox e radio ficam de fora: sem a aparência nativa eles somem (0x0) */
+input:not([type='checkbox'], [type='radio']),
 select,
 textarea {
   appearance: none;

@@ -16,7 +16,8 @@
 ┌─────────────────────────────────────────────────────────────┐
 │           Feature Components (standalone, route-level)       │
 │  dashboard, transactions, transaction-form, recurring,        │
-│  categories, persons, split                                   │
+│  categories, persons, split, assets (Patrimônio),             │
+│  goals (Metas)                                                │
 │  `src/app/features/*`                                        │
 └─────────────────────────────┬─────────────────────────────────┘
                                │ inject()
@@ -25,6 +26,7 @@
 │         Core Services (one per domain, `providedIn: root`)   │
 │  TransactionService, CategoryService, PersonService,          │
 │  RecurringService, SplitService, DashboardService,             │
+│  AssetService, GoalService,                                    │
 │  MonthYearService, AuthService, ThemeService                  │
 │  `src/app/core/services/*`, `src/app/core/auth/*`             │
 └─────────────────────────────┬─────────────────────────────────┘

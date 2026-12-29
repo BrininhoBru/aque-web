@@ -10,7 +10,7 @@ SPA Angular puro — sem backend neste repo (o `aque-backend`, Spring Boot, é u
 - `src/app/core/` — services de acesso a dados (um por recurso do backend), auth (`AuthService`,
   `authGuard`, `authInterceptor`), modelos/enums compartilhados
 - `src/app/features/` — um diretório por rota (dashboard, transactions, categories, persons,
-  recurring, split, login), standalone components
+  recurring, split, assets, goals, login), standalone components
 - `src/app/layout/` — chrome autenticado (`AppShellComponent`, sidebar, header)
 - `src/app/shared/` — componentes/pipes/services genéricos e sem conhecimento de domínio
 - `.claude/rules/` — convenções detalhadas por área (carregadas sob demanda)

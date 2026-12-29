@@ -216,4 +216,6 @@ Todas as rotas exigem JWT. Valores monetários são números JSON; datas, `YYYY-
   como novos e precisam ser religados: nada é ligado à caixinha errada.
 - A Pluggy pode levar alguns dias para refletir o app do banco.
 - "Já guardado" é uma estimativa: não enxerga resgates feitos no mês nem ativos manuais, que não têm data de compra.
+- Concluir ou excluir uma caixinha, ou dispensar um investimento, comprado no mês aumenta o livre para
+  guardar, por decisão: só investimento ligado a uma caixinha conta como já guardado.
 - O backend precisa ser publicado antes do web. Os campos novos não quebram o web atual.

@@ -3,6 +3,8 @@ dialog {
   width: min(24rem, calc(100% - 2rem));
   padding: 0;
   color: var(--color-ledger-ink);
+  /* nome de caixinha sem espaços não pode alargar o diálogo */
+  overflow-wrap: anywhere;
 }
 
 dialog::backdrop {

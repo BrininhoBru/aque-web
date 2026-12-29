@@ -418,6 +418,51 @@ describe('GoalsComponent', () => {
     expect(query<HTMLButtonElement>('[data-confirm-delete]').disabled).toBeFalse();
   });
 
+  describe('nomes longos', () => {
+    const long = 'X'.repeat(100);
+
+    function assertFits(selector: string): void {
+      const el = query(selector);
+      expect(el.scrollWidth).withContext(selector).toBeLessThanOrEqual(el.clientWidth);
+    }
+
+    function setWidth(width: string): void {
+      fixture.nativeElement.style.display = 'block';
+      fixture.nativeElement.style.width = width;
+    }
+
+    for (const width of ['360px', '1200px']) {
+      it(`não deve deixar o nome estourar os cartões em ${width}`, () => {
+        setWidth(width);
+        load([goal({ name: long }), goal({ id: 'f', name: long, completedAt: '2026-10-15' })]);
+        notice.flush([asset({})]);
+
+        assertFits('[data-goal]');
+        assertFits('[data-completed]');
+        const card = query('[data-notice]').getBoundingClientRect();
+        const select = query('[data-notice] select').getBoundingClientRect();
+        expect(select.right).toBeLessThanOrEqual(card.right);
+      });
+    }
+
+    it('não deve deixar o nome estourar os diálogos', () => {
+      load([goal({ name: long, id: 'p' })]);
+      for (const [label, dialog] of [
+        [`Concluir ${long}`, '[data-complete-dialog]'],
+        [`Excluir ${long}`, '[data-delete-dialog]'],
+        [`Escolher investimentos de ${long}`, '[data-picker-dialog]'],
+      ]) {
+        button(label).click();
+        if (dialog === '[data-picker-dialog]') {
+          http.expectOne('/api/assets').flush([asset({ goalStatus: 'LINKED', goalId: 'p' })]);
+        }
+        assertFits(dialog);
+        query<HTMLDialogElement>(dialog).close();
+      }
+      notice.flush([]);
+    });
+  });
+
   describe('escolher investimentos', () => {
     const here = asset({ id: 'aqui', name: 'CDB A', goalStatus: 'LINKED', goalId: 'p' });
     const elsewhere = asset({ id: 'outra', name: 'CDB B', goalStatus: 'LINKED', goalId: 'c' });

@@ -67,7 +67,7 @@
               gap: 0.75rem;
             "
           >
-            <h2 class="ledger-h2">
+            <h2 class="ledger-h2" style="overflow-wrap: anywhere">
               @if (card.priority) {
                 {{ card.priority }}.
               }
@@ -193,7 +193,7 @@
             "
           >
             <div>
-              <h3 class="ledger-h3">{{ goal.name }}</h3>
+              <h3 class="ledger-h3" style="overflow-wrap: anywhere">{{ goal.name }}</h3>
               <p class="text-body-sm" style="color: var(--color-ledger-ink-md)">
                 @if (goal.targetAmount !== null) {
                   Valor alvo <span class="ledger-num">{{ goal.targetAmount | brlCurrency }}</span> ·

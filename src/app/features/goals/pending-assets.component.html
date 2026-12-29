@@ -34,10 +34,10 @@
               {{ (asset.purchaseDate | date: 'dd/MM/yyyy') || '—' }}
             </p>
           </div>
-          <div class="btn-row">
+          <div class="btn-row" style="min-width: 0">
             <select
               class="ledger-input"
-              style="width: auto"
+              style="width: auto; max-width: 100%"
               [attr.aria-label]="'Caixinha de ' + asset.name"
               [attr.aria-describedby]="'pending-' + asset.id"
               (change)="choose(asset, $any($event.target).value)"

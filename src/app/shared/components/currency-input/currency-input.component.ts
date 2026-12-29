@@ -43,6 +43,7 @@ function toDisplay(amount: number | null): string {
         inputmode="decimal"
         [value]="raw()"
         [placeholder]="placeholder()"
+        [attr.aria-describedby]="describedBy()"
         (input)="onInput($event)"
         (blur)="touched.set(true)"
       />
@@ -60,6 +61,8 @@ export class CurrencyInputComponent implements FormValueControl<number | null> {
   readonly touched = model(false);
 
   readonly placeholder = input('0,00');
+  /** id do texto de ajuda, para o leitor de tela lê-lo junto com o campo */
+  readonly describedBy = input<string | null>(null);
 
   protected readonly raw = transformedValue(this.value, {
     parse: (typed: string) => ({ value: toAmount(typed) }),

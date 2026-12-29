@@ -22,6 +22,18 @@
     (focusLost)="focusNewButton()"
   />
 
+  @if (loadFailed() && goals() !== null) {
+    <div data-stale class="ledger-card" style="padding: 1.25rem 1.5rem">
+      <p class="ledger-empty-desc" role="alert">
+        Não foi possível atualizar as caixinhas. A lista abaixo pode estar desatualizada.
+      </p>
+      <!-- o aviso some quando dá certo: o foco vai antes para Nova caixinha -->
+      <button data-retry-stale class="btn-secondary btn-sm" (click)="newButton.focus(); load()">
+        Tentar de novo
+      </button>
+    </div>
+  }
+
   @if (loading()) {
     <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0">
       <div
@@ -32,8 +44,11 @@
   } @else if (goals() === null) {
     <div class="ledger-card">
       <div class="ledger-empty">
-        <p class="ledger-empty-desc">Não foi possível carregar as caixinhas.</p>
-        <button data-retry class="btn-secondary btn-sm" (click)="load()">Tentar de novo</button>
+        <p class="ledger-empty-desc" role="alert">Não foi possível carregar as caixinhas.</p>
+        <!-- o botão some ao tentar: o foco vai antes para Nova caixinha -->
+        <button data-retry class="btn-secondary btn-sm" (click)="newButton.focus(); load()">
+          Tentar de novo
+        </button>
       </div>
     </div>
   } @else if (cards().length === 0) {

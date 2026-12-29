@@ -144,6 +144,42 @@ describe('GoalsComponent', () => {
     expect(cards().length).toBe(1);
   });
 
+  it('deve anunciar a falha da carga e não perder o foco ao tentar de novo', () => {
+    const fail = () =>
+      http.expectOne('/api/goals').flush({}, { status: 500, statusText: 'Erro' });
+    fail();
+
+    expect(query('[role="alert"]').textContent).toContain('Não foi possível carregar as caixinhas');
+    const retry = query<HTMLButtonElement>('[data-retry]');
+    retry.focus();
+    retry.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(query('[data-new]'));
+    fail();
+    expect(query('[role="alert"]')).not.toBeNull();
+  });
+
+  it('deve avisar que a lista está velha quando a recarga falha e permitir tentar de novo', () => {
+    load([paint, videogame]);
+    expect(query('[data-stale]')).toBeNull();
+    button('Descer Pintar').click();
+    http.expectOne('/api/goals/order').flush(null);
+    http.expectOne('/api/goals').flush({}, { status: 500, statusText: 'Erro' });
+
+    const warning = query('[data-stale]');
+    expect(warning.querySelector('[role="alert"]')!.textContent).toContain('desatualizada');
+    expect(warning.compareDocumentPosition(query('[data-goal]'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(cards().length).toBe(2);
+    const retry = query<HTMLButtonElement>('[data-retry-stale]');
+    retry.focus();
+    retry.click();
+    expect(document.activeElement).toBe(query('[data-new]'));
+    load([videogame, paint]);
+    expect(query('[data-stale]')).toBeNull();
+  });
+
   it('deve mostrar alvo, quanto falta e valor por mês', () => {
     load([goal({ name: 'Pintar', targetDate: '2999-06-30', monthlyAmount: 416.67 })]);
 

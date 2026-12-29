@@ -74,6 +74,8 @@ export class GoalsComponent implements OnInit {
   private readonly _goals = signal<Goal[] | null>(null);
   readonly goals = this._goals.asReadonly();
   readonly loading = signal(false);
+  /** a última busca falhou: com lista na tela, ela pode estar velha */
+  protected readonly loadFailed = signal(false);
   readonly saving = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly deleting = signal<Goal | null>(null);
@@ -130,11 +132,15 @@ export class GoalsComponent implements OnInit {
     this.loadSubscription = this.goalService.getAll().subscribe({
       next: (data) => {
         this._goals.set(data);
+        this.loadFailed.set(false);
         this.loading.set(false);
         if (afterLoad) afterNextRender(afterLoad, { injector: this.injector });
       },
       // errorInterceptor já avisa; o handler evita que o RxJS relance o erro
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadFailed.set(true);
+      },
     });
   }
 

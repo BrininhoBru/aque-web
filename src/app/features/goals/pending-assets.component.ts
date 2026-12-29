@@ -58,7 +58,8 @@ export class PendingAssetsComponent implements OnInit {
 
   readonly announcement = computed(() => {
     const assets = this.pending();
-    if (assets === null) return '';
+    // sem as caixinhas o aviso ainda não aparece: anunciá-lo seria falar do que não está na tela
+    if (assets === null || this.goals() === null) return '';
     if (assets.length === 1) return '1 investimento novo sem caixinha';
     if (assets.length > 1) return `${assets.length} investimentos novos sem caixinha`;
     return this.hadPending ? 'Nenhum investimento novo sem caixinha' : '';

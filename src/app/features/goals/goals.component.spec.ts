@@ -1137,6 +1137,24 @@ describe('GoalsComponent', () => {
       expect(query('[data-notice]')).toBeNull();
     });
 
+    it('deve usar o singular ao dispensar um só', () => {
+      start([first]);
+      dismissAll().click();
+
+      expect(dismissDialog().textContent!.replace(/\s+/g, ' ')).toContain(
+        '1 investimento não aparecerá mais neste aviso',
+      );
+    });
+
+    it('não deve anunciar pendentes enquanto as caixinhas não carregaram', () => {
+      const goalsRequest = http.expectOne('/api/goals');
+      notice.flush([first]);
+
+      expect(announced()).toBe('');
+      goalsRequest.flush([]);
+      expect(announced()).toBe('1 investimento novo sem caixinha');
+    });
+
     it('deve dispensar só os itens que a pessoa viu ao pedir', () => {
       load([paint, videogame]);
       notice.flush([first, second]);

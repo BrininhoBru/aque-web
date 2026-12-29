@@ -82,8 +82,12 @@
     <div>
       <h2 class="ledger-h3" id="dismiss-all-title">Nenhum é de caixinha?</h2>
       <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-md)">
-        {{ dismissing().length === 1 ? '1 investimento' : dismissing().length + ' investimentos' }}
-        não aparecerão mais neste aviso. Dá para ligar depois em "Escolher investimentos".
+        {{
+          dismissing().length === 1
+            ? '1 investimento não aparecerá'
+            : dismissing().length + ' investimentos não aparecerão'
+        }}
+        mais neste aviso. Dá para ligar depois em "Escolher investimentos".
       </p>
     </div>
     <div style="display: flex; gap: 0.5rem">

@@ -25,7 +25,6 @@ const NOT_A_GOAL = 'none';
   standalone: true,
   imports: [CommonModule, BrlCurrencyPipe],
   templateUrl: './pending-assets.component.html',
-  styleUrl: './goals.component.css',
 })
 export class PendingAssetsComponent implements OnInit {
   private readonly assetService = inject(AssetService);

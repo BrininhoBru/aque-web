@@ -145,8 +145,7 @@ describe('GoalsComponent', () => {
   });
 
   it('deve anunciar a falha da carga e não perder o foco ao tentar de novo', () => {
-    const fail = () =>
-      http.expectOne('/api/goals').flush({}, { status: 500, statusText: 'Erro' });
+    const fail = () => http.expectOne('/api/goals').flush({}, { status: 500, statusText: 'Erro' });
     fail();
 
     expect(query('[role="alert"]').textContent).toContain('Não foi possível carregar as caixinhas');
@@ -481,7 +480,9 @@ describe('GoalsComponent', () => {
       expect(formDialog().open).toBeTrue();
       expect(query<HTMLInputElement>('#goal-name').value).toBe('Pintar a casa');
       formDialog().close();
-      await new Promise((resolve) => formDialog().addEventListener('close', resolve, { once: true }));
+      await new Promise((resolve) =>
+        formDialog().addEventListener('close', resolve, { once: true }),
+      );
       // o botão que abriu o formulário saiu com o cartão
       expect(document.activeElement).toBe(query('[data-new]'));
     });
@@ -498,6 +499,22 @@ describe('GoalsComponent', () => {
     button('Excluir Pintar').click();
 
     expect(query<HTMLButtonElement>('[data-confirm-delete]').disabled).toBeFalse();
+  });
+
+  it('deve aplicar os estilos de diálogo, barra, select e botão indisponível', () => {
+    load([paint]);
+    notice.flush([asset({})]);
+    const style = (selector: string) => getComputedStyle(query(selector));
+
+    expect(style('[data-goal] progress').appearance).toBe('none');
+    expect(style('[data-goal] progress').height).toBe('7.5px');
+    expect(style('button[aria-label="Subir Pintar"]').opacity).toBe('0.4');
+    expect(style('[data-notice] select').cursor).toBe('pointer');
+    button('Concluir Pintar').click();
+    expect(style('[data-complete-dialog]').paddingTop).toBe('0px');
+    expect(parseFloat(style('[data-complete-dialog]').width)).toBeLessThanOrEqual(384);
+    // margin: auto centraliza o modal
+    expect(parseFloat(style('[data-complete-dialog]').marginLeft)).toBeGreaterThan(0);
   });
 
   describe('nomes longos', () => {

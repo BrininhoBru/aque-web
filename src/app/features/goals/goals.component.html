@@ -177,6 +177,7 @@
           @if (card.percent !== null) {
             <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem">
               <progress
+                class="ledger-progress"
                 max="100"
                 [value]="card.percent"
                 [attr.aria-label]="'Progresso de ' + card.goal.name"
@@ -233,7 +234,7 @@
 <dialog
   #formDialog
   data-form-dialog
-  class="ledger-card"
+  class="ledger-card ledger-dialog"
   aria-labelledby="goal-form-title"
   (close)="restoreFocus()"
 >
@@ -291,7 +292,7 @@
 <dialog
   #deleteDialog
   data-delete-dialog
-  class="ledger-card"
+  class="ledger-card ledger-dialog"
   aria-labelledby="goal-delete-title"
   (close)="deleting.set(null)"
 >
@@ -324,7 +325,7 @@
 <dialog
   #completeDialog
   data-complete-dialog
-  class="ledger-card"
+  class="ledger-card ledger-dialog"
   aria-labelledby="goal-complete-title"
   (close)="completing.set(null)"
 >

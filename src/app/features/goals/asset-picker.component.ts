@@ -12,7 +12,6 @@ import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
   standalone: true,
   imports: [CommonModule, BrlCurrencyPipe],
   templateUrl: './asset-picker.component.html',
-  styleUrl: './goals.component.css',
 })
 export class AssetPickerComponent {
   private readonly assetService = inject(AssetService);

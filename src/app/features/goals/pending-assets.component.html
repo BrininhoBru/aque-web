@@ -36,7 +36,7 @@
           </div>
           <div class="btn-row" style="min-width: 0">
             <select
-              class="ledger-input"
+              class="ledger-select"
               style="width: auto; max-width: 100%"
               [attr.aria-label]="'Caixinha de ' + asset.name"
               [attr.aria-describedby]="'pending-' + asset.id"
@@ -77,7 +77,12 @@
   </section>
 }
 
-<dialog #dialog data-dismiss-dialog class="ledger-card" aria-labelledby="dismiss-all-title">
+<dialog
+  #dialog
+  data-dismiss-dialog
+  class="ledger-card ledger-dialog"
+  aria-labelledby="dismiss-all-title"
+>
   <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem">
     <div>
       <h2 class="ledger-h3" id="dismiss-all-title">Nenhum é de caixinha?</h2>

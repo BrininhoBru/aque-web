@@ -51,7 +51,6 @@ function progressPercent(goal: Goal, targetAmount: number): number {
     MonthlyAvailabilityComponent,
   ],
   templateUrl: './goals.component.html',
-  styleUrl: './goals.component.css',
 })
 export class GoalsComponent implements OnInit {
   private readonly goalService = inject(GoalService);

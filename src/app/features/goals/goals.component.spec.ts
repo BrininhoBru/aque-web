@@ -617,6 +617,8 @@ describe('GoalsComponent', () => {
         picker().close();
         open('Videogame');
         checkbox('manual').click();
+        // a marcação precisa chegar à tela antes da resposta antiga
+        fixture.detectChanges();
 
         if (outcome === 'sucesso') {
           old.flush(null);
@@ -635,6 +637,72 @@ describe('GoalsComponent', () => {
         expect(save().getAttribute('aria-disabled')).toBe('false');
       });
     }
+
+    it('não deve trazer de volta nem gravar a escolha descartada ao reabrir', () => {
+      open();
+      checkbox('novo').click();
+      fixture.detectChanges();
+      picker().close();
+      open();
+
+      expect(checkbox('novo').checked).toBeFalse();
+      save().click();
+      http.expectNone('/api/assets/goal');
+    });
+
+    it('não deve mostrar a lista antiga nem deixar salvar antes da nova chegar', () => {
+      open();
+      picker().close();
+      button('Escolher investimentos de Pintar').click();
+
+      expect(query('[data-asset]')).toBeNull();
+      expect(save().getAttribute('aria-disabled')).toBe('true');
+      flushAssets();
+    });
+
+    it('não deve liberar Salvar quando a resposta antiga chega durante a gravação atual', () => {
+      open();
+      checkbox('novo').click();
+      save().click();
+      const old = expectLink();
+      picker().close();
+      open('Videogame');
+      checkbox('manual').click();
+      save().click();
+      const current = expectLink();
+
+      old.flush(null);
+      load([paint, videogame]);
+      flushAssets();
+
+      expect(save().getAttribute('aria-disabled')).toBe('true');
+      save().click();
+      http.expectNone('/api/assets/goal');
+      current.flush(null);
+      load([paint, videogame]);
+    });
+
+    it('deve dizer que está em outra caixinha quando ela não está na lista da tela', () => {
+      open('Pintar', [asset({ id: 'x', goalStatus: 'LINKED', goalId: 'desconhecida' })]);
+
+      expect(row('x')).toContain('Em outra caixinha');
+      expect(row('x')).not.toContain('Sem caixinha');
+    });
+
+    it('deve voltar a carregar depois de uma falha ao salvar, sem perder o foco', () => {
+      open();
+      checkbox('novo').click();
+      save().click();
+      checkbox('novo').focus();
+      expectLink().flush({}, { status: 500, statusText: 'Erro' });
+
+      expect(query('[data-asset]')).toBeNull();
+      expect(text()).toContain('Carregando investimentos');
+      expect(save().getAttribute('aria-disabled')).toBe('true');
+      expect(picker().contains(document.activeElement)).toBeTrue();
+      load([paint, videogame]);
+      flushAssets();
+    });
 
     it('deve cancelar a lista pedida por uma abertura anterior', () => {
       button('Escolher investimentos de Pintar').click();

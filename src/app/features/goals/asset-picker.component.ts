@@ -18,6 +18,7 @@ export class AssetPickerComponent {
   private readonly assetService = inject(AssetService);
   private readonly toast = inject(ToastService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('closeButton');
 
   readonly goals = input.required<Goal[]>();
   /** as ligações podem ter mudado, mesmo quando a gravação falha no meio */
@@ -66,8 +67,9 @@ export class AssetPickerComponent {
 
   currentGoal(asset: Asset): string {
     if (asset.goalStatus === 'DISMISSED') return 'Não é de caixinha';
+    if (asset.goalStatus === 'PENDING') return 'Sem caixinha';
     const goal = this.goals().find((g) => g.id === asset.goalId);
-    return goal ? `Em ${goal.name}` : 'Sem caixinha';
+    return goal ? `Em ${goal.name}` : 'Em outra caixinha';
   }
 
   isChecked(asset: Asset): boolean {
@@ -76,6 +78,14 @@ export class AssetPickerComponent {
 
   toggle(asset: Asset, checked: boolean): void {
     this.changes.set(asset.id, checked);
+  }
+
+  // a lista que falhou em gravar está velha: não dá para salvar em cima dela
+  private discardList(): void {
+    // as linhas somem: o foco que estiver nelas vai antes para Fechar
+    const list = this.dialog().nativeElement.querySelector('fieldset');
+    if (list?.contains(document.activeElement)) this.closeButton().nativeElement.focus();
+    this.assets.set(null);
   }
 
   save(): void {
@@ -111,7 +121,10 @@ export class AssetPickerComponent {
         this.close();
       } else if (this.dialog().nativeElement.open) {
         // falhou: vale o que o backend tem. Sessão antiga: a lista atual pode ter ficado velha
-        if (isCurrent) this.changes.clear();
+        if (isCurrent) {
+          this.changes.clear();
+          this.discardList();
+        }
         this.load();
       }
     };

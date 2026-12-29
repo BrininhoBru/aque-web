@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { form, FormField, required } from '@angular/forms/signals';
 import { GoalService } from '../../core/services/goal.service';
@@ -197,8 +198,21 @@ export class GoalsComponent implements OnInit {
         // o cartão pode mudar de lugar (ou o botão de criar sumir) e levar o foco junto
         this.load(() => this.focusIfLost(`[data-edit="${id}"]`));
       },
-      error: () => this.saving.set(false),
+      error: ({ status }: HttpErrorResponse) => {
+        this.saving.set(false);
+        // excluída ou concluída em outro aparelho; o formulário fica com o que foi digitado
+        if (id && (status === 404 || status === 409)) this.reload();
+      },
     });
+  }
+
+  // o diálogo devolve o foco a quem o abriu, que pode ter saído da lista nesse meio tempo
+  restoreFocus(): void {
+    const active = document.activeElement;
+    // sem para onde voltar, o foco fica no body ou preso no diálogo já fechado
+    if (active === document.body || this.formDialog().nativeElement.contains(active)) {
+      this.focusNewButton();
+    }
   }
 
   // quem já focou outra coisa fica onde está; elemento removido deixa o foco no body

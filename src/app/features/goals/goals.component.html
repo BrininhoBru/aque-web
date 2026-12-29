@@ -230,7 +230,13 @@
   }
 </div>
 
-<dialog #formDialog data-form-dialog class="ledger-card" aria-labelledby="goal-form-title">
+<dialog
+  #formDialog
+  data-form-dialog
+  class="ledger-card"
+  aria-labelledby="goal-form-title"
+  (close)="restoreFocus()"
+>
   <div class="ledger-card-header">
     <h2 class="ledger-h3" id="goal-form-title">
       {{ editingId() ? 'Editar caixinha' : 'Nova caixinha' }}

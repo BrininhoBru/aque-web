@@ -465,6 +465,28 @@ describe('GoalsComponent', () => {
     expect(query<HTMLButtonElement>('[data-save]').disabled).toBeFalse();
   });
 
+  for (const status of [404, 409]) {
+    it(`deve recarregar a lista e manter o formulário quando a edição recebe ${status}`, async () => {
+      load([paint, videogame]);
+      const edit = button('Editar Pintar');
+      edit.focus();
+      edit.click();
+      type('#goal-name', 'Pintar a casa');
+      query<HTMLButtonElement>('[data-save]').click();
+      http.expectOne('/api/goals/p').flush({}, { status, statusText: 'Erro' });
+      load([videogame]);
+      http.expectOne('/api/assets').flush([]);
+
+      expect(cards().length).toBe(1);
+      expect(formDialog().open).toBeTrue();
+      expect(query<HTMLInputElement>('#goal-name').value).toBe('Pintar a casa');
+      formDialog().close();
+      await new Promise((resolve) => formDialog().addEventListener('close', resolve, { once: true }));
+      // o botão que abriu o formulário saiu com o cartão
+      expect(document.activeElement).toBe(query('[data-new]'));
+    });
+  }
+
   it('deve liberar a exclusão de novo quando excluir falha', async () => {
     load([paint]);
     button('Excluir Pintar').click();

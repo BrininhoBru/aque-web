@@ -348,6 +348,20 @@ describe('GoalsComponent', () => {
     expect(document.activeElement).toBe(button('Subir Videogame'));
   });
 
+  it('não deve puxar o foco de quem foi para outro lugar enquanto movia', async () => {
+    load([paint, videogame]);
+    const up = button('Subir Videogame');
+    up.focus();
+    up.click();
+    const elsewhere = query<HTMLButtonElement>('[data-new]');
+    elsewhere.focus();
+    http.expectOne('/api/goals/order').flush(null);
+    load([videogame, paint]);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
   it('deve descer uma caixinha', () => {
     load([paint, videogame]);
     button('Descer Pintar').click();
@@ -529,6 +543,21 @@ describe('GoalsComponent', () => {
       expect(document.activeElement).toBe(query('[data-new]'));
     });
   }
+
+  it('não deve puxar o foco de quem foi para outro lugar enquanto excluía', async () => {
+    load([paint, videogame]);
+    button('Excluir Pintar').click();
+    query<HTMLButtonElement>('[data-confirm-delete]').click();
+    query<HTMLDialogElement>('[data-delete-dialog]').close();
+    const elsewhere = button('Editar Videogame');
+    elsewhere.focus();
+    http.expectOne('/api/goals/p').flush(null);
+    load([videogame]);
+    http.expectOne('/api/assets').flush([]);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(elsewhere);
+  });
 
   it('deve liberar a exclusão de novo quando excluir falha', async () => {
     load([paint]);

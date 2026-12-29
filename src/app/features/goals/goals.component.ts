@@ -207,16 +207,21 @@ export class GoalsComponent implements OnInit {
 
   // o diálogo devolve o foco a quem o abriu, que pode ter saído da lista nesse meio tempo
   restoreFocus(): void {
-    const active = document.activeElement;
-    // sem para onde voltar, o foco fica no body ou preso no diálogo já fechado
-    if (active === document.body || this.formDialog().nativeElement.contains(active)) {
-      this.focusNewButton();
+    if (this.isFocusLost()) {
+      // no Safari o clique não foca o botão, e a página não deve rolar ao topo por isso
+      this.newButton().nativeElement.focus({ preventScroll: true });
     }
   }
 
-  // quem já focou outra coisa fica onde está; elemento removido deixa o foco no body
+  // sem para onde voltar, o foco fica no body ou preso no diálogo já fechado
+  private isFocusLost(): boolean {
+    const active = document.activeElement;
+    return active === document.body || !!active?.closest('dialog:not([open])');
+  }
+
+  // quem já focou outra coisa fica onde está
   private focusIfLost(selector: string): void {
-    if (document.activeElement !== document.body) return;
+    if (!this.isFocusLost()) return;
     const target = this.host.nativeElement.querySelector<HTMLElement>(selector);
     (target ?? this.newButton().nativeElement).focus();
   }
@@ -237,8 +242,13 @@ export class GoalsComponent implements OnInit {
     this.goalService.reorder(groups.flat().map((g) => g.id)).subscribe({
       next: () => {
         this._goals.set([...groups.flat(), ...this.completedGoals()]);
-        // mover o cartão no DOM tira o foco do botão
-        afterNextRender(() => (button as HTMLElement).focus(), { injector: this.injector });
+        // mover o cartão no DOM tira o foco do botão; quem já focou outra coisa fica onde está
+        afterNextRender(
+          () => {
+            if (this.isFocusLost()) (button as HTMLElement).focus();
+          },
+          { injector: this.injector },
+        );
         done();
       },
       // 400/404: a lista mudou em outro lugar, então busca de novo
@@ -294,15 +304,13 @@ export class GoalsComponent implements OnInit {
       // cancelada e reaberta para outra caixinha: a confirmação nova fica
       if (this.deleting() === goal) this.closeDelete();
       this.saving.set(false);
-      // os ativos da caixinha excluída voltam ao aviso
-      this.reload();
+      // os ativos da caixinha excluída voltam ao aviso; o botão que abriu o diálogo some com o cartão
+      this.reload(() => this.focusIfLost(`[data-edit="${goal.id}"]`));
     };
     this.goalService.delete(goal.id).subscribe({
       next: () => {
         this.toast.success('Caixinha excluída.');
         done();
-        // o botão que abriu o diálogo some com o cartão
-        this.focusNewButton();
       },
       error: done,
     });

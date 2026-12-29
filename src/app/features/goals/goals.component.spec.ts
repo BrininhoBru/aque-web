@@ -1372,6 +1372,183 @@ describe('GoalsComponent', () => {
     });
   });
 
+  describe('concluir caixinha', () => {
+    const done = goal({ id: 'p', name: 'Pintar', completedAt: '2026-12-29' });
+    const older = goal({
+      id: 'v',
+      name: 'Viagem',
+      targetAmount: null,
+      completedAt: '2026-10-15',
+    });
+
+    function start(goals: Goal[] = [paint, videogame]): void {
+      load(goals);
+      notice.flush([]);
+      http.expectOne('/api/goals/availability');
+      fixture.detectChanges();
+    }
+
+    function dialog(): HTMLDialogElement {
+      return query<HTMLDialogElement>('[data-complete-dialog]');
+    }
+
+    function confirmButton(): HTMLButtonElement {
+      return query<HTMLButtonElement>('[data-confirm-complete]');
+    }
+
+    function expectComplete() {
+      return http.expectOne('/api/goals/p/complete');
+    }
+
+    function completed(): string[] {
+      fixture.detectChanges();
+      const items = fixture.nativeElement.querySelectorAll('[data-completed]');
+      return [...(items as NodeListOf<HTMLElement>)].map((el) =>
+        el.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+    }
+
+    function reload(goals: Goal[], assets: Asset[] = []): void {
+      load(goals);
+      http.expectOne('/api/assets').flush(assets);
+      http.expectOne('/api/goals/availability');
+      fixture.detectChanges();
+    }
+
+    it('deve pedir confirmação explicando o que acontece', () => {
+      start();
+      button('Concluir Pintar').click();
+
+      expect(dialog().matches(':modal')).toBeTrue();
+      const message = dialog().textContent!.replace(/\s+/g, ' ');
+      expect(message).toContain('Concluir Pintar?');
+      expect(message).toContain('O dinheiro reservado é liberado');
+      expect(message).toContain('voltam a ficar sem caixinha e reaparecem no aviso');
+      expect(message).toContain('Nenhuma despesa é lançada');
+      query<HTMLButtonElement>('[data-cancel-complete]').click();
+      expect(dialog().open).toBeFalse();
+      http.expectNone('/api/goals/p/complete');
+    });
+
+    it('deve mover para Concluídas, devolver os investimentos ao aviso e levar o foco', async () => {
+      start();
+      expect(text()).not.toContain('Concluídas');
+      button('Concluir Pintar').focus();
+      button('Concluir Pintar').click();
+      confirmButton().click();
+      const req = expectComplete();
+      expect(req.request.method).toBe('POST');
+      req.flush(done);
+      reload([videogame, done, older], [asset({ id: 'livre' })]);
+      await fixture.whenStable();
+
+      expect(dialog().open).toBeFalse();
+      expect(cards().length).toBe(1);
+      expect(text()).toContain('Concluídas');
+      expect(completed()[0]).toContain('Pintar');
+      expect(completed()[0]).toContain('4.000,00');
+      expect(completed()[0]).toContain('29/12/2026');
+      expect(completed()[1]).toContain('15/10/2026');
+      expect(completed()[1]).not.toContain('R$');
+      expect(query('[data-pending="livre"]')).not.toBeNull();
+      expect(document.activeElement).toBe(query('[data-completed="p"]'));
+    });
+
+    it('não deve oferecer editar, ordenar nem escolher investimentos nas concluídas', () => {
+      start([videogame, done]);
+
+      const labels = [...query('[data-completed]').querySelectorAll('button')].map((b) =>
+        b.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(['Excluir Pintar']);
+    });
+
+    it('não deve enviar concluídas na ordem nem oferecê-las no aviso', () => {
+      load([paint, videogame, older]);
+      notice.flush([asset({ id: 'n1' })]);
+      const options = [...query<HTMLSelectElement>('[data-pending="n1"] select').options];
+      expect(options.map((o) => o.value)).toEqual(['', 'p', 'c', 'none']);
+
+      button('Descer Pintar').click();
+      const req = http.expectOne('/api/goals/order');
+      expect(req.request.body).toEqual({ goalIds: ['c', 'p'] });
+      req.flush(null);
+      load([videogame, paint, older]);
+      expect(completed().length).toBe(1);
+    });
+
+    it('deve manter o estado vazio das ativas quando só há concluídas', () => {
+      start([done]);
+
+      expect(text()).toContain('Nenhuma caixinha ativa');
+      expect(text()).not.toContain('Nenhuma caixinha ainda');
+      expect(completed().length).toBe(1);
+      query<HTMLButtonElement>('[data-create-first]').click();
+      expect(formDialog().open).toBeTrue();
+    });
+
+    it('deve mandar uma vez só com clique duplo, sem perder o foco', () => {
+      start();
+      button('Concluir Pintar').click();
+      confirmButton().focus();
+      confirmButton().click();
+      fixture.detectChanges();
+      expect(confirmButton().getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(confirmButton());
+      confirmButton().click();
+
+      expectComplete().flush(done);
+      reload([videogame, done]);
+    });
+
+    it('deve manter a caixinha ativa e o foco quando falha', async () => {
+      start();
+      const opener = button('Concluir Pintar');
+      opener.focus();
+      opener.click();
+      confirmButton().click();
+      expectComplete().flush({}, { status: 500, statusText: 'Erro' });
+      reload([paint, videogame]);
+      await fixture.whenStable();
+
+      expect(dialog().open).toBeFalse();
+      expect(cards().length).toBe(2);
+      expect(completed()).toEqual([]);
+      expect(document.activeElement).toBe(opener);
+      button('Concluir Pintar').click();
+      expect(confirmButton().getAttribute('aria-disabled')).toBe('false');
+    });
+
+    it('não deve fechar a confirmação de outra caixinha quando a resposta antiga chega', async () => {
+      start();
+      button('Concluir Pintar').click();
+      confirmButton().click();
+      const req = expectComplete();
+      dialog().close();
+      await new Promise((resolve) => dialog().addEventListener('close', resolve, { once: true }));
+      button('Concluir Videogame').click();
+
+      req.flush(done);
+      reload([videogame, done]);
+
+      expect(dialog().open).toBeTrue();
+      expect(dialog().textContent).toContain('Concluir Videogame?');
+    });
+
+    it('deve excluir uma concluída sem falar de investimentos', () => {
+      start([videogame, done]);
+      button('Excluir Pintar').click();
+      const message = query('[data-delete-dialog]').textContent!;
+      expect(message).toContain('sai do histórico');
+      expect(message).not.toContain('investimentos');
+      query<HTMLButtonElement>('[data-confirm-delete]').click();
+      http.expectOne('/api/goals/p').flush(null);
+      reload([videogame]);
+
+      expect(text()).not.toContain('Concluídas');
+    });
+  });
+
   it('deve excluir só depois de confirmar, avisando que os investimentos ficam', () => {
     load([paint]);
     button('Excluir Pintar').click();

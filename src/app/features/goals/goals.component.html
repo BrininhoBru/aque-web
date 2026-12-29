@@ -39,13 +39,18 @@
   } @else if (cards().length === 0) {
     <div class="ledger-card">
       <div class="ledger-empty">
-        <p class="ledger-empty-title">Nenhuma caixinha ainda</p>
-        <p class="ledger-empty-desc">
-          Crie a primeira para dar um destino ao que você guarda. O valor alvo e a data são
-          opcionais.
-        </p>
+        @if (completedGoals().length === 0) {
+          <p class="ledger-empty-title">Nenhuma caixinha ainda</p>
+          <p class="ledger-empty-desc">
+            Crie a primeira para dar um destino ao que você guarda. O valor alvo e a data são
+            opcionais.
+          </p>
+        } @else {
+          <p class="ledger-empty-title">Nenhuma caixinha ativa</p>
+          <p class="ledger-empty-desc">Crie outra para o próximo objetivo.</p>
+        }
         <button data-create-first class="btn-secondary btn-sm" (click)="openForm()">
-          + Criar a primeira
+          + Criar {{ completedGoals().length === 0 ? 'a primeira' : 'caixinha' }}
         </button>
       </div>
     </div>
@@ -99,6 +104,13 @@
                 (click)="openForm(card.goal)"
               >
                 Editar
+              </button>
+              <button
+                class="btn-ghost btn-sm"
+                [attr.aria-label]="'Concluir ' + card.goal.name"
+                (click)="askComplete(card.goal)"
+              >
+                Concluir
               </button>
               <button
                 class="btn-danger btn-sm"
@@ -160,6 +172,46 @@
         </li>
       }
     </ul>
+  }
+
+  @if (completedGoals().length > 0) {
+    <section style="margin-top: 1.5rem" aria-labelledby="completed-title">
+      <h2 class="ledger-h2" id="completed-title" style="margin-bottom: 0.75rem">Concluídas</h2>
+      <ul style="display: flex; flex-direction: column; gap: 0.75rem">
+        @for (goal of completedGoals(); track goal.id) {
+          <li
+            [attr.data-completed]="goal.id"
+            tabindex="-1"
+            class="ledger-card"
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              justify-content: space-between;
+              gap: 0.75rem;
+              padding: 1.25rem 1.5rem;
+            "
+          >
+            <div>
+              <h3 class="ledger-h3">{{ goal.name }}</h3>
+              <p class="text-body-sm" style="color: var(--color-ledger-ink-md)">
+                @if (goal.targetAmount !== null) {
+                  Valor alvo <span class="ledger-num">{{ goal.targetAmount | brlCurrency }}</span> ·
+                }
+                Concluída em {{ goal.completedAt | date: 'dd/MM/yyyy' }}
+              </p>
+            </div>
+            <button
+              class="btn-danger btn-sm"
+              [attr.aria-label]="'Excluir ' + goal.name"
+              (click)="askDelete(goal)"
+            >
+              Excluir
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
   }
 </div>
 
@@ -223,7 +275,11 @@
     <div>
       <h2 class="ledger-h3" id="goal-delete-title">Excluir {{ deleting()?.name }}?</h2>
       <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-md)">
-        Os investimentos ligados a ela não são apagados: eles voltam a ficar sem caixinha.
+        @if (deleting()?.completedAt) {
+          Ela sai do histórico.
+        } @else {
+          Os investimentos ligados a ela não são apagados: eles voltam a ficar sem caixinha.
+        }
       </p>
     </div>
     <div style="display: flex; gap: 0.5rem">
@@ -236,6 +292,38 @@
         (click)="confirmDelete()"
       >
         Excluir
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<dialog
+  #completeDialog
+  data-complete-dialog
+  class="ledger-card"
+  aria-labelledby="goal-complete-title"
+  (close)="completing.set(null)"
+>
+  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem">
+    <div>
+      <h2 class="ledger-h3" id="goal-complete-title">Concluir {{ completing()?.name }}?</h2>
+      <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-md)">
+        O dinheiro reservado é liberado: os investimentos ligados voltam a ficar sem caixinha e
+        reaparecem no aviso. Nenhuma despesa é lançada.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem">
+      <button data-cancel-complete class="btn-secondary" style="flex: 1" (click)="closeComplete()">
+        Cancelar
+      </button>
+      <button
+        data-confirm-complete
+        class="btn-primary"
+        style="flex: 1"
+        [attr.aria-disabled]="saving()"
+        (click)="confirmComplete()"
+      >
+        Concluir
       </button>
     </div>
   </div>

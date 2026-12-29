@@ -58,6 +58,8 @@ export class GoalsComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly formDialog = viewChild.required<ElementRef<HTMLDialogElement>>('formDialog');
   private readonly deleteDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteDialog');
+  private readonly completeDialog =
+    viewChild.required<ElementRef<HTMLDialogElement>>('completeDialog');
   private readonly newButton = viewChild.required<ElementRef<HTMLButtonElement>>('newButton');
 
   private readonly pendingAssets = viewChild.required(PendingAssetsComponent);
@@ -75,6 +77,7 @@ export class GoalsComponent implements OnInit {
   readonly saving = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly deleting = signal<Goal | null>(null);
+  readonly completing = signal<Goal | null>(null);
 
   private readonly activeGoals = computed(() =>
     (this._goals() ?? []).filter((g) => !g.completedAt),
@@ -85,6 +88,9 @@ export class GoalsComponent implements OnInit {
   private readonly targeted = computed(() =>
     this.activeGoals().filter((g) => g.targetAmount !== null),
   );
+
+  // o backend já manda da mais recente para a mais antiga
+  readonly completedGoals = computed(() => (this._goals() ?? []).filter((g) => g.completedAt));
 
   // na ordem da tela, para o select do aviso
   readonly choosableGoals = computed(() =>
@@ -209,13 +215,46 @@ export class GoalsComponent implements OnInit {
     };
     this.goalService.reorder(groups.flat().map((g) => g.id)).subscribe({
       next: () => {
-        const completed = (this._goals() ?? []).filter((g) => g.completedAt);
-        this._goals.set([...groups.flat(), ...completed]);
+        this._goals.set([...groups.flat(), ...this.completedGoals()]);
         // mover o cartão no DOM tira o foco do botão
         afterNextRender(() => (button as HTMLElement).focus(), { injector: this.injector });
         done();
       },
       // 400/404: a lista mudou em outro lugar, então busca de novo
+      error: done,
+    });
+  }
+
+  askComplete(goal: Goal): void {
+    this.completing.set(goal);
+    this.completeDialog().nativeElement.showModal();
+  }
+
+  closeComplete(): void {
+    this.completeDialog().nativeElement.close();
+  }
+
+  confirmComplete(): void {
+    const goal = this.completing();
+    if (!goal || this.saving()) return;
+    this.saving.set(true);
+
+    const done = () => {
+      // cancelada e reaberta para outra caixinha: a confirmação nova fica
+      if (this.completing() === goal) this.closeComplete();
+      this.saving.set(false);
+      // o cartão muda de seção e leva o foco junto; se não concluiu, não há o que focar
+      this.reload(() =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>(`[data-completed="${goal.id}"]`)
+          ?.focus(),
+      );
+    };
+    this.goalService.complete(goal.id).subscribe({
+      next: () => {
+        this.toast.success('Caixinha concluída!');
+        done();
+      },
       error: done,
     });
   }

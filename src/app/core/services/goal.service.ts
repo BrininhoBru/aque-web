@@ -31,6 +31,10 @@ export class GoalService {
     return this.http.put<Goal>(`${this.base}/${id}`, data);
   }
 
+  complete(id: string): Observable<Goal> {
+    return this.http.post<Goal>(`${this.base}/${id}/complete`, null);
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }

@@ -1,4 +1,5 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { formatDate } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -203,6 +204,12 @@ describe('GoalsComponent', () => {
     expect(cards()[0]).not.toContain('Prazo vencido');
   });
 
+  it('não deve tratar como vencido o prazo que vence hoje', () => {
+    load([goal({ targetDate: formatDate(new Date(), 'yyyy-MM-dd', 'en-US') })]);
+
+    expect(cards()[0]).not.toContain('Prazo vencido');
+  });
+
   it('deve listar as sem valor alvo primeiro, sem número de prioridade e sem barra', () => {
     load([paint, untargeted, videogame, goal({ id: 'x', completedAt: '2026-10-15' })]);
 
@@ -291,6 +298,18 @@ describe('GoalsComponent', () => {
     expect(cards().length).toBe(1);
   });
 
+  it('deve remover os espaços em volta do nome', () => {
+    load([]);
+    query<HTMLButtonElement>('[data-new]').click();
+    type('#goal-name', '  Reserva  ');
+    query<HTMLButtonElement>('[data-save]').click();
+
+    const req = http.expectOne('/api/goals');
+    expect(req.request.body.name).toBe('Reserva');
+    req.flush(untargeted);
+    load([untargeted]);
+  });
+
   it('deve editar partindo dos dados atuais', () => {
     load([goal({ id: 'p', name: 'Pintar', targetDate: '2999-06-30' })]);
     button('Editar Pintar').click();
@@ -337,6 +356,29 @@ describe('GoalsComponent', () => {
     expect(req.request.body).toEqual({ goalIds: ['c', 'p'] });
     req.flush(null);
     load([videogame, paint]);
+  });
+
+  it('deve enviar uma ordem só com clique duplo na seta', () => {
+    load([paint, videogame]);
+    button('Descer Pintar').click();
+    button('Descer Pintar').click();
+
+    http.expectOne('/api/goals/order').flush(null);
+    load([videogame, paint]);
+  });
+
+  it('não deve pedir o livre do mês de novo ao salvar nem ao mover', () => {
+    load([paint, videogame]);
+    http.expectOne('/api/goals/availability');
+    button('Descer Pintar').click();
+    http.expectOne('/api/goals/order').flush(null);
+    load([videogame, paint]);
+    button('Editar Pintar').click();
+    query<HTMLButtonElement>('[data-save]').click();
+    http.expectOne('/api/goals/p').flush(paint);
+    load([videogame, paint]);
+
+    http.expectNone('/api/goals/availability');
   });
 
   it('não deve mover além das pontas nem entre com e sem valor alvo', () => {

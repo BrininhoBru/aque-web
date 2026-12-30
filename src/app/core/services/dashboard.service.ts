@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { finalize, shareReplay } from 'rxjs/operators';
 import { DashboardSummary, CategoryTotal, MonthEvolution, SplitResult } from '../models';
+import { EXPECTED_STATUS } from '../http/error.interceptor';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -51,6 +52,9 @@ export class DashboardService {
   }
 
   getSplit(year: number, month: number): Observable<SplitResult> {
-    return this.http.get<SplitResult>(`${this.base}/split/${year}/${month}`);
+    return this.http.get<SplitResult>(`${this.base}/split/${year}/${month}`, {
+      // 404 é o mês sem regra de divisão, não uma falha
+      context: new HttpContext().set(EXPECTED_STATUS, 404),
+    });
   }
 }

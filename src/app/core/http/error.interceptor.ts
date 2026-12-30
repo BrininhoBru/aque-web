@@ -1,7 +1,10 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { ToastService } from '../../shared/services/toast.service';
+
+/** Status que a tela já trata como resposta normal, e por isso não vira aviso de erro. */
+export const EXPECTED_STATUS = new HttpContextToken<number | null>(() => null);
 
 const FALLBACK_MESSAGE = 'Ocorreu um erro inesperado. Tente novamente.';
 
@@ -32,7 +35,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) => {
       // 401/403 já são tratados pelo authInterceptor (logout + redirect); a tela
       // de login também já mostra sua própria mensagem — evita toast duplicado
-      if (error.status !== 401 && error.status !== 403) {
+      const isExpected = error.status === req.context.get(EXPECTED_STATUS);
+      if (error.status !== 401 && error.status !== 403 && !isExpected) {
         toast.error(extractMessage(error));
       }
 

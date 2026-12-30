@@ -626,6 +626,106 @@ describe('TransactionsComponent', () => {
 
       expect(component.selectedIds().size).toBe(0);
     });
+
+    it('não reenvia a conta já paga, que mantém o valor real diferente do previsto', () => {
+      const toast = TestBed.inject(ToastService);
+      spyOn(toast, 'success');
+      component.transactions.set([
+        tx({ id: '1', status: 'PENDENTE', amountExpected: 100 }),
+        tx({ id: '2', status: 'PAGO', amountExpected: 200, amountPaid: 250 }),
+      ]);
+      component.toggleSelectAll();
+      component.bulkUpdatePayment(true);
+
+      httpMock.expectNone('/api/transactions/2/payment');
+      const req = httpMock.expectOne('/api/transactions/1/payment');
+      expect(req.request.body).toEqual({ amountPaid: 100 });
+      req.flush(tx({ id: '1', status: 'PAGO', amountPaid: 100 }));
+      httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
+
+      expect(toast.success).toHaveBeenCalledWith('1 lançamento(s) marcado(s) como pago(s).');
+    });
+
+    it('não envia nada e avisa quando a seleção só tem contas pagas', () => {
+      const toast = TestBed.inject(ToastService);
+      spyOn(toast, 'warning');
+      component.transactions.set([tx({ id: '1', status: 'PAGO', amountPaid: 250 })]);
+      component.toggleSelect('1');
+      component.bulkUpdatePayment(true);
+
+      httpMock.expectNone('/api/transactions/1/payment');
+      expect(toast.warning).toHaveBeenCalledWith('Nenhum lançamento pendente na seleção.');
+      expect(component.isSelected('1')).toBeTrue();
+    });
+
+    it('"Marcar como pendente" envia só as contas pagas', () => {
+      const toast = TestBed.inject(ToastService);
+      spyOn(toast, 'success');
+      component.transactions.set([
+        tx({ id: '1', status: 'PENDENTE' }),
+        tx({ id: '2', status: 'PAGO', amountPaid: 250 }),
+      ]);
+      component.toggleSelectAll();
+      component.bulkUpdatePayment(false);
+
+      httpMock.expectNone('/api/transactions/1/payment');
+      const req = httpMock.expectOne('/api/transactions/2/payment');
+      expect(req.request.body).toEqual({ amountPaid: null });
+      req.flush(tx({ id: '2', status: 'PENDENTE' }));
+      httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
+
+      expect(toast.success).toHaveBeenCalledWith('1 lançamento(s) marcado(s) como pendente(s).');
+    });
+
+    it('não envia nada e avisa quando não há conta paga para voltar a pendente', () => {
+      const toast = TestBed.inject(ToastService);
+      spyOn(toast, 'warning');
+      component.toggleSelect('1');
+      component.bulkUpdatePayment(false);
+
+      httpMock.expectNone('/api/transactions/1/payment');
+      expect(toast.warning).toHaveBeenCalledWith('Nenhum lançamento pago na seleção.');
+    });
+
+    it('a contagem de sucesso e falha considera só as contas enviadas', () => {
+      const toast = TestBed.inject(ToastService);
+      spyOn(toast, 'warning');
+      component.transactions.set([
+        tx({ id: '1', status: 'PENDENTE' }),
+        tx({ id: '2', status: 'PENDENTE' }),
+        tx({ id: '3', status: 'PAGO', amountPaid: 250 }),
+      ]);
+      component.toggleSelectAll();
+      component.bulkUpdatePayment(true);
+
+      httpMock
+        .expectOne('/api/transactions/1/payment')
+        .flush('erro', { status: 500, statusText: 'Server Error' });
+      httpMock
+        .expectOne('/api/transactions/2/payment')
+        .flush(tx({ id: '2', status: 'PAGO', amountPaid: 100 }));
+      httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
+
+      expect(toast.warning).toHaveBeenCalledWith('1 marcado(s) como pago(s), 1 falharam.');
+    });
+
+    it('não altera a conta selecionada que um filtro escondeu', () => {
+      const toast = TestBed.inject(ToastService);
+      spyOn(toast, 'success');
+      component.transactions.set([
+        tx({ id: '1', description: 'Luz' }),
+        tx({ id: '2', description: 'Água' }),
+      ]);
+      component.toggleSelectAll();
+      component.searchText.set('Luz');
+      component.bulkUpdatePayment(true);
+
+      httpMock.expectNone('/api/transactions/2/payment');
+      httpMock.expectOne('/api/transactions/1/payment').flush(tx({ id: '1', status: 'PAGO' }));
+      httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
+
+      expect(toast.success).toHaveBeenCalledWith('1 lançamento(s) marcado(s) como pago(s).');
+    });
   });
 
   describe('exclusão com desfazer', () => {

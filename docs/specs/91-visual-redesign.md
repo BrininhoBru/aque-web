@@ -1,0 +1,176 @@
+# Redesign completo do visual com a skill impeccable
+
+- **Issue:** #91 — https://github.com/BrininhoBru/aque-web/issues/91
+- **Status:** Draft
+- **Repo:** BrininhoBru/aque-web
+- **Branch de integração:** `feat/visual-redesign`, a partir de `dev`
+
+## Problema
+
+O visual atual, chamado de "Ledger" no código (fundo creme, serifada Crimson Pro, tons terrosos),
+vai ser substituído em todas as telas. O `PRODUCT.md` deixa isso em aberto: só o nome Aque é
+compromisso de marca. O mesmo documento exige WCAG 2.1 AA, e nenhuma tela foi auditada até hoje.
+
+## Regra de trabalho: usar a skill `impeccable`
+
+**Toda etapa que decide, constrói ou revisa design usa a skill `impeccable`, com o comando indicado
+na seção Etapas.** Quem executar uma etapa, dev ou IA:
+
+- invoca a skill antes de editar qualquer `.html`, `.css` ou estilo de componente. Não redesenha "à
+  mão" nem com outra skill de design;
+- segue o `PRODUCT.md` e, depois da etapa 3, o `DESIGN.md`;
+- não usa `bolder`, `quieter`, `colorize`, `typeset`, `layout` nem `polish` nas telas que ainda estão
+  no Ledger: esses comandos preservam o visual existente;
+- tem a skill instalada localmente: por enquanto ela e os agentes `impeccable-*` **não são
+  versionados** e não entram em nenhum commit;
+- não roda `/impeccable document` antes da etapa 3: o `DESIGN.md` nasce da primeira tela pronta.
+
+O que **não** usa a skill: subir o ambiente, testes, commits (`commit-msg`) e PRs (`/gerar-pr`).
+
+## Escopo
+
+**Dentro:**
+- Estrutura do app (sidebar, header, paleta de comandos, toast) e todas as telas: login, Dashboard,
+  Lançamentos e formulário, Recorrentes, Categorias, Pessoas, Divisão, Patrimônio e Metas
+- Modos claro e escuro
+- Tokens em `src/styles.css` e o par deles em `src/app/shared/chart-theme.ts`
+- Troca dos `style="..."` dos templates tocados por classes ou tokens
+- Ícone do app e `src/index.html`: `lang="pt-BR"` e título "Aque" no lugar de "AqueWeb"
+
+**Fora:**
+- Funcionalidade nova, mudança de rota ou de contrato com o `aque-backend`, exceto o que está em
+  "Direção aprovada"
+- Mudar textos factuais ou termos do produto (previsto, pago, caixinha) sem aprovação
+- Tradução, multi-tenancy e landing page
+- A atualização de dependências do PR #75 (Angular 22, ApexCharts 8, TypeScript 7), que está com o
+  CI falhando. Ela não entra na branch do redesign nem é mesclada no meio de uma etapa
+- Biblioteca de componentes de terceiros
+
+## Direção aprovada: Areia
+
+Escolhida e aprovada pelo dono do produto em 2026-12-30, depois de três rodadas. As duas primeiras
+foram recusadas: o pedido foi um visual limpo e amigável, perto do atual, que qualquer pessoa entenda.
+
+- **Visual:** evolução do Ledger. Tons de areia mais claros, poucos quadros, cantos suaves e letra
+  maior, em claro e escuro. Literata em títulos e números grandes, Figtree no resto, as duas
+  servidas pelo próprio app. Vermelho só para conta vencida, sempre com texto.
+- **Ordem do Dashboard:** quanto falta pagar, contas para pagar, quanto cabe a cada um e quanto deve
+  sobrar; abaixo, categorias em barras (no lugar da rosca) e evolução do ano.
+- **Exceção de função:** o Dashboard ganha a lista de contas pendentes do mês com "Marcar como paga",
+  usando os endpoints que já existem. O valor registrado é o previsto, como em Lançamentos.
+- **Exceção de textos, só no Dashboard:** "Entra no mês", "Sai no mês", "Deve sobrar" e "Quanto cabe
+  a cada um". As outras telas mantêm previsto e pago.
+- **Atrasadas:** `totalOverdue*` do backend soma todos os meses. O topo conta só as do mês aberto, e as
+  de outros meses aparecem em um aviso separado.
+
+## Etapas
+
+### 0. Preparação
+
+Sem a skill. Branch, issue, esta spec e o app rodando com dados fictícios. O repositório é público:
+captura de tela, comparação e PR usam só esses dados.
+
+### 1. Crítica do que existe (sem mudar código)
+
+```text
+/impeccable critique dashboard
+/impeccable critique transactions
+```
+
+Separa problema de uso de problema visual. Recusar as correções oferecidas no fim; os achados viram
+entrada da etapa 2.
+
+### 2. Escolha da direção (sem código)
+
+```text
+/impeccable shape redesign completo do aque, substituindo o visual Ledger. Primeira superfície: estrutura do app + Dashboard. Preservar funções, textos, rotas e modos claro e escuro.
+```
+
+A skill faz perguntas, abre a página com as direções e para num resumo. **A escolha da direção é do
+dono do produto**; nenhum código de interface é escrito antes dela. Critério da escolha: dá para
+fechar o mês nesta tela?
+
+### 3. Primeira tela: estrutura do app + Dashboard
+
+Na **mesma sessão** da etapa 2, para não perder a direção escolhida:
+
+```text
+/impeccable construa a direção escolhida na estrutura do app e no Dashboard
+```
+
+- O verificador da skill roda uma vez no fim (`impeccable detect`), sem instalar o gancho automático
+  nas configurações do Claude Code.
+- Os valores dos tokens mudam primeiro, mantendo os nomes `ledger-*`. As outras telas herdam a paleta
+  e continuam usáveis enquanto não são refeitas.
+- `chart-theme.ts` muda junto: os gráficos não leem os tokens do CSS.
+- A revisão final da skill precisa terminar em `ship`, e ela gera o `DESIGN.md`.
+
+### 4. Prova em Lançamentos
+
+```text
+/impeccable redesenhe Lançamentos e o formulário de lançamento seguindo o DESIGN.md
+/impeccable extract componentes e tokens repetidos entre Dashboard e Lançamentos
+```
+
+É a tela mais densa (tabela, busca, filtros, ações em massa). Se o visual não funcionar aqui, ajustar
+o `DESIGN.md` antes de seguir.
+
+### 5. Demais telas, um PR por grupo
+
+```text
+/impeccable redesenhe Recorrentes e Divisão seguindo o DESIGN.md
+/impeccable redesenhe Patrimônio e Metas seguindo o DESIGN.md
+/impeccable redesenhe Categorias, Pessoas e login seguindo o DESIGN.md
+```
+
+Dizer em cada pedido se o layout deve ser mantido ou se a skill pode propor estruturas novas. Para
+ajustar um elemento específico no navegador, usar `/impeccable live`.
+
+### 6. Fechamento
+
+```text
+/impeccable audit
+/impeccable harden
+/impeccable polish
+/impeccable critique dashboard
+/impeccable critique transactions
+```
+
+A segunda crítica compara com a da etapa 1. Depois, num PR separado e sem mudança visual, renomear os
+tokens e classes `ledger-*` (cerca de 590 ocorrências em `src/app`).
+
+## Abordagem
+
+- **Ordem:** a direção é provada em duas telas antes de chegar às outras. Redesenhar tudo de uma vez
+  foi descartado: a skill trabalha por superfície e o diff ficaria impossível de revisar.
+- **Lançamento só no fim:** o redesign vai para produção de uma vez, depois da etapa 6. Como qualquer
+  release leva tudo que está em `dev`, nada do redesign entra em `dev` antes disso.
+- **PRs:** um por etapa ou grupo, mirando a branch de integração `feat/visual-redesign`. É a exceção de
+  stack prevista nas convenções de Git. No fim, um PR único leva a branch para `dev`.
+- **CI:** `.github/workflows/ci.yml` só roda em PR para `main` e `dev`. O primeiro PR do redesign
+  acrescenta `feat/visual-redesign` em `pull_request.branches`; sem isso os PRs das etapas passariam
+  sem nenhuma verificação. A linha sai no PR final.
+- **Sincronia:** `dev` é mesclada na branch de integração antes de cada etapa, para que correções
+  publicadas no meio do caminho não virem um conflito grande no final.
+- **Testes:** comportamento não muda, então os testes existentes continuam valendo. Três specs citam
+  tokens pelo nome (`assets`, `goals` e `toast`) e só mudam no PR de renomeação. Lógica nova de
+  componente segue TDD.
+- **Privacidade:** a escolha da direção acessa `impeccable.style`. Se a skill perguntar sobre
+  compartilhar dados de uso, a decisão é do dono do produto.
+
+## Critério de aceite
+
+- [ ] Cada PR do redesign diz na descrição qual comando `/impeccable` foi usado
+- [ ] A direção visual foi escolhida pelo dono do produto antes do primeiro código de interface
+- [ ] `DESIGN.md` existe na raiz e descreve o visual novo, não o Ledger
+- [ ] As 9 rotas de tela e o login usam o visual novo em claro e escuro
+- [ ] `src/styles.css` não importa mais a Crimson Pro nem os valores antigos da paleta Ledger
+- [ ] As cores de `chart-theme.ts` correspondem aos tokens nos dois temas
+- [ ] `/impeccable audit` final sem achado P0 ou P1 e com contraste AA nos dois temas
+- [ ] Todas as ações podem ser feitas só com o teclado, com foco visível
+- [ ] Nenhuma tela tem rolagem horizontal da página em 390 px e 1440 px de largura
+- [ ] Previsto, pago e pendente se distinguem sem depender só da cor
+- [ ] `npm run typecheck`, `npm run format:check`, `npm test` e `npm run build` passam em cada PR
+- [ ] Nenhuma captura de tela publicada contém dado real
+- [ ] Nenhum PR inclui `.claude/skills/impeccable/` nem `.claude/agents/impeccable-*`
+- [ ] Nada do redesign chega a `dev` antes de a etapa 6 terminar

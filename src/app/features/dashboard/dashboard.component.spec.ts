@@ -140,4 +140,109 @@ describe('DashboardComponent', () => {
       expect(component.summary()?.totalIncomeExpected).toBe(999);
     });
   });
+
+  describe('mês que não carregou', () => {
+    const page = (): HTMLElement => fixture.nativeElement;
+    const alert = () => page().querySelector('[role="alert"]');
+    const serverError = { status: 500, statusText: 'Server Error' };
+
+    // as quatro chamadas de um mês, pegas antes de outra carga sair
+    function takeRequests() {
+      const { month, year } = component.monthYear.selected();
+      const base = '/api/dashboard';
+      return {
+        summary: httpMock.expectOne(`${base}/summary/${year}/${month}`),
+        byCategory: httpMock.expectOne(`${base}/by-category/${year}/${month}`),
+        evolution: httpMock.expectOne(`${base}/evolution/${year}`),
+        split: httpMock.expectOne(`${base}/split/${year}/${month}`),
+      };
+    }
+
+    function succeed(requests = takeRequests(), totalIncomeExpected = 111): void {
+      requests.byCategory.flush([]);
+      requests.evolution.flush([]);
+      requests.split.flush({
+        totalExpenseExpected: 50,
+        items: [{ person: { id: 'p1', name: 'Ana' }, percentage: 100, amount: 50 }],
+      });
+      requests.summary.flush(summary({ totalIncomeExpected }));
+      fixture.detectChanges();
+    }
+
+    function fail(requests = takeRequests()): void {
+      requests.summary.flush('erro', serverError);
+      fixture.detectChanges();
+    }
+
+    function changeMonth(): void {
+      component.monthYear.nextMonth();
+      fixture.detectChanges();
+    }
+
+    it('mostra o erro no lugar dos blocos quando a primeira carga falha', () => {
+      const toast = TestBed.inject(ToastService);
+      fail();
+
+      expect(alert()!.textContent).toContain('O mês não carregou');
+      expect(page().querySelector('.charts-grid')).toBeNull();
+      // o aviso é do errorInterceptor; a tela não dispara um segundo
+      expect(toast.toasts().length).toBe(0);
+    });
+
+    it('descarta os números do mês anterior quando a troca de mês falha', () => {
+      succeed();
+      changeMonth();
+      fail();
+
+      expect(alert()).not.toBeNull();
+      expect(page().textContent).not.toContain('R$');
+      expect(page().textContent).not.toContain('Ana');
+    });
+
+    it('recarrega o mês selecionado em "Tentar de novo"', () => {
+      succeed();
+      changeMonth();
+      fail();
+      alert()!.querySelector('button')!.click();
+      fixture.detectChanges();
+      succeed(takeRequests(), 222);
+
+      expect(alert()).toBeNull();
+      expect(page().textContent).toContain('222,00');
+    });
+
+    it('ignora a resposta antiga que chega depois da falha', () => {
+      const oldRequests = takeRequests();
+      changeMonth();
+      fail();
+      succeed(oldRequests);
+
+      expect(alert()).not.toBeNull();
+      expect(page().textContent).not.toContain('R$');
+    });
+
+    it('não trata como erro um mês sem regra de divisão', () => {
+      const requests = takeRequests();
+      requests.split.flush('sem regra', { status: 404, statusText: 'Not Found' });
+      requests.byCategory.flush([]);
+      requests.evolution.flush([]);
+      requests.summary.flush(summary({ totalIncomeExpected: 111 }));
+      fixture.detectChanges();
+
+      expect(alert()).toBeNull();
+      expect(page().textContent).toContain('111,00');
+      expect(page().textContent).toContain('Sem regra configurada');
+    });
+
+    it('não deixa a falha atrasada da divisão de outro mês afetar o atual', () => {
+      const oldRequests = takeRequests();
+      changeMonth();
+      succeed();
+      oldRequests.split.flush('erro', serverError);
+      fixture.detectChanges();
+
+      expect(page().textContent).not.toContain('Sem regra configurada');
+      expect(page().textContent).toContain('Ana');
+    });
+  });
 });

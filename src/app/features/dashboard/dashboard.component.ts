@@ -82,6 +82,7 @@ export class DashboardComponent {
   readonly monthYear = inject(MonthYearService);
 
   readonly loading = signal(true);
+  readonly loadError = signal(false);
   readonly summary = signal<DashboardSummary | null>(null);
   readonly byCategory = signal<CategoryTotal[]>([]);
   readonly evolution = signal<MonthEvolution[]>([]);
@@ -255,6 +256,7 @@ export class DashboardComponent {
     const requestId = this.requestGuard.next();
     this.loading.set(true);
     this.splitError.set(false);
+    this.loadError.set(false);
 
     forkJoin({
       summary: this.dashboardService.getSummary(year, month),
@@ -262,12 +264,7 @@ export class DashboardComponent {
       evolution: this.dashboardService.getEvolution(year),
       // trata o próprio erro em vez de deixar derrubar o forkJoin inteiro — um mês sem
       // split configurado (404) não pode invalidar summary/byCategory/evolution
-      split: this.dashboardService.getSplit(year, month).pipe(
-        catchError(() => {
-          this.splitError.set(true);
-          return of(null);
-        }),
-      ),
+      split: this.dashboardService.getSplit(year, month).pipe(catchError(() => of(null))),
     }).subscribe({
       next: (data) => {
         if (!this.requestGuard.isCurrent(requestId)) return; // resposta obsoleta, ignora
@@ -275,10 +272,17 @@ export class DashboardComponent {
         this.byCategory.set(data.byCategory);
         this.evolution.set(data.evolution);
         this.split.set(data.split);
+        // só aqui, depois da proteção: a falha atrasada de outro mês não pode marcar o atual
+        this.splitError.set(data.split === null);
         this.loading.set(false);
       },
       error: () => {
         if (!this.requestGuard.isCurrent(requestId)) return;
+        this.summary.set(null);
+        this.byCategory.set([]);
+        this.evolution.set([]);
+        this.split.set(null);
+        this.loadError.set(true);
         this.loading.set(false);
       },
     });

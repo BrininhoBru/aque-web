@@ -1,3 +1,4 @@
+import { EXPECTED_STATUS } from '../../core/http/error.interceptor';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -296,8 +297,7 @@ describe('SplitComponent', () => {
     });
 
     it('não mostra zero enquanto o total ainda não chegou', () => {
-      // o aviso fixo da tela também tem travessão: olha o total e o valor por pessoa
-      const values = Array.from(page().querySelectorAll('.ledger-num-lg, p.ledger-num'));
+      const values = Array.from(page().querySelectorAll('.split-total, .split-amount'));
       expect(values.map((v) => v.textContent!.trim())).toEqual(['—', '—']);
     });
 
@@ -361,19 +361,164 @@ describe('SplitComponent', () => {
       input.value = '90';
       input.dispatchEvent(new Event('input'));
       fixture.detectChanges();
-      expect(page().textContent).toContain('faltam 10%');
+      expect(page().textContent).toContain('Faltam 10%');
       input.value = '100';
       input.dispatchEvent(new Event('input'));
       fixture.detectChanges();
       const save = Array.from(page().querySelectorAll('button')).find((b) =>
-        b.textContent!.includes('Salvar regra'),
+        b.textContent!.includes('Salvar divisão'),
       )!;
       save.click();
 
       const request = httpMock.expectOne('/api/split');
       expect(request.request.body.items).toEqual([{ personId: '1', percentage: 100 }]);
       request.flush({ effectiveFrom: '2026-01-01', items: [] });
-      expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Regra de divisão salva!');
+      expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Divisão salva!');
+    });
+  });
+
+  describe('pessoas e percentuais na tela', () => {
+    const page = (): HTMLElement => fixture.nativeElement;
+    const text = () => page().textContent!.replace(/\s+/g, ' ');
+    const inputs = () => [...page().querySelectorAll<HTMLInputElement>('input[type="number"]')];
+    const ana = { id: '1', name: 'Ana' };
+    const bia = { id: '2', name: 'Bia' };
+    const splitRequest = () => httpMock.expectOne((r) => r.url.startsWith('/api/split/'));
+    const failure = { status: 500, statusText: 'Erro' };
+
+    function button(label: string): HTMLButtonElement {
+      return [...page().querySelectorAll('button')].find((b) => b.textContent!.trim() === label)!;
+    }
+
+    function type(index: number, value: string): void {
+      inputs()[index].value = value;
+      inputs()[index].dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+
+    function start(persons: object[], items: object[]): void {
+      fixture.detectChanges();
+      httpMock.expectOne('/api/persons').flush(persons);
+      splitRequest().flush({ effectiveFrom: '2026-01-01', items });
+      httpMock
+        .expectOne((r) => r.url.startsWith('/api/dashboard/summary/'))
+        .flush({ totalExpenseExpected: 1000 });
+      fixture.detectChanges();
+    }
+
+    beforeEach(() => document.body.appendChild(fixture.nativeElement));
+    afterEach(() => page().remove());
+
+    it('inclui com 0% quem foi cadastrado depois da regra', () => {
+      start([ana, bia], [{ person: ana, percentage: 100 }]);
+      expect(component.items()).toEqual([
+        { person: ana, percentage: 100 },
+        { person: bia, percentage: 0 },
+      ]);
+      expect(text()).toContain('Bia');
+    });
+
+    it('sem regra configurada, começa com todas as pessoas em 0%', () => {
+      fixture.detectChanges();
+      httpMock.expectOne('/api/persons').flush([ana, bia]);
+      splitRequest().flush('', { status: 404, statusText: 'Not Found' });
+      fixture.detectChanges();
+      expect(component.items().map((i) => i.percentage)).toEqual([0, 0]);
+    });
+
+    it('mostra erro com nova tentativa quando a regra não carrega', () => {
+      fixture.detectChanges();
+      httpMock.expectOne('/api/persons').flush([ana]);
+      splitRequest().flush('erro', failure);
+      fixture.detectChanges();
+      expect(text()).toContain('A divisão não carregou');
+      expect(text()).not.toContain('Nenhuma pessoa cadastrada');
+
+      button('Tentar de novo').click();
+      httpMock.expectOne('/api/persons').flush([ana]);
+      splitRequest().flush({
+        effectiveFrom: '2026-01-01',
+        items: [{ person: ana, percentage: 100 }],
+      });
+      fixture.detectChanges();
+      expect(text()).not.toContain('A divisão não carregou');
+      expect(inputs().length).toBe(1);
+    });
+
+    it('mostra erro quando as pessoas não carregam', () => {
+      fixture.detectChanges();
+      splitRequest().flush({ effectiveFrom: '2026-01-01', items: [] });
+      httpMock.expectOne('/api/persons').flush('erro', failure);
+      fixture.detectChanges();
+      expect(text()).toContain('A divisão não carregou');
+      expect(text()).not.toContain('Nenhuma pessoa cadastrada');
+    });
+
+    it('salvar com a soma errada não envia, marca os campos e foca o primeiro', () => {
+      start([ana, bia], [{ person: ana, percentage: 100 }]);
+      type(0, '85');
+      expect(text()).toContain('Faltam 15% para chegar a 100%');
+      expect(inputs()[0].getAttribute('aria-invalid')).toBeNull();
+
+      button('Salvar divisão').click();
+      fixture.detectChanges();
+      TestBed.tick();
+      httpMock.expectNone((r) => r.method === 'PUT');
+      expect(inputs()[0].getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(inputs()[0]);
+
+      type(0, '100');
+      expect(inputs()[0].getAttribute('aria-invalid')).toBeNull();
+    });
+
+    it('diz quanto passou de 100%', () => {
+      start([ana], [{ person: ana, percentage: 100 }]);
+      type(0, '110.5');
+      expect(text()).toContain('Passou de 100% em 10,5%');
+    });
+
+    it('recusa percentual negativo mesmo quando a soma dá 100%', () => {
+      start([ana, bia], [{ person: ana, percentage: 100 }]);
+      type(0, '110');
+      type(1, '-10');
+      expect(component.totalPercentage()).toBe(100);
+      button('Salvar divisão').click();
+      fixture.detectChanges();
+      httpMock.expectNone((r) => r.method === 'PUT');
+      expect(text()).toContain('O percentual de Bia não pode ser negativo');
+      TestBed.tick();
+      // só o campo errado é marcado, e é nele que o foco cai
+      expect(inputs().map((i) => i.getAttribute('aria-invalid'))).toEqual([null, 'true']);
+      expect(document.activeElement).toBe(inputs()[1]);
+    });
+
+    it('usa duas casas na soma, no envio e no campo, como o backend guarda', () => {
+      start([ana, bia, { id: '3', name: 'Caio' }], [{ person: ana, percentage: 100 }]);
+      [0, 1, 2].forEach((index) => type(index, '33.333'));
+      expect(text()).toContain('Faltam 0,01% para chegar a 100%');
+      button('Salvar divisão').click();
+      httpMock.expectNone((r) => r.method === 'PUT');
+
+      inputs()[0].dispatchEvent(new Event('change'));
+      expect(inputs()[0].value).toBe('33.33');
+    });
+
+    it('sem regra configurada não é um erro: nenhum aviso aparece', () => {
+      fixture.detectChanges();
+      expect(splitRequest().request.context.get(EXPECTED_STATUS)).toBe(404);
+    });
+
+    it('no singular, falta 1%', () => {
+      start([ana], [{ person: ana, percentage: 99 }]);
+      expect(text()).toContain('Falta 1% para chegar a 100%');
+    });
+
+    it('avisa que um mês passado não usa necessariamente estes percentuais', () => {
+      start([ana], [{ person: ana, percentage: 100 }]);
+      expect(text()).not.toContain('percentuais de hoje');
+      TestBed.inject(MonthYearService).setMonthYear(1, 2000);
+      fixture.detectChanges();
+      expect(text()).toContain('percentuais de hoje');
     });
   });
 });

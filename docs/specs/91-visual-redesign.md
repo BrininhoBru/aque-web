@@ -137,6 +137,19 @@ o `DESIGN.md` antes de seguir.
 /impeccable redesenhe Categorias, Pessoas e login seguindo o DESIGN.md
 ```
 
+**Plano aprovado para Recorrentes e Divisão** (muda comportamento e textos, só no frontend):
+
+- Recorrentes abre com quanto entra e quanto sai todo mês. A lista mostra o dia do vencimento e
+  começa ordenada por ele. A coluna Tipo sai; "Receita" aparece embaixo da descrição.
+- "Editar" e "Desativar" por extenso; cartões no celular, sem botão flutuante.
+- O formulário continua numa janela, com Salvar sempre ativo e erro em cada campo. Clicar fora não
+  fecha. A tela explica quando o recorrente começa a valer e que desativar não tem volta.
+- Divisão lista todas as pessoas cadastradas; quem não está na regra entra com 0%.
+- O aviso amarelo vira uma frase. Salvar fica sempre ativo, a tela diz quanto falta ou passa de
+  100%, e percentual negativo é recusado. O total leva às despesas do mês.
+- Falha de carga mostra erro com "Tentar de novo", e não uma lista vazia.
+- **Fora:** reativar um recorrente. Exige mudança no backend e fica para uma spec própria.
+
 Dizer em cada pedido se o layout deve ser mantido ou se a skill pode propor estruturas novas. Para
 ajustar um elemento específico no navegador, usar `/impeccable live`.
 

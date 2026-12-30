@@ -148,15 +148,15 @@
             <p>Sem regra configurada</p>
             <p class="ledger-muted">Defina como as despesas são divididas entre as pessoas.</p>
           } @else {
-            <ul class="dash-bars">
+            <ul class="share-bars">
               @for (item of split()!.items; track item.person.id) {
-                <li class="dash-bar-row">
-                  <span class="dash-bar-name"
+                <li class="share-bar-row">
+                  <span class="share-bar-name"
                     >{{ item.person.name }}
                     <span class="ledger-muted">{{ item.percentage }}%</span></span
                   >
                   <span class="dash-strong">{{ item.amount | brlCurrency }}</span>
-                  <span class="dash-bar"><span [style.width.%]="item.percentage"></span></span>
+                  <span class="share-bar"><span [style.width.%]="item.percentage"></span></span>
                 </li>
               }
             </ul>
@@ -229,17 +229,17 @@
             }
           </div>
         </div>
-        <ul class="dash-bars">
+        <ul class="share-bars">
           @for (item of categoryBars(); track item.category.id) {
-            <li class="dash-bar-row">
+            <li class="share-bar-row">
               <a
                 routerLink="/transactions"
                 [queryParams]="{ categoryId: item.category.id }"
-                class="dash-bar-name ledger-link"
+                class="share-bar-name ledger-link"
                 >{{ item.category.name }}</a
               >
               <span class="dash-strong">{{ item.totalExpected | brlCurrency }}</span>
-              <span class="dash-bar"><span [style.width.%]="item.share"></span></span>
+              <span class="share-bar"><span [style.width.%]="item.share"></span></span>
             </li>
           } @empty {
             <li class="ledger-muted">

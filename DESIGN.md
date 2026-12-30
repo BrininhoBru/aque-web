@@ -192,7 +192,7 @@ O Aque parece uma folha de papel areia sobre a mesa da casa: fundo claro e quent
 
 A hierarquia vem do tamanho da letra, do peso e da ordem na página, não de cor nem de efeito. Os cartões são planos, com uma linha fina e cantos suaves. No escuro, o papel vira marrom profundo e a tinta vira areia clara; a composição é a mesma.
 
-**Escopo deste documento.** Só a estrutura do app (menu, cabeçalho, avisos) e o Dashboard foram redesenhados. Lançamentos, Recorrentes, Divisão, Patrimônio, Metas, Categorias, Pessoas e login apenas herdam os tokens e as classes de `src/styles.css`; serão refeitos a seguir usando este documento. O layout atual dessas telas não é referência. Os nomes `ledger-*` ficam de propósito até o fim do redesign: "ledger" é só o prefixo, não o visual.
+**Escopo deste documento.** A estrutura do app (menu, cabeçalho, avisos), o Dashboard, Lançamentos, Recorrentes e Divisão já foram redesenhados. Patrimônio, Metas, Categorias, Pessoas e login apenas herdam os tokens e as classes de `src/styles.css`; serão refeitos a seguir usando este documento. O layout atual dessas telas não é referência. Os nomes `ledger-*` ficam de propósito até o fim do redesign: "ledger" é só o prefixo, não o visual.
 
 **Key Characteristics:**
 - Uma resposta em linguagem simples antes de qualquer detalhe.
@@ -245,7 +245,8 @@ A Literata dá calor aos títulos e ao valor principal; o arquivo tem o eixo `op
 ### Hierarchy
 - **Display** (Literata 700, `clamp(2.5rem, 1.75rem + 3vw, 3.75rem)`, 1.15, -0.02em): a resposta principal, uma por tela. Hoje é a classe `.dash-amount`.
 - **Headline** (Literata 600, 28px, 1.2): título da página, `.ledger-h1`.
-- **Title** (Literata 600, 20px, 1.3): título de cartão, `.ledger-h2`.
+- **Title** (Literata 600, 20px, 1.3): título de cartão e de janela, `.ledger-h2`.
+- **Total** (Figtree 600, 28px, 1.2): total que abre um cartão, como as despesas em Divisão. Mesmo tamanho do Headline.
 - **Lead** (Figtree 400, 18px, 1.5): frase que acompanha a resposta. Valor de conta usa o mesmo tamanho em peso 600.
 - **Body** (Figtree 400, 16px, 1.5): texto, linhas e botões (peso 500). Valores em linhas usam 600.
 - **Support** (Figtree 400, 15px, 1.5): vencimento da conta (600 quando vencida) e, em peso 500, rótulo de campo.
@@ -273,7 +274,7 @@ Pontos de quebra:
 - **Até 1024px:** os gráficos ficam um embaixo do outro.
 - **Até 767px:** o menu vira gaveta sobre a página, o conteúdo usa 1rem de margem e o cabeçalho pode quebrar linha.
 - **Até 640px:** cartões usam 1.25rem de respiro e o botão da conta ocupa a linha inteira.
-- **Lançamentos** mede a própria coluna, com `@container`, porque o menu lateral muda a largura útil: até 60rem a tabela vira cartões, até 40rem os filtros ficam atrás de um botão, até 34rem as ações do topo se reorganizam.
+- **Listas** medem a própria coluna, com `@container`, porque o menu lateral muda a largura útil: até 60rem a tabela vira cartões em duas colunas, até 40rem, em uma. Em Lançamentos, até 40rem os filtros ficam atrás de um botão e até 34rem as ações do topo se reorganizam.
 - **Até 479px:** o seletor de mês ganha uma linha própria.
 
 ### Named Rules
@@ -321,14 +322,20 @@ Discretos e diretos: dizem a ação por extenso ("Marcar como paga").
 `.ledger-link`: tinta normal, com sublinhado em cor de borda forte e afastado 0.2em; no hover o sublinhado assume a cor do texto. O link nunca depende só da cor.
 
 ### Tabela que vira cartões
-Uma marcação só: `<table>` com os papéis ARIA escritos, porque em cartões o `display` muda e o navegador deixa de anunciá-la como tabela. Descrição em peso 600 e, abaixo, o que foge do comum ("Receita · recorrente · editado"). Valores à direita, sem quebrar. Ordenação por botão no cabeçalho, com `aria-sort`; nos cartões, por um seletor.
-- **Ação principal na linha**, à vista; as outras em "Mais ações", que fecha com Esc, clique fora ou Tab.
+Base em `.ledger-list`, com `container-type: inline-size` no host da tela; largura e respiro de coluna ficam em `@container (width > 60rem)`, para não vazarem para os cartões. Uma marcação só: `<table>` com os papéis ARIA escritos, porque em cartões o `display` muda e o navegador deixa de anunciá-la como tabela. Descrição em peso 600 e, abaixo, o que foge do comum ("Receita · recorrente · editado"). Valores à direita, sem quebrar. Ordenação por botão no cabeçalho, com `aria-sort`; nos cartões, por um seletor.
+- **Ação principal na linha**, à vista; as outras em "Mais ações", que fecha com Esc, clique fora ou Tab. Com só duas ações, as duas ficam à vista: Editar em Secondary e a outra em Ghost.
 - **Nada pula:** pagar, desfazer ou excluir recarrega sem esqueleto, a linha fica no lugar e o foco vai para as ações dela, ou para o título se ela saiu da lista.
 - **Exclusão em espera:** descrição riscada e "Desfazer" no lugar das ações, sem esmaecer a linha.
 - **Vazio por filtro** e **mês vazio** têm textos diferentes. Com filtro ativo, "Mostrando N de M" e "Limpar filtros" ficam acima da lista.
 
 ### Formulário
 Um cartão de até 42.5rem, rótulo acima do campo, pares lado a lado até 640px. O botão de salvar fica sempre ativo: se falta algo, cada campo mostra a mensagem embaixo e o foco vai ao primeiro. Opcional se escreve no rótulo; obrigatório não leva asterisco. Erro usa borda e texto em vermelho, com `aria-invalid` e `aria-describedby`.
+
+### Janela
+`<dialog>` nativo com `.ledger-card .ledger-dialog`, para formulário curto (30rem) ou confirmação (24rem). Prende o foco, abre no primeiro campo e o devolve a quem abriu. Fecha com Esc e com Cancelar; clicar fora não fecha, para não perder o que foi digitado, e nada fecha durante a gravação. Falha ao gravar aparece dentro da janela: o aviso comum fica atrás dela. A confirmação diz o nome do item e o que não tem volta, com o botão repetindo o verbo do título.
+
+### Percentuais
+Nome e valor em reais à esquerda, campo com "%" à direita e a barra embaixo. Uma frase diz quanto falta ou passa de 100%; ela e os campos só ficam vermelhos depois de tentar salvar. Com um percentual negativo, só o campo dele fica vermelho.
 
 ### Cards / Containers
 - **Corner Style:** 14px.
@@ -348,7 +355,7 @@ A base fica em `src/styles.css`. Lista de opções usa `.ledger-select`, com set
 Menu só de texto, na mesma areia da página, com "Aque" em Literata 700 no topo. Item em Tinta Leve, peso 500; hover em Areia Média; tela atual em Areia Marcada, tinta e peso 600, com `aria-current="page"`. Em telas estreitas vira gaveta com fundo escurecido. Fechado, sai da ordem do teclado.
 
 ### Barra de proporção
-Mostra a parte de um total: pago sobre as despesas do mês, percentual de cada pessoa, categoria sobre a soma das categorias. Nunca é escalada pelo maior item. Altura de 12px na resposta principal e 10px nas listas, com nome à esquerda e valor à direita, acima da barra. Todas usam o mesmo ocre; categorias não têm cor própria.
+Mostra a parte de um total: pago sobre as despesas do mês, percentual de cada pessoa, categoria sobre a soma das categorias. Nunca é escalada pelo maior item. Altura de 12px na resposta principal e 10px nas listas, com nome à esquerda e valor à direita, acima da barra. A classe é `.share-bar`. Todas usam o mesmo ocre; categorias não têm cor própria.
 
 ### Linha de conta
 Nome em peso 600 com o vencimento escrito embaixo, valor em 18px e "Marcar como paga". As mais antigas vêm primeiro, no máximo 6, com link para todas. O vencimento fica vermelho e em 600 só depois da data; "Vence hoje" continua em Tinta Leve.

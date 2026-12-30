@@ -1291,7 +1291,7 @@ describe('TransactionsComponent', () => {
   describe('lista na tela', () => {
     const page = (): HTMLElement => fixture.nativeElement;
     const names = () =>
-      Array.from(page().querySelectorAll('.tx-name')).map((el) => el.textContent!.trim());
+      Array.from(page().querySelectorAll('.list-name')).map((el) => el.textContent!.trim());
     const button = (label: string) =>
       page().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 

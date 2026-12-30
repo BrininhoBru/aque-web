@@ -150,6 +150,23 @@ o `DESIGN.md` antes de seguir.
 - Falha de carga mostra erro com "Tentar de novo", e não uma lista vazia.
 - **Fora:** reativar um recorrente. Exige mudança no backend e fica para uma spec própria.
 
+**Plano aprovado para Patrimônio e Metas** (muda comportamento e textos, só no frontend). O esboço
+aprovado junto fica em `.impeccable/mocks/assets-goals/`, fora do git:
+
+- Patrimônio abre com "A casa tem hoje". A rosca sai: a lista fica agrupada por tipo, do maior para
+  o menor, com a barra do total em cada grupo. "Onde está" mostra a parte de cada instituição no
+  total, e o que foi cadastrado à mão deixa de contar como instituição.
+- Cada ativo mostra de quem é. "Editar" e "Excluir" por extenso, só nos cadastrados à mão.
+- "Bancos conectados" só aparece com conexão configurada; "Sincronizar" vira "Atualizar valores".
+- Metas abre com o valor livre para guardar no mês e a conta em uma frase, sem vermelho no negativo.
+- Cada caixinha diz em frase quanto falta e quanto guardar por mês. Fica à vista "Escolher
+  investimentos" ou, com o valor alcançado, "Concluir"; o resto vai para "Mais ações".
+- Ao escolher investimentos, a janela diz com quanto a caixinha vai ficar.
+- Janelas e erros iguais aos de Recorrentes, com "Tentar de novo" quando não carregar.
+- O seletor de mês some nas telas em que não muda nada: Patrimônio, Metas, Recorrentes, Categorias
+  e Pessoas.
+- **Fora:** histórico do patrimônio, que o backend não guarda, e filtro por pessoa.
+
 Dizer em cada pedido se o layout deve ser mantido ou se a skill pode propor estruturas novas. Para
 ajustar um elemento específico no navegador, usar `/impeccable live`.
 

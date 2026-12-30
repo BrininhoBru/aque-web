@@ -296,8 +296,9 @@ describe('SplitComponent', () => {
     });
 
     it('não mostra zero enquanto o total ainda não chegou', () => {
-      expect(page().textContent).not.toContain('0,00');
-      expect(page().textContent).toContain('—');
+      // o aviso fixo da tela também tem travessão: olha o total e o valor por pessoa
+      const values = Array.from(page().querySelectorAll('.ledger-num-lg, p.ledger-num'));
+      expect(values.map((v) => v.textContent!.trim())).toEqual(['—', '—']);
     });
 
     it('mostra "Indisponível" no total e por pessoa quando a primeira carga falha', () => {
@@ -354,8 +355,16 @@ describe('SplitComponent', () => {
       expect(page().textContent).not.toContain('Indisponível');
     });
 
-    it('permite salvar os percentuais sem o total do mês', () => {
+    it('permite editar e salvar os percentuais sem o total do mês', () => {
       fail();
+      const input = page().querySelector<HTMLInputElement>('input[type="number"]')!;
+      input.value = '90';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(page().textContent).toContain('faltam 10%');
+      input.value = '100';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
       const save = Array.from(page().querySelectorAll('button')).find((b) =>
         b.textContent!.includes('Salvar regra'),
       )!;
@@ -364,6 +373,7 @@ describe('SplitComponent', () => {
       const request = httpMock.expectOne('/api/split');
       expect(request.request.body.items).toEqual([{ personId: '1', percentage: 100 }]);
       request.flush({ effectiveFrom: '2026-01-01', items: [] });
+      expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Regra de divisão salva!');
     });
   });
 });

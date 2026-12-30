@@ -1202,6 +1202,7 @@ describe('TransactionsComponent', () => {
 
     it('recarrega o mês selecionado em "Tentar de novo", mantendo os filtros', () => {
       component.searchText.set('alu');
+      component.setFilterType('DESPESA');
       answer('Aluguel');
       changeMonth();
       fail();
@@ -1214,9 +1215,11 @@ describe('TransactionsComponent', () => {
       request.flush([
         tx({ id: '1', description: 'Aluguel' }),
         tx({ id: '2', description: 'Mercado' }),
+        tx({ id: '3', description: 'Aluguel recebido', type: 'RECEITA' }),
       ]);
       fixture.detectChanges();
 
+      expect(page().textContent).not.toContain('Aluguel recebido');
       expect(alert()).toBeNull();
       expect(page().textContent).toContain('Aluguel');
       expect(page().textContent).not.toContain('Mercado');

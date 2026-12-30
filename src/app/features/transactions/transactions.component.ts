@@ -484,10 +484,16 @@ export class TransactionsComponent implements OnInit {
   }
 
   bulkUpdatePayment(markAsPaid: boolean): void {
+    // só entra quem vai mudar de status: reenviar uma conta paga apagaria o valor real
+    const statusToChange = markAsPaid ? 'PENDENTE' : 'PAGO';
     const targets = this.filtered().filter(
-      (t) => this.selectedIds().has(t.id) && !this.isPendingDelete(t.id),
+      (t) =>
+        t.status === statusToChange && this.selectedIds().has(t.id) && !this.isPendingDelete(t.id),
     );
-    if (targets.length === 0) return;
+    if (targets.length === 0) {
+      this.toast.warning(`Nenhum lançamento ${markAsPaid ? 'pendente' : 'pago'} na seleção.`);
+      return;
+    }
 
     this.bulkUpdating.set(true);
     const requests = targets.map((t) =>
@@ -501,10 +507,11 @@ export class TransactionsComponent implements OnInit {
       this.bulkUpdating.set(false);
       const failed = results.filter((r) => !r.ok).length;
       const succeeded = results.length - failed;
+      const newStatus = markAsPaid ? 'pago(s)' : 'pendente(s)';
       if (failed === 0) {
-        this.toast.success(`${succeeded} lançamento(s) atualizado(s).`);
+        this.toast.success(`${succeeded} lançamento(s) marcado(s) como ${newStatus}.`);
       } else {
-        this.toast.warning(`${succeeded} atualizado(s), ${failed} falharam.`);
+        this.toast.warning(`${succeeded} marcado(s) como ${newStatus}, ${failed} falharam.`);
       }
       this.clearSelection();
       this.load();

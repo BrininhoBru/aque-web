@@ -70,7 +70,9 @@ export class SplitComponent implements OnInit {
   readonly items = signal<PersonSplit[]>([]);
   readonly loading = signal(false);
   readonly saving = signal(false);
-  readonly totalExpenseExpected = signal<number>(0);
+  // null = ainda não se sabe o total do mês selecionado; zero é um total real
+  readonly totalExpenseExpected = signal<number | null>(null);
+  readonly expensesError = signal(false);
 
   private readonly expensesRequestGuard = createLatestRequestGuard();
 
@@ -94,12 +96,13 @@ export class SplitComponent implements OnInit {
   });
 
   // Valores calculados por pessoa com base no total de despesas
-  readonly calculatedItems = computed(() =>
-    this.items().map((i) => ({
+  readonly calculatedItems = computed(() => {
+    const total = this.totalExpenseExpected();
+    return this.items().map((i) => ({
       ...i,
-      amount: (this.totalExpenseExpected() * i.percentage) / 100,
-    })),
-  );
+      amount: total === null ? null : (total * i.percentage) / 100,
+    }));
+  });
 
   constructor() {
     // A regra não varia por mês — só o total de despesas exibido acompanha a navegação
@@ -142,6 +145,8 @@ export class SplitComponent implements OnInit {
 
   loadExpenses(year: number, month: number): void {
     const requestId = this.expensesRequestGuard.next();
+    this.totalExpenseExpected.set(null);
+    this.expensesError.set(false);
     this.dashboardService.getSummary(year, month).subscribe({
       next: (s) => {
         if (!this.expensesRequestGuard.isCurrent(requestId)) return; // resposta obsoleta, ignora
@@ -149,7 +154,7 @@ export class SplitComponent implements OnInit {
       },
       error: () => {
         if (!this.expensesRequestGuard.isCurrent(requestId)) return;
-        this.totalExpenseExpected.set(0);
+        this.expensesError.set(true);
       },
     });
   }

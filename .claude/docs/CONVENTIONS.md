@@ -51,6 +51,7 @@
 - Centralized in `authInterceptor` (`src/app/core/auth/auth.interceptor.ts`): any `401` or `403` response triggers `authService.logout()` and redirect — components don't handle auth errors individually
 - Feature-level HTTP failures are caught per-call and surfaced via `ToastService` rather than thrown
 - `DashboardComponent` treats a `404` on the split endpoint as a valid "not configured" state (`splitError` signal set to `true`), not as an error to propagate
+- When a month fails to load, month-scoped screens drop the previous data and say so in place of the content, with a "Tentar de novo" button; an unknown value is never shown as zero
 
 **Auth token validation:**
 - JWT payload decoding wrapped in `try/catch` returning `false` on any parse failure (`AuthService.isAuthenticated`) — never throws to callers

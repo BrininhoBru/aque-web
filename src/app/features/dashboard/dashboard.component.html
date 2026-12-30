@@ -22,6 +22,17 @@
     </div>
   }
 
+  <!-- Falha de carga: substitui todos os blocos -->
+  @if (!loading() && loadError()) {
+    <div class="ledger-card ledger-empty" role="alert">
+      <p class="ledger-empty-title">O mês não carregou</p>
+      <p class="ledger-empty-desc">Não foi possível buscar o resumo deste mês.</p>
+      <button class="btn-secondary btn-sm" (click)="load(monthYear.year(), monthYear.month())">
+        Tentar de novo
+      </button>
+    </div>
+  }
+
   @if (!loading() && summary()) {
     <!-- Cards de saldo -->
     <div class="cards-grid">

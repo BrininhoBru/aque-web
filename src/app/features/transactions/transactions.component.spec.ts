@@ -1145,4 +1145,121 @@ describe('TransactionsComponent', () => {
       expect(fixture.nativeElement.querySelector('[title="Editado manualmente"]')).toBeNull();
     });
   });
+
+  describe('mês que não carregou', () => {
+    const page = (): HTMLElement => fixture.nativeElement;
+    const alert = () => page().querySelector('[role="alert"]');
+
+    function expectLoad() {
+      return httpMock.expectOne((r) => r.url === '/api/transactions');
+    }
+
+    function answer(description: string): void {
+      expectLoad().flush([tx({ id: description, description })]);
+      fixture.detectChanges();
+    }
+
+    function fail(request = expectLoad()): void {
+      request.flush('erro', { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+    }
+
+    function changeMonth(): void {
+      component.monthYear.nextMonth();
+      fixture.detectChanges();
+    }
+
+    function retry(): void {
+      const button = Array.from(alert()!.querySelectorAll('button')).find((b) =>
+        b.textContent!.includes('Tentar de novo'),
+      )!;
+      button.click();
+      fixture.detectChanges();
+    }
+
+    beforeEach(() => fixture.detectChanges());
+
+    it('mostra o erro no lugar do conteúdo quando a primeira carga falha', () => {
+      fail();
+
+      expect(alert()!.textContent).toContain('O mês não carregou');
+      expect(page().textContent).not.toContain('Nenhum lançamento');
+      expect(page().querySelector('table')).toBeNull();
+      // o aviso é do errorInterceptor; a tela não dispara um segundo
+      expect(toasts().length).toBe(0);
+    });
+
+    it('descarta linhas e totais do mês anterior quando a troca de mês falha', () => {
+      answer('Aluguel');
+      changeMonth();
+      fail();
+
+      expect(alert()).not.toBeNull();
+      expect(page().textContent).not.toContain('Aluguel');
+      expect(page().textContent).not.toContain('Totais do mês');
+      expect(page().textContent).not.toContain('Despesas previstas');
+    });
+
+    it('recarrega o mês selecionado em "Tentar de novo", mantendo os filtros', () => {
+      component.searchText.set('alu');
+      component.setFilterType('DESPESA');
+      answer('Aluguel');
+      changeMonth();
+      fail();
+      retry();
+
+      const { month, year } = component.monthYear.selected();
+      const request = expectLoad();
+      expect(request.request.params.get('month')).toBe(String(month));
+      expect(request.request.params.get('year')).toBe(String(year));
+      request.flush([
+        tx({ id: '1', description: 'Aluguel' }),
+        tx({ id: '2', description: 'Mercado' }),
+        tx({ id: '3', description: 'Aluguel recebido', type: 'RECEITA' }),
+      ]);
+      fixture.detectChanges();
+
+      expect(page().textContent).not.toContain('Aluguel recebido');
+      expect(alert()).toBeNull();
+      expect(page().textContent).toContain('Aluguel');
+      expect(page().textContent).not.toContain('Mercado');
+    });
+
+    it('ignora a resposta antiga que chega depois da falha', () => {
+      const oldRequest = expectLoad();
+      changeMonth();
+      fail();
+      oldRequest.flush([tx({ description: 'Aluguel' })]);
+      fixture.detectChanges();
+
+      expect(alert()).not.toBeNull();
+      expect(page().textContent).not.toContain('Aluguel');
+    });
+
+    it('descarta as linhas quando a recarga depois de uma ação falha', () => {
+      answer('Aluguel');
+      page().querySelector<HTMLButtonElement>('.badge-pending')!.click();
+      flushPayment('Aluguel');
+      fail();
+
+      expect(alert()).not.toBeNull();
+      expect(page().textContent).not.toContain('Aluguel');
+    });
+
+    it('não mostra o erro junto com o carregamento do "Desfazer"', () => {
+      expectLoad().flush([tx({ description: 'Aluguel', status: 'PAGO', amountPaid: 100 })]);
+      fixture.detectChanges();
+      page().querySelector<HTMLButtonElement>('.badge-paid')!.click();
+      flushPayment('1');
+      fail();
+
+      lastToast().action!.onClick();
+      fixture.detectChanges();
+
+      expect(alert()).toBeNull();
+      expect(page().querySelector('.animate-spin')).not.toBeNull();
+      flushPayment('1');
+      flushReload();
+    });
+  });
 });

@@ -73,12 +73,24 @@
     @if (items().length > 0) {
       <div class="ledger-card" style="display: flex; flex-direction: column; gap: 0">
         <!-- Total de despesas do mês -->
-        <div class="ledger-card-header">
+        <div class="ledger-card-header" style="flex-wrap: wrap; gap: 0.75rem">
           <div>
             <p class="ledger-label" style="margin-bottom: 2px">Total de despesas previstas</p>
-            <p class="ledger-num-lg" style="color: var(--color-ledger-ink)">
-              {{ totalExpenseExpected() | brlCurrency }}
-            </p>
+            @if (expensesError()) {
+              <div role="alert" style="display: flex; align-items: center; gap: 0.75rem">
+                <p class="ledger-empty-title">Indisponível</p>
+                <button
+                  class="btn-secondary btn-sm"
+                  (click)="loadExpenses(monthYear.year(), monthYear.month())"
+                >
+                  Tentar de novo
+                </button>
+              </div>
+            } @else {
+              <p class="ledger-num-lg" style="color: var(--color-ledger-ink)">
+                {{ totalExpenseExpected() === null ? '—' : (totalExpenseExpected() | brlCurrency) }}
+              </p>
+            }
           </div>
           <button class="btn-secondary btn-sm" (click)="distributeEqually()">
             Dividir igualmente
@@ -128,7 +140,11 @@
                       class="ledger-num"
                       style="color: var(--color-ledger-ink-lt); font-size: 13px"
                     >
-                      {{ item.amount | brlCurrency }}
+                      @if (item.amount === null) {
+                        {{ expensesError() ? 'Indisponível' : '—' }}
+                      } @else {
+                        {{ item.amount | brlCurrency }}
+                      }
                     </p>
                   </div>
                 </div>

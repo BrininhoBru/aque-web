@@ -174,8 +174,17 @@
     </div>
   }
 
+  <!-- Falha de carga: substitui o conteúdo do mês -->
+  @if (!loading() && loadError()) {
+    <div class="ledger-card ledger-empty" role="alert">
+      <p class="ledger-empty-title">O mês não carregou</p>
+      <p class="ledger-empty-desc">Não foi possível buscar os lançamentos deste mês.</p>
+      <button class="btn-secondary btn-sm" (click)="load()">Tentar de novo</button>
+    </div>
+  }
+
   <!-- Tabela (desktop) -->
-  @if (!loading()) {
+  @if (!loading() && !loadError()) {
     <div class="hidden md:block">
       <div class="ledger-card" style="overflow: hidden">
         @if (filtered().length === 0) {

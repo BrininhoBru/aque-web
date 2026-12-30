@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { SplitComponent } from './split.component';
 import { MonthYearService } from '../../core/services/month-year.service';
+import { ToastService } from '../../shared/services/toast.service';
 
 describe('SplitComponent', () => {
   let component: SplitComponent;
@@ -256,6 +257,123 @@ describe('SplitComponent', () => {
     it('deve ser false quando o mês/ano selecionado é futuro', () => {
       TestBed.inject(MonthYearService).setMonthYear(1, 2999);
       expect(component.isViewingPastMonth()).toBeFalse();
+    });
+  });
+
+  describe('total do mês que não carregou', () => {
+    const page = (): HTMLElement => fixture.nativeElement;
+    const alert = () => page().querySelector('[role="alert"]');
+
+    function expectSummary() {
+      return httpMock.expectOne((r) => r.url.startsWith('/api/dashboard/summary/'));
+    }
+
+    function answer(totalExpenseExpected: number, request = expectSummary()): void {
+      request.flush({ totalExpenseExpected });
+      fixture.detectChanges();
+    }
+
+    function fail(request = expectSummary()): void {
+      request.flush('erro', { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+    }
+
+    function changeMonth(): void {
+      TestBed.inject(MonthYearService).nextMonth();
+      fixture.detectChanges();
+    }
+
+    beforeEach(() => {
+      fixture.detectChanges();
+      httpMock.expectOne('/api/persons').flush([]);
+      httpMock
+        .expectOne((r) => r.url.startsWith('/api/split/'))
+        .flush({
+          effectiveFrom: '2026-01-01',
+          items: [{ person: { id: '1', name: 'Ana' }, percentage: 100 }],
+        });
+      fixture.detectChanges();
+    });
+
+    it('não mostra zero enquanto o total ainda não chegou', () => {
+      // o aviso fixo da tela também tem travessão: olha o total e o valor por pessoa
+      const values = Array.from(page().querySelectorAll('.ledger-num-lg, p.ledger-num'));
+      expect(values.map((v) => v.textContent!.trim())).toEqual(['—', '—']);
+    });
+
+    it('mostra "Indisponível" no total e por pessoa quando a primeira carga falha', () => {
+      fail();
+
+      expect(alert()!.textContent).toContain('Indisponível');
+      expect(page().textContent!.match(/Indisponível/g)!.length).toBe(2);
+      expect(page().textContent).not.toContain('0,00');
+      // o aviso é do errorInterceptor; a tela não dispara um segundo
+      expect(TestBed.inject(ToastService).toasts().length).toBe(0);
+    });
+
+    it('descarta o total do mês anterior quando a troca de mês falha', () => {
+      answer(500);
+      changeMonth();
+      fail();
+
+      expect(alert()).not.toBeNull();
+      expect(page().textContent).not.toContain('500,00');
+    });
+
+    it('recarrega o mês selecionado em "Tentar de novo"', () => {
+      changeMonth();
+      // a primeira requisição ficou obsoleta com a troca de mês
+      const [, current] = httpMock.match((r) => r.url.startsWith('/api/dashboard/summary/'));
+      fail(current);
+      alert()!.querySelector('button')!.click();
+      fixture.detectChanges();
+
+      const { month, year } = component.monthYear.selected();
+      const request = expectSummary();
+      expect(request.request.url).toBe(`/api/dashboard/summary/${year}/${month}`);
+      answer(500, request);
+
+      expect(alert()).toBeNull();
+      expect(page().textContent).toContain('500,00');
+    });
+
+    it('ignora a resposta antiga que chega depois da falha', () => {
+      const oldRequest = expectSummary();
+      changeMonth();
+      fail();
+      answer(500, oldRequest);
+
+      expect(alert()).not.toBeNull();
+      expect(page().textContent).not.toContain('500,00');
+    });
+
+    it('mostra R$ 0,00 quando o mês realmente não tem despesas', () => {
+      answer(0);
+
+      expect(alert()).toBeNull();
+      expect(page().textContent).toContain('0,00');
+      expect(page().textContent).not.toContain('Indisponível');
+    });
+
+    it('permite editar e salvar os percentuais sem o total do mês', () => {
+      fail();
+      const input = page().querySelector<HTMLInputElement>('input[type="number"]')!;
+      input.value = '90';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(page().textContent).toContain('faltam 10%');
+      input.value = '100';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      const save = Array.from(page().querySelectorAll('button')).find((b) =>
+        b.textContent!.includes('Salvar regra'),
+      )!;
+      save.click();
+
+      const request = httpMock.expectOne('/api/split');
+      expect(request.request.body.items).toEqual([{ personId: '1', percentage: 100 }]);
+      request.flush({ effectiveFrom: '2026-01-01', items: [] });
+      expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Regra de divisão salva!');
     });
   });
 });

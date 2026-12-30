@@ -192,6 +192,7 @@ export class TransactionsComponent implements OnInit {
   readonly transactions = signal<Transaction[]>([]);
   readonly categories = signal<Category[]>([]);
   readonly loading = signal(false);
+  readonly loadError = signal(false);
   // uma pendência por lançamento, cada uma com o próprio prazo de desfazer
   private readonly _pendingDeleteTimers = signal<
     ReadonlyMap<string, ReturnType<typeof setTimeout>>
@@ -275,6 +276,7 @@ export class TransactionsComponent implements OnInit {
     this.selectedIds.set(new Set());
     const requestId = this.requestGuard.next();
     this.loading.set(true);
+    this.loadError.set(false);
     this.transactionService.getAll(filters).subscribe({
       next: (data) => {
         if (!this.requestGuard.isCurrent(requestId)) return; // resposta obsoleta, ignora
@@ -283,6 +285,9 @@ export class TransactionsComponent implements OnInit {
       },
       error: () => {
         if (!this.requestGuard.isCurrent(requestId)) return;
+        // linhas antigas não podem ficar sob o mês selecionado, nem seguir editáveis
+        this.transactions.set([]);
+        this.loadError.set(true);
         this.loading.set(false);
       },
     });

@@ -1,161 +1,210 @@
 <div class="page-content">
-  <!-- Header -->
-  <div>
-    <h1 class="ledger-h1">Dashboard</h1>
-    <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">
-      Resumo financeiro de {{ monthYear.selected() | monthYear }}
-    </p>
-  </div>
+  <h1 #pageTitle class="ledger-h1" tabindex="-1">Dashboard</h1>
 
-  <!-- Skeleton loading -->
   @if (loading()) {
-    <div class="cards-grid">
-      @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
-        <div
-          class="ledger-card"
-          style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem"
-        >
-          <div class="ledger-skeleton" style="height: 11px; width: 80px"></div>
-          <div class="ledger-skeleton" style="height: 26px; width: 120px"></div>
-        </div>
-      }
+    <div class="dash-grid" role="status" aria-label="Carregando o mês">
+      <div class="dash-column">
+        <div class="ledger-skeleton" style="height: 13rem"></div>
+        <div class="ledger-skeleton" style="height: 24rem"></div>
+      </div>
+      <div class="dash-column">
+        <div class="ledger-skeleton" style="height: 11rem"></div>
+        <div class="ledger-skeleton" style="height: 15rem"></div>
+      </div>
     </div>
   }
 
-  <!-- Falha de carga: substitui todos os blocos -->
   @if (!loading() && loadError()) {
     <div class="ledger-card ledger-empty" role="alert">
       <p class="ledger-empty-title">O mês não carregou</p>
       <p class="ledger-empty-desc">Não foi possível buscar o resumo deste mês.</p>
-      <button class="btn-secondary btn-sm" (click)="load(monthYear.year(), monthYear.month())">
+      <button class="btn-secondary" (click)="load(monthYear.year(), monthYear.month())">
         Tentar de novo
       </button>
     </div>
   }
 
-  @if (!loading() && summary()) {
-    <!-- Cards de saldo -->
-    <div class="cards-grid">
-      <div
-        class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
-      >
-        <span class="ledger-label">Receitas previstas</span>
-        <span class="ledger-num-xl" style="color: var(--color-ledger-positive)">
-          {{ summary()!.totalIncomeExpected | brlCurrency }}
-        </span>
+  @if (!loading() && summary(); as month) {
+    @if (pendingBills().length === 0) {
+      <ng-container [ngTemplateOutlet]="undoShortcut" />
+    }
+    <!-- sem contas a coluna da esquerda ficaria vazia: os cartões ao lado descem para uma linha -->
+    <div class="dash-grid" [class.dash-grid-paid]="pendingBills().length === 0">
+      <div class="dash-column">
+        <section class="ledger-card dash-card" data-section="pending">
+          @if (month.totalExpensePending > 0) {
+            <h2 class="dash-lead">Ainda falta pagar</h2>
+            <p class="dash-amount">{{ month.totalExpensePending | brlCurrency }}</p>
+            <p class="dash-lead">{{ pendingSentence() }}</p>
+          } @else if (month.totalExpensePaid > 0) {
+            <h2 class="dash-amount">Tudo pago</h2>
+            <p class="dash-lead">Nenhuma conta pendente neste mês.</p>
+          } @else {
+            <h2 class="dash-lead">Nenhuma despesa neste mês</h2>
+            <p class="dash-muted">
+              As contas aparecem aqui quando forem criadas em
+              <a routerLink="/transactions" class="dash-link">Lançamentos</a>.
+            </p>
+          }
+
+          @if (month.totalExpensePending > 0 || month.totalExpensePaid > 0) {
+            <progress
+              class="ledger-progress dash-progress"
+              aria-label="Parte das despesas do mês já paga"
+              [value]="month.totalExpensePaid"
+              [max]="month.totalExpensePaid + month.totalExpensePending"
+            ></progress>
+            <p class="dash-muted">
+              Você já pagou {{ month.totalExpensePaid | brlCurrency }} das despesas do mês.
+            </p>
+          }
+        </section>
+
+        @if (otherOverdueError()) {
+          <p class="dash-muted">
+            Não foi possível verificar se há contas vencidas em outros meses. Recarregue a página
+            para tentar de novo.
+          </p>
+        }
+
+        @if (otherOverdueMonths().length > 0) {
+          <div class="dash-notice" data-section="other-overdue">
+            <p>Também há contas vencidas em outros meses:</p>
+            <ul>
+              @for (
+                item of otherOverdueMonths();
+                track item.period.year * 100 + item.period.month
+              ) {
+                <li>
+                  <a
+                    routerLink="/transactions"
+                    [queryParams]="{ type: 'DESPESA', overdue: '1' }"
+                    (click)="monthYear.setMonthYear(item.period.month, item.period.year)"
+                    >{{ item.period | monthYear }}</a>: {{ item.count }}
+                  {{ item.count === 1 ? 'conta' : 'contas' }},
+                  {{ item.amount | brlCurrency }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (pendingBills().length > 0) {
+          <section class="ledger-card dash-card" data-section="bills">
+            <div class="dash-heading">
+              <h2 #billsTitle class="ledger-h2" tabindex="-1">Contas para pagar</h2>
+              <ng-container [ngTemplateOutlet]="undoShortcut" />
+              <a
+                routerLink="/transactions"
+                [queryParams]="{ type: 'DESPESA', status: 'PENDENTE' }"
+                class="dash-link"
+              >
+                Ver
+                {{
+                  pendingBills().length > visibleBills().length
+                    ? 'todas as ' + pendingBills().length
+                    : 'em Lançamentos'
+                }}
+              </a>
+            </div>
+
+            <ul class="dash-bills">
+              @for (bill of visibleBills(); track bill.id) {
+                <li class="dash-bill" data-bill>
+                  <div class="dash-bill-text">
+                    <span class="dash-bill-name" data-bill-name>{{ bill.description }}</span>
+                    <span class="dash-due" [class.dash-due-late]="isOverdue(bill)">{{
+                      dueLabel(bill)
+                    }}</span>
+                  </div>
+                  <span class="dash-bill-amount">{{ bill.amountExpected | brlCurrency }}</span>
+                  <button
+                    class="btn-primary"
+                    [attr.aria-label]="'Marcar como paga: ' + bill.description"
+                    [attr.aria-disabled]="payingId() !== null"
+                    (click)="markAsPaid(bill)"
+                  >
+                    Marcar como paga
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
       </div>
 
-      <div
-        class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
-      >
-        <span class="ledger-label">Receitas recebidas</span>
-        <span class="ledger-num-xl" style="color: var(--color-ledger-positive)">
-          {{ summary()!.totalIncomePaid | brlCurrency }}
-        </span>
-      </div>
+      <div class="dash-column">
+        <section class="ledger-card dash-card">
+          <div class="dash-heading">
+            <h2 class="ledger-h2">Quanto cabe a cada um</h2>
+            <a routerLink="/split" class="dash-link">Configurar</a>
+          </div>
+          @if (splitError()) {
+            <p>A divisão não carregou</p>
+            <p class="dash-muted">
+              O resto do mês está certo. Recarregue a página para tentar de novo.
+            </p>
+          } @else if (!split()) {
+            <p>Sem regra configurada</p>
+            <p class="dash-muted">Defina como as despesas são divididas entre as pessoas.</p>
+          } @else {
+            <ul class="dash-bars">
+              @for (item of split()!.items; track item.person.id) {
+                <li class="dash-bar-row">
+                  <span class="dash-bar-name"
+                    >{{ item.person.name }}
+                    <span class="dash-muted">{{ item.percentage }}%</span></span
+                  >
+                  <span class="dash-strong">{{ item.amount | brlCurrency }}</span>
+                  <span class="dash-bar"><span [style.width.%]="item.percentage"></span></span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
 
-      <div
-        class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
-        [style.border-color]="
-          balanceExpectedPositive()
-            ? 'var(--color-ledger-positive-bd)'
-            : 'var(--color-ledger-negative-bd)'
-        "
-      >
-        <span class="ledger-label">Saldo previsto</span>
-        <span
-          class="ledger-num-xl"
-          [style.color]="
-            balanceExpectedPositive()
-              ? 'var(--color-ledger-positive)'
-              : 'var(--color-ledger-negative)'
-          "
-        >
-          {{ summary()!.balanceExpected | brlCurrency }}
-        </span>
+        <section class="ledger-card dash-card" data-section="balance">
+          <h2 class="ledger-h2">Se tudo for pago</h2>
+          <dl class="dash-totals">
+            <div>
+              <dt>
+                <a routerLink="/transactions" [queryParams]="{ type: 'RECEITA' }" class="dash-link"
+                  >Entra no mês</a
+                >
+              </dt>
+              <dd>{{ month.totalIncomeExpected | brlCurrency }}</dd>
+            </div>
+            <div>
+              <dt>
+                <a routerLink="/transactions" [queryParams]="{ type: 'DESPESA' }" class="dash-link"
+                  >Sai no mês</a
+                >
+              </dt>
+              <dd>{{ month.totalExpenseExpected | brlCurrency }}</dd>
+            </div>
+            <div class="dash-result" [class.dash-result-short]="!balanceExpectedPositive()">
+              <dt>{{ balanceExpectedPositive() ? 'Deve sobrar' : 'Deve faltar' }}</dt>
+              <dd>
+                {{
+                  (balanceExpectedPositive() ? month.balanceExpected : -month.balanceExpected)
+                    | brlCurrency
+                }}
+              </dd>
+            </div>
+          </dl>
+          <p class="dash-muted">
+            Até agora entraram {{ month.totalIncomePaid | brlCurrency }} e saíram
+            {{ month.totalExpensePaid | brlCurrency }}. Saldo pago:
+            {{ month.balancePaid | brlCurrency }}.
+          </p>
+        </section>
       </div>
-
-      <div
-        class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
-      >
-        <span class="ledger-label">Despesas previstas</span>
-        <span class="ledger-num-xl" style="color: var(--color-ledger-negative)">
-          {{ summary()!.totalExpenseExpected | brlCurrency }}
-        </span>
-      </div>
-
-      <div
-        class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
-      >
-        <span class="ledger-label">Despesas pagas</span>
-        <span class="ledger-num-xl" style="color: var(--color-ledger-negative)">
-          {{ summary()!.totalExpensePaid | brlCurrency }}
-        </span>
-      </div>
-
-      <div
-        class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
-        [style.border-color]="
-          balancePaidPositive()
-            ? 'var(--color-ledger-positive-bd)'
-            : 'var(--color-ledger-negative-bd)'
-        "
-      >
-        <span class="ledger-label">Saldo pago</span>
-        <span
-          class="ledger-num-xl"
-          [style.color]="
-            balancePaidPositive() ? 'var(--color-ledger-positive)' : 'var(--color-ledger-negative)'
-          "
-        >
-          {{ summary()!.balancePaid | brlCurrency }}
-        </span>
-      </div>
-
-      <div
-        class="ledger-card"
-        style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.375rem"
-      >
-        <span class="ledger-label">Despesas pendentes</span>
-        <span class="ledger-num-xl" style="color: var(--color-ledger-pending)">
-          {{ summary()!.totalExpensePending | brlCurrency }}
-        </span>
-      </div>
-
-      @if (hasOverdue()) {
-        <div
-          class="ledger-card"
-          style="
-            padding: 1.25rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.375rem;
-            background: var(--color-ledger-pending-bg);
-            border-color: var(--color-ledger-pending-bd);
-          "
-        >
-          <span class="ledger-label" style="color: var(--color-ledger-pending)">
-            ⚠ Atrasado ({{ summary()!.totalOverdueCount }})
-          </span>
-          <span class="ledger-num-xl" style="color: var(--color-ledger-pending)">
-            {{ summary()!.totalOverdueAmount | brlCurrency }}
-          </span>
-        </div>
-      }
     </div>
 
-    <!-- Linha 2: Gráfico de pizza + Divisão -->
-    <div class="charts-grid">
-      <!-- Gráfico por categoria -->
-      <div class="ledger-card" style="display: flex; flex-direction: column; gap: 1rem">
-        <div class="ledger-card-header">
-          <h2 class="ledger-h3">Por categoria</h2>
+    <div class="charts-grid dash-charts">
+      <section class="ledger-card dash-card">
+        <div class="dash-heading">
+          <h2 class="ledger-h2">Por categoria</h2>
           <div class="btn-row">
             @for (
               opt of [
@@ -165,155 +214,58 @@
               track opt[0]
             ) {
               <button
-                class="btn btn-sm"
-                [class.btn-primary]="pieFilter() === opt[0]"
-                [class.btn-secondary]="pieFilter() !== opt[0]"
-                (click)="setPieFilter(opt[0])"
+                class="btn dash-toggle"
+                [attr.aria-pressed]="categoryFilter() === opt[0]"
+                (click)="setCategoryFilter(opt[0])"
               >
                 {{ opt[1] }}
               </button>
             }
           </div>
         </div>
-
-        <div style="padding: 0 1rem 1rem">
-          @if (filteredByCategory().length === 0) {
-            <div class="ledger-empty" style="padding: 2rem">
-              <p class="ledger-empty-desc">
-                Sem {{ pieFilter() === 'DESPESA' ? 'despesas' : 'receitas' }} no mês.
-              </p>
-            </div>
-          } @else {
-            <apx-chart
-              [series]="pieChartOptions().series"
-              [chart]="pieChartOptions().chart"
-              [labels]="pieChartOptions().labels"
-              [legend]="pieChartOptions().legend"
-              [tooltip]="pieChartOptions().tooltip"
-              [dataLabels]="pieChartOptions().dataLabels"
-              [plotOptions]="pieChartOptions().plotOptions"
-              [colors]="pieChartOptions().colors"
-            />
+        <ul class="dash-bars">
+          @for (item of categoryBars(); track item.category.id) {
+            <li class="dash-bar-row">
+              <a
+                routerLink="/transactions"
+                [queryParams]="{ categoryId: item.category.id }"
+                class="dash-bar-name dash-link"
+                >{{ item.category.name }}</a
+              >
+              <span class="dash-strong">{{ item.totalExpected | brlCurrency }}</span>
+              <span class="dash-bar"><span [style.width.%]="item.share"></span></span>
+            </li>
+          } @empty {
+            <li class="dash-muted">
+              Sem {{ categoryFilter() === 'DESPESA' ? 'despesas' : 'receitas' }} no mês.
+            </li>
           }
-        </div>
-      </div>
+        </ul>
+      </section>
 
-      <!-- Divisão por pessoa -->
-      <div class="ledger-card" style="display: flex; flex-direction: column">
-        <div class="ledger-card-header">
-          <h2 class="ledger-h3">Divisão do mês</h2>
-          <a routerLink="/split" class="btn-ghost btn-sm">Configurar →</a>
-        </div>
-
-        <div style="padding: 1.25rem; flex: 1">
-          @if (splitError() || !split()) {
-            <div class="ledger-empty">
-              <p class="ledger-empty-title">Sem regra configurada</p>
-              <p class="ledger-empty-desc">
-                Defina como as despesas são divididas entre as pessoas.
-              </p>
-              <a routerLink="/split" class="btn-secondary btn-sm">Configurar agora</a>
-            </div>
-          } @else {
-            <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem">
-              <span class="ledger-label" style="margin-bottom: 0">Total de despesas previstas</span>
-              <span class="ledger-num-lg" style="color: var(--color-ledger-ink)">
-                {{ split()!.totalExpenseExpected | brlCurrency }}
-              </span>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 1rem">
-              @for (item of split()!.items; track item.person.id) {
-                <div style="display: flex; flex-direction: column; gap: 0.375rem">
-                  <div style="display: flex; align-items: center; justify-content: space-between">
-                    <div style="display: flex; align-items: center; gap: 0.5rem">
-                      <div
-                        style="
-                          width: 28px;
-                          height: 28px;
-                          border-radius: 50%;
-                          background: var(--color-ledger-stripe);
-                          border: 1px solid var(--color-ledger-border-md);
-                          display: flex;
-                          align-items: center;
-                          justify-content: center;
-                          font-family: var(--font-serif);
-                          font-size: 13px;
-                          font-weight: 700;
-                          color: var(--color-ledger-ink-md);
-                        "
-                      >
-                        {{ item.person.name.charAt(0).toUpperCase() }}
-                      </div>
-                      <span
-                        class="text-body-sm font-medium"
-                        style="color: var(--color-ledger-ink)"
-                        >{{ item.person.name }}</span
-                      >
-                      <span class="text-body-sm" style="color: var(--color-ledger-ink-lt)"
-                        >{{ item.percentage }}%</span
-                      >
-                    </div>
-                    <span
-                      class="ledger-num"
-                      style="font-weight: 500; color: var(--color-ledger-ink)"
-                      >{{ item.amount | brlCurrency }}</span
-                    >
-                  </div>
-                  <div
-                    style="
-                      height: 5px;
-                      background: var(--color-ledger-border-lt);
-                      border-radius: 99px;
-                      overflow: hidden;
-                    "
-                  >
-                    <div
-                      style="
-                        height: 100%;
-                        background: var(--color-ledger-accent);
-                        border-radius: 99px;
-                        transition: width 0.5s ease;
-                      "
-                      [style.width.%]="item.percentage"
-                    ></div>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-
-    <!-- Linha 3: Evolução anual -->
-    <div class="ledger-card" style="display: flex; flex-direction: column">
-      <div class="ledger-card-header">
-        <h2 class="ledger-h3">Evolução {{ monthYear.year() }}</h2>
-        <div class="btn-row">
-          @for (
-            opt of [
-              ['EXPECTED', 'Previsto'],
-              ['PAID', 'Pago'],
-            ];
-            track opt[0]
-          ) {
-            <button
-              class="btn btn-sm"
-              [class.btn-primary]="lineFilter() === opt[0]"
-              [class.btn-secondary]="lineFilter() !== opt[0]"
-              (click)="setLineFilter(opt[0])"
-            >
-              {{ opt[1] }}
-            </button>
-          }
-        </div>
-      </div>
-
-      <div style="padding: 0 1rem 1rem">
-        @if (evolution().length === 0) {
-          <div class="ledger-empty" style="padding: 2rem">
-            <p class="ledger-empty-desc">Sem dados de evolução para o ano.</p>
+      <section class="ledger-card dash-card">
+        <div class="dash-heading">
+          <h2 class="ledger-h2">Evolução {{ monthYear.year() }}</h2>
+          <div class="btn-row">
+            @for (
+              opt of [
+                ['EXPECTED', 'Previsto'],
+                ['PAID', 'Pago'],
+              ];
+              track opt[0]
+            ) {
+              <button
+                class="btn dash-toggle"
+                [attr.aria-pressed]="lineFilter() === opt[0]"
+                (click)="setLineFilter(opt[0])"
+              >
+                {{ opt[1] }}
+              </button>
+            }
           </div>
+        </div>
+        @if (evolution().length === 0) {
+          <p class="dash-muted">Sem dados de evolução para o ano.</p>
         } @else {
           <apx-chart
             [series]="lineChartOptions().series"
@@ -329,7 +281,16 @@
             [colors]="lineChartOptions().colors"
           />
         }
-      </div>
+      </section>
     </div>
   }
 </div>
+
+<!-- atalho de teclado para o "Desfazer" do aviso, que fica no fim da página -->
+<ng-template #undoShortcut>
+  @if (undoableBill(); as bill) {
+    <button class="btn-secondary dash-undo" (click)="undoPayment(bill)">
+      Desfazer: {{ bill.description }}
+    </button>
+  }
+</ng-template>

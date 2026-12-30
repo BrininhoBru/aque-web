@@ -15,18 +15,21 @@ export interface ChartTheme {
   /** cor das linhas de grade do gráfico de evolução */
   gridBorder: string;
   tooltipTheme: 'light' | 'dark';
+  /** entradas e saídas do Dashboard; no escuro os tons são próximos, e quem separa é o tracejado */
+  evolution: [string, string];
   /** cores das séries, na ordem: receita, despesa, depois as demais categorias */
   series: string[];
 }
 
 const LIGHT: ChartTheme = {
-  foreColor: '#8A7A62', // --color-ledger-ink-lt
-  gridBorder: '#E0D8C8', // --color-ledger-border-lt
+  foreColor: '#6A5C45', // --color-ledger-ink-lt
+  gridBorder: '#E8DFCE', // --color-ledger-border-lt
   tooltipTheme: 'light',
+  evolution: ['#2C2416', '#8A6A35'], // --color-ledger-ink, --color-ledger-bar
   series: [
     '#2C6B3D', // --color-ledger-positive (receita)
-    '#8B3122', // --color-ledger-negative (despesa)
-    '#7A5C1E',
+    '#9A3324', // --color-ledger-negative (despesa)
+    '#73551A',
     '#3D5A7A',
     '#5C3D5C',
     '#2A6B5C',
@@ -39,13 +42,14 @@ const LIGHT: ChartTheme = {
 // na mesma medida, porque as do tema claro perdem contraste sobre --color-ledger-page
 // escuro (#1C1810)
 const DARK: ChartTheme = {
-  foreColor: '#8F836A', // --color-ledger-ink-lt (.dark)
-  gridBorder: '#3A3324', // --color-ledger-border-lt (.dark)
+  foreColor: '#BBAE94', // --color-ledger-ink-lt (.dark)
+  gridBorder: '#3A3326', // --color-ledger-border-lt (.dark)
   tooltipTheme: 'dark',
+  evolution: ['#F0E9DA', '#D3B77F'], // --color-ledger-ink, --color-ledger-bar (.dark)
   series: [
-    '#6FBF83', // --color-ledger-positive (.dark) (receita)
-    '#E08A72', // --color-ledger-negative (.dark) (despesa)
-    '#D9B85C',
+    '#7CC98F', // --color-ledger-positive (.dark) (receita)
+    '#F0A08A', // --color-ledger-negative (.dark) (despesa)
+    '#DDBE68',
     '#7FA3CC',
     '#B08AB0',
     '#5FB8A6',

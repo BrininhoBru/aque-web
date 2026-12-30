@@ -25,26 +25,26 @@ import { ThemeService } from '../../core/services/theme.service';
         flex: 1;
       }
       .header-month-display {
-        font-family: var(--font-serif);
-        font-size: 15px;
+        font-family: var(--font-sans);
+        font-size: 1.0625rem;
         font-weight: 600;
         color: var(--color-ledger-ink);
-        min-width: 140px;
+        min-width: 0;
         text-align: center;
-        letter-spacing: -0.01em;
-        background: var(--color-ledger-card);
-        border: 1px solid var(--color-ledger-border-md);
-        border-radius: var(--radius-ledger-sm);
+        background: transparent;
+        border: 0;
+        border-radius: var(--radius-ledger-md);
         padding: 8px;
         cursor: pointer;
       }
       .header-month-display:hover {
-        border-color: var(--color-ledger-border-st);
+        background: var(--color-ledger-surface);
       }
-      .btn-today {
+      .btn-nav.btn-today {
         width: auto;
-        padding: 0 10px;
-        font-size: 12px;
+        padding: 0 14px;
+        font-size: 0.9375rem;
+        font-weight: 600;
       }
       .btn-nav {
         display: flex;
@@ -52,18 +52,16 @@ import { ThemeService } from '../../core/services/theme.service';
         justify-content: center;
         width: 40px;
         height: 40px;
-        border-radius: var(--radius-ledger-sm);
-        border: 1px solid var(--color-ledger-border-md);
-        background: var(--color-ledger-card);
-        color: var(--color-ledger-ink-md);
-        font-size: 20px;
-        line-height: 1;
+        flex-shrink: 0;
+        border-radius: 999px;
+        border: 0;
+        background: var(--color-ledger-bar-track);
+        color: var(--color-ledger-ink);
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: background 0.15s ease;
       }
       .btn-nav:hover {
-        border-color: var(--color-ledger-border-st);
-        background: var(--color-ledger-surface);
+        background: var(--color-ledger-side-on);
       }
       .header-logout {
         display: flex;
@@ -71,7 +69,7 @@ import { ThemeService } from '../../core/services/theme.service';
         gap: 6px;
         padding: 8px 12px;
         border-radius: var(--radius-ledger-sm);
-        font-size: 13px;
+        font-size: 0.9375rem;
         font-weight: 500;
         color: var(--color-ledger-ink-lt);
         background: transparent;
@@ -84,8 +82,16 @@ import { ThemeService } from '../../core/services/theme.service';
         color: var(--color-ledger-ink);
       }
       @media (max-width: 479px) {
-        .header-logout-text {
-          display: none;
+        /* linha própria: com o botão Hoje, o mês não cabe ao lado dos outros */
+        .header-month {
+          order: 1;
+          flex-basis: 100%;
+        }
+        .header-month-display {
+          padding: 8px 0;
+        }
+        .header-theme {
+          margin-left: auto;
         }
       }
     `,

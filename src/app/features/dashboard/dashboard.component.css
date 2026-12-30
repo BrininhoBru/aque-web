@@ -1,0 +1,202 @@
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+.dash-column {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.dash-grid-paid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1181px) {
+  .dash-grid-paid > .dash-column:last-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dash-card {
+  padding: 1.5rem 1.75rem;
+  min-width: 0;
+}
+.dash-lead {
+  font-size: 1.125rem;
+}
+.dash-amount {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 1.75rem + 3vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.375rem;
+}
+.dash-progress {
+  display: block;
+  width: 100%;
+  height: 0.75rem;
+  margin: 1.125rem 0 0.625rem;
+  border: 0;
+}
+.dash-muted {
+  color: var(--color-ledger-ink-lt);
+}
+.dash-strong {
+  font-weight: 600;
+}
+.dash-notice {
+  padding: 0.875rem 1.75rem;
+  border-radius: var(--radius-ledger-lg);
+  background: var(--color-ledger-negative-bg);
+  color: var(--color-ledger-negative);
+  font-weight: 500;
+}
+.dash-notice a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* só aparece com o foco do teclado; com o mouse, o aviso já está à vista */
+.dash-undo:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.dash-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+.dash-link {
+  color: var(--color-ledger-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-ledger-border-st);
+  text-underline-offset: 0.2em;
+}
+.dash-link:hover {
+  text-decoration-color: currentColor;
+}
+.dash-bill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--color-ledger-border-lt);
+}
+.dash-bill:first-child {
+  border-top: 0;
+}
+.dash-bill:last-child {
+  padding-bottom: 0;
+}
+.dash-bill-text {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.dash-bill-name {
+  font-weight: 600;
+}
+.dash-due {
+  font-size: 0.9375rem;
+  color: var(--color-ledger-ink-lt);
+}
+.dash-due-late {
+  color: var(--color-ledger-negative);
+  font-weight: 600;
+}
+.dash-bill-amount {
+  font-size: 1.125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dash-bars {
+  display: grid;
+  gap: 1rem;
+}
+.dash-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 1rem;
+}
+.dash-bar-name {
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+.dash-bar {
+  grid-column: 1 / -1;
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-ledger-bar-track);
+}
+.dash-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-ledger-bar);
+}
+.dash-totals {
+  margin: 0.75rem 0 1rem;
+}
+.dash-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+.dash-totals dd {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dash-totals > .dash-result {
+  margin-top: 0.375rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--color-ledger-border-lt);
+  font-size: 1.125rem;
+}
+.dash-result-short,
+.dash-totals > .dash-result-short dd {
+  font-weight: 700;
+}
+.dash-toggle {
+  color: var(--color-ledger-ink-md);
+}
+.dash-toggle:hover {
+  background: var(--color-ledger-stripe);
+}
+.dash-toggle[aria-pressed='true'] {
+  background: var(--color-ledger-side-on);
+  color: var(--color-ledger-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 1180px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .dash-card {
+    padding: 1.25rem;
+  }
+  .dash-notice {
+    padding: 0.875rem 1.25rem;
+  }
+  .dash-bill {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .dash-bill > button {
+    grid-column: 1 / -1;
+  }
+}
+
+.dash-charts {
+  align-items: start;
+}

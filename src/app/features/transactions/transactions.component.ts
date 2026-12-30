@@ -11,6 +11,7 @@ import { MonthYearService } from '../../core/services/month-year.service';
 import { Transaction, Category } from '../../core/models';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
 import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
+import { toIsoDate } from '../../shared/iso-date';
 
 type FilterType = 'TODOS' | 'RECEITA' | 'DESPESA';
 type FilterStatus = 'TODOS' | 'PENDENTE' | 'PAGO';
@@ -40,10 +41,6 @@ function pickValid<T extends string>(
   fallback: T | null,
 ): T | null {
   return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
-}
-
-function toIsoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 function compareByColumn(a: Transaction, b: Transaction, column: SortColumn): number {

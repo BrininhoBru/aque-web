@@ -34,6 +34,8 @@ describe('chartTheme', () => {
     // o ApexCharts escreve esses valores em atributos do SVG, onde var(--x) não resolve
     const todas = [
       ...chartTheme(true).series,
+      ...chartTheme(true).evolution,
+      ...chartTheme(false).evolution,
       chartTheme(true).foreColor,
       chartTheme(true).gridBorder,
     ];

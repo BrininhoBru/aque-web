@@ -35,9 +35,10 @@ describe('ToastComponent', () => {
     const items = fixture.nativeElement.querySelectorAll('.animate-slide-in');
     expect(items.length).toBe(2);
     expect(items[0].textContent).toContain('Salvo com sucesso!');
-    expect(items[0].textContent).toContain('✓');
+    const icon = (item: Element) => item.querySelector('svg path')!.getAttribute('d')!;
+    expect(icon(items[0])).toBe(component.toastIcon('success'));
     expect(items[1].textContent).toContain('Algo deu errado.');
-    expect(items[1].textContent).toContain('✕');
+    expect(icon(items[1])).toBe(component.toastIcon('error'));
   });
 
   it('deve remover o toast ao clicar no botão de fechar', () => {
@@ -116,10 +117,9 @@ describe('ToastComponent', () => {
 
   describe('toastIcon()', () => {
     it('deve retornar o ícone correto por tipo', () => {
-      expect(component.toastIcon('success')).toBe('✓');
-      expect(component.toastIcon('error')).toBe('✕');
-      expect(component.toastIcon('warning')).toBe('⚠');
-      expect(component.toastIcon('desconhecido')).toBe('•');
+      const icons = ['success', 'error', 'warning'].map((type) => component.toastIcon(type));
+      expect(new Set(icons).size).toBe(3);
+      expect(component.toastIcon('desconhecido')).toBe(component.toastIcon('success'));
     });
   });
 });

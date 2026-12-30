@@ -21,6 +21,7 @@ import { ToastService, ToastType } from '../../shared/services/toast.service';
 import { MonthYearService } from '../../core/services/month-year.service';
 import { Transaction, Category } from '../../core/models';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
+import { RowMenuComponent } from '../../shared/components/row-menu/row-menu.component';
 import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
 import { dueLabel, isOverdue } from '../../core/due-date';
 
@@ -88,13 +89,9 @@ function compareByDefault(a: Transaction, b: Transaction): number {
 @Component({
   selector: 'app-transactions',
   standalone: true,
-  imports: [BrlCurrencyPipe],
+  imports: [BrlCurrencyPipe, RowMenuComponent],
   templateUrl: './transactions.component.html',
   styleUrl: './transactions.component.css',
-  host: {
-    '(document:click)': 'closeMenuOutside($event.target)',
-    '(keydown.escape)': 'closeMenu()',
-  },
 })
 export class TransactionsComponent implements OnInit {
   private readonly transactionService = inject(TransactionService);
@@ -120,7 +117,6 @@ export class TransactionsComponent implements OnInit {
   // há pagamento ou recarga em andamento: outro clique agiria sobre uma linha desatualizada
   readonly busy = signal(false);
   readonly selectedIds = signal<Set<string>>(new Set());
-  readonly openMenuId = signal<string | null>(null);
 
   // só valem na tela estreita; na larga os filtros e as caixas estão sempre à vista
   readonly filtersOpen = signal(false);
@@ -405,29 +401,6 @@ export class TransactionsComponent implements OnInit {
     this.router.navigate(['/transactions/form', id], { queryParamsHandling: 'preserve' });
   }
 
-  toggleMenu(id: string): void {
-    this.openMenuId.update((openId) => (openId === id ? null : id));
-  }
-
-  closeMenu(): void {
-    const id = this.openMenuId();
-    if (id === null) return;
-    this.openMenuId.set(null);
-    this.focusRow(id);
-  }
-
-  closeMenuOutside(target: EventTarget | null): void {
-    if (!(target instanceof Element) || !target.closest('.tx-menu')) this.openMenuId.set(null);
-  }
-
-  // sair do menu com Tab também o fecha; sem relatedTarget é clique, que closeMenuOutside trata
-  closeMenuOnBlur(event: FocusEvent): void {
-    const menu = event.currentTarget as HTMLElement;
-    if (event.relatedTarget && !menu.contains(event.relatedTarget as Node)) {
-      this.openMenuId.set(null);
-    }
-  }
-
   // o botão clicado some da linha: sem isso o foco do teclado voltaria ao começo da página
   private focusRow(id: string): void {
     afterNextRender(
@@ -461,7 +434,6 @@ export class TransactionsComponent implements OnInit {
       label: 'Desfazer',
       onClick: () => this.undoDelete(t.id),
     });
-    this.openMenuId.set(null);
     this.focusRow(t.id);
   }
 
@@ -494,7 +466,6 @@ export class TransactionsComponent implements OnInit {
     if (this.busy()) return;
     const markAsPaid = t.status !== 'PAGO';
     this.busy.set(true);
-    this.openMenuId.set(null);
 
     this.transactionService.updatePayment(t.id, markAsPaid ? t.amountExpected : null).subscribe({
       next: (updated) => {

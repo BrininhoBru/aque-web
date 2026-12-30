@@ -42,7 +42,7 @@ import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
 import { chartTheme } from '../../shared/chart-theme';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../shared/services/toast.service';
-import { toIsoDate } from '../../shared/iso-date';
+import { dueLabel, isOverdue } from '../../core/due-date';
 
 export type LineChartOptions = {
   series: ApexAxisChartSeries;
@@ -87,6 +87,7 @@ const MONTH_LABELS = [
   styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent {
+  readonly isOverdue = isOverdue;
   private readonly dashboardService = inject(DashboardService);
   private readonly transactionService = inject(TransactionService);
   private readonly toast = inject(ToastService);
@@ -120,7 +121,7 @@ export class DashboardComponent {
   );
   readonly visibleBills = computed(() => this.pendingBills().slice(0, VISIBLE_BILLS));
 
-  readonly overdueBills = computed(() => this.pendingBills().filter((t) => this.isOverdue(t)));
+  readonly overdueBills = computed(() => this.pendingBills().filter((t) => isOverdue(t)));
 
   // o totalOverdue* do backend mistura todos os meses e não diz quais são
   readonly otherOverdueMonths = computed(() => {
@@ -129,7 +130,7 @@ export class DashboardComponent {
       const period = { month: t.referenceMonth, year: t.referenceYear };
       const isSelected =
         period.month === this.monthYear.month() && period.year === this.monthYear.year();
-      if (isSelected || !this.isOverdue(t)) continue;
+      if (isSelected || !isOverdue(t)) continue;
 
       const key = `${period.year}-${String(period.month).padStart(2, '0')}`;
       const total = months.get(key) ?? { period, count: 0, amount: 0 };
@@ -312,23 +313,8 @@ export class DashboardComponent {
     });
   }
 
-  isOverdue(bill: Transaction): boolean {
-    return !!bill.dueDate && bill.dueDate < toIsoDate(new Date());
-  }
-
   dueLabel(bill: Transaction): string {
-    if (!bill.dueDate) return 'Sem vencimento';
-
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    if (bill.dueDate === toIsoDate(new Date())) return 'Vence hoje';
-    if (bill.dueDate === toIsoDate(tomorrow)) return 'Vence amanhã';
-
-    const [year, month, day] = bill.dueDate.split('-');
-    const isSelectedMonth =
-      Number(year) === this.monthYear.year() && Number(month) === this.monthYear.month();
-    const when = isSelectedMonth ? `dia ${Number(day)}` : `em ${day}/${month}/${year}`;
-    return `${this.isOverdue(bill) ? 'Venceu' : 'Vence'} ${when}`;
+    return dueLabel(bill, this.monthYear.selected());
   }
 
   markAsPaid(bill: Transaction): void {

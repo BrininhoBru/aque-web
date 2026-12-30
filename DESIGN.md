@@ -97,6 +97,11 @@ typography:
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.5
+  detail:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
   label:
     fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "13px"
@@ -243,8 +248,9 @@ A Literata dá calor aos títulos e ao valor principal; o arquivo tem o eixo `op
 - **Title** (Literata 600, 20px, 1.3): título de cartão, `.ledger-h2`.
 - **Lead** (Figtree 400, 18px, 1.5): frase que acompanha a resposta. Valor de conta usa o mesmo tamanho em peso 600.
 - **Body** (Figtree 400, 16px, 1.5): texto, linhas e botões (peso 500). Valores em linhas usam 600.
-- **Support** (Figtree 400, 15px, 1.5): vencimento da conta; 600 quando vencida.
-- **Label** (Figtree 500, 13px, 1.4): rótulo de campo e, em peso normal, os eixos do gráfico. É o menor tamanho do sistema.
+- **Support** (Figtree 400, 15px, 1.5): vencimento da conta (600 quando vencida) e, em peso 500, rótulo de campo.
+- **Detail** (Figtree 400, 14px, 1.5): linha abaixo da descrição, cabeçalho de tabela, ajuda e erro de campo, toast.
+- **Label** (Figtree 500, 13px, 1.4): eixos do gráfico e rótulos das telas ainda não redesenhadas. É o menor tamanho do sistema.
 
 Os algarismos são tabulares em todo o app (`tabular-nums` no `body`). `--font-mono` aponta para a Figtree: é um nome herdado, não uma fonte monoespaçada.
 
@@ -267,6 +273,7 @@ Pontos de quebra:
 - **Até 1024px:** os gráficos ficam um embaixo do outro.
 - **Até 767px:** o menu vira gaveta sobre a página, o conteúdo usa 1rem de margem e o cabeçalho pode quebrar linha.
 - **Até 640px:** cartões usam 1.25rem de respiro e o botão da conta ocupa a linha inteira.
+- **Lançamentos** mede a própria coluna, com `@container`, porque o menu lateral muda a largura útil: até 60rem a tabela vira cartões, até 40rem os filtros ficam atrás de um botão, até 34rem as ações do topo se reorganizam.
 - **Até 479px:** o seletor de mês ganha uma linha própria.
 
 ### Named Rules
@@ -279,7 +286,7 @@ O sistema é plano. A profundidade vem do tom: papel sobre areia, com borda fina
 
 ### Shadow Vocabulary
 - **Cartão** (`box-shadow: none`): `--shadow-ledger-card` existe e vale `none`.
-- **Flutuante** (`box-shadow: 0 2px 8px rgba(44, 36, 22, 0.12)`): toast.
+- **Flutuante** (`box-shadow: 0 2px 8px rgba(44, 36, 22, 0.12)`): toast, menu da linha e barra de ações em massa.
 - **Gaveta** (`box-shadow: 4px 0 32px rgba(0, 0, 0, 0.25)`): menu aberto sobre a página em telas estreitas.
 
 Diálogos e a paleta de comandos se separam da página por um fundo marrom a 50% com desfoque de 4px, sem sombra.
@@ -292,7 +299,7 @@ Diálogos e a paleta de comandos se separam da página por um fundo marrom a 50%
 
 Cantos suaves em três medidas: 14px em cartões, avisos e toasts; 9px em botões, campos e itens do menu; 6px em etiquetas e esqueletos de carregamento. Barras e botões redondos do cabeçalho usam 999px.
 
-Linhas têm 1px. Listas dentro de um cartão se separam por uma linha fina entre os itens, sem borda antes do primeiro e sem cartão dentro de cartão. Ícones aparecem no cabeçalho, nos toasts e na paleta de comandos, sempre em SVG com `currentColor`.
+Linhas têm 1px. Listas dentro de um cartão se separam por uma linha fina entre os itens, sem borda antes do primeiro e sem cartão dentro de cartão. Ícones aparecem no cabeçalho, nos toasts, na paleta de comandos e, em Lançamentos, no "Pago", na ordenação e em "Mais ações", sempre em SVG com `currentColor`.
 
 ## Components
 
@@ -301,15 +308,27 @@ Discretos e diretos: dizem a ação por extenso ("Marcar como paga").
 - **Shape:** raio de 9px, respiro de 0.5rem por 1rem, texto de 16px em peso 500.
 - **Primary** (`.btn-primary`): Marrom de Ação com texto invertido; escurece no hover (no tema escuro, clareia).
 - **Secondary** (`.btn-secondary`): papel com borda; no hover a borda fica mais forte e o fundo vai para Areia Média. Usado em "Tentar de novo".
-- **Alternador** (`.btn` com `aria-pressed`): opção ligada em Areia Marcada, tinta e peso 600; desligada, sem fundo e em Tinta Média.
+- **Alternador** (`.btn-toggle` com `aria-pressed`): opção ligada em Areia Marcada, tinta e peso 600; desligada, sem fundo e em Tinta Média.
 - **Redondo** (`.btn-nav`): 40px, fundo Trilha, para menu, mês anterior e próximo e tema. "Hoje" usa a mesma forma com texto.
 - **Focus:** contorno de 2px em Marrom de Ação com 2px de afastamento.
 - **Disabled:** opacidade 0.4. Quando o foco não pode se perder, use `aria-disabled="true"` no lugar de `disabled` e ignore o clique no código.
 
-`.btn-ghost`, `.btn-danger`, `.btn-icon` e `.btn-sm` existem em `src/styles.css`, mas só as telas ainda não redesenhadas os usam. Decida cada um ao refazer essas telas.
+- **Ghost** (`.btn-ghost`): sem fundo nem borda, para a ação menos importante de um grupo: "Mais ações" e "Cancelar seleção".
+
+`.btn-danger`, `.btn-icon` e `.btn-sm` existem em `src/styles.css`, mas só as telas ainda não redesenhadas os usam. Em Lançamentos, Excluir é um item comum do menu da linha, com "Desfazer": o vermelho continua só para vencido e erro.
 
 ### Links
-Tinta normal, com sublinhado em cor de borda forte e afastado 0.2em; no hover o sublinhado assume a cor do texto. O link nunca depende só da cor.
+`.ledger-link`: tinta normal, com sublinhado em cor de borda forte e afastado 0.2em; no hover o sublinhado assume a cor do texto. O link nunca depende só da cor.
+
+### Tabela que vira cartões
+Uma marcação só: `<table>` com os papéis ARIA escritos, porque em cartões o `display` muda e o navegador deixa de anunciá-la como tabela. Descrição em peso 600 e, abaixo, o que foge do comum ("Receita · recorrente · editado"). Valores à direita, sem quebrar. Ordenação por botão no cabeçalho, com `aria-sort`; nos cartões, por um seletor.
+- **Ação principal na linha**, à vista; as outras em "Mais ações", que fecha com Esc, clique fora ou Tab.
+- **Nada pula:** pagar, desfazer ou excluir recarrega sem esqueleto, a linha fica no lugar e o foco vai para as ações dela, ou para o título se ela saiu da lista.
+- **Exclusão em espera:** descrição riscada e "Desfazer" no lugar das ações, sem esmaecer a linha.
+- **Vazio por filtro** e **mês vazio** têm textos diferentes. Com filtro ativo, "Mostrando N de M" e "Limpar filtros" ficam acima da lista.
+
+### Formulário
+Um cartão de até 42.5rem, rótulo acima do campo, pares lado a lado até 640px. O botão de salvar fica sempre ativo: se falta algo, cada campo mostra a mensagem embaixo e o foco vai ao primeiro. Opcional se escreve no rótulo; obrigatório não leva asterisco. Erro usa borda e texto em vermelho, com `aria-invalid` e `aria-describedby`.
 
 ### Cards / Containers
 - **Corner Style:** 14px.
@@ -319,7 +338,7 @@ Tinta normal, com sublinhado em cor de borda forte e afastado 0.2em; no hover o 
 - **Cabeçalho:** título à esquerda e um link ou alternador à direita, quebrando linha quando não cabe. Sem faixa nem linha embaixo.
 
 ### Inputs / Fields
-A base existe em `src/styles.css`, mas nenhum formulário foi redesenhado ainda; trate como ponto de partida.
+A base fica em `src/styles.css`. Lista de opções usa `.ledger-select`, com seta própria no lugar da nativa.
 - **Style:** Papel de Campo, borda forte de 1px, raio de 9px, texto de 16px.
 - **Focus:** borda em Marrom de Ação, halo de 3px e o contorno global de 2px.
 - **Error:** borda vermelha e mensagem escrita de 14px abaixo do campo.

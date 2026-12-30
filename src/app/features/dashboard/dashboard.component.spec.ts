@@ -379,6 +379,23 @@ describe('DashboardComponent', () => {
       expect(names()).toEqual(['Luz', 'Streaming', 'Sem data']);
     });
 
+    it('a conta vencida fica com outra cor, e a que ainda vai vencer não', () => {
+      open([
+        bill({ id: '1', dueDate: '2026-06-10' }),
+        bill({ id: '2', dueDate: '2026-06-20' }),
+        bill({ id: '3', dueDate: '2026-06-21' }),
+      ]);
+      // fora do documento, o navegador não calcula as cores
+      document.body.appendChild(fixture.nativeElement);
+      const [late, ...upcoming] = [...fixture.nativeElement.querySelectorAll('.dash-due')].map(
+        (due) => getComputedStyle(due as HTMLElement).color,
+      );
+      fixture.nativeElement.remove();
+
+      expect(upcoming[0]).toBe(upcoming[1]);
+      expect(late).not.toBe(upcoming[0]);
+    });
+
     it('diz o vencimento em palavras e marca só as vencidas', () => {
       const dueLabel = (dueDate: string | null) => component.dueLabel(bill({ dueDate }));
       open([]);

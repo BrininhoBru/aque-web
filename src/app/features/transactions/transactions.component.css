@@ -52,8 +52,9 @@
 .tx-card-tools > select {
   width: auto;
 }
+/* vazia, só anula o espaço: com display none o leitor de tela perderia o primeiro aviso */
 .tx-result:empty {
-  display: none;
+  margin-top: -1.5rem;
 }
 .tx-result {
   color: var(--color-ledger-ink-lt);

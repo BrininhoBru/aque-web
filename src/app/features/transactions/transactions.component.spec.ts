@@ -633,11 +633,11 @@ describe('TransactionsComponent', () => {
       const toast = TestBed.inject(ToastService);
       spyOn(toast, 'actionable');
 
-      component.askDelete('1');
+      component.askDelete(tx({ id: '1' }));
 
-      expect(component.pendingDeleteId()).toBe('1');
+      expect(component.isPendingDelete('1')).toBeTrue();
       expect(toast.actionable).toHaveBeenCalledWith(
-        'Lançamento excluído.',
+        'Lançamento "X" excluído.',
         'warning',
         jasmine.objectContaining({ label: 'Desfazer' }),
       );
@@ -650,7 +650,7 @@ describe('TransactionsComponent', () => {
       try {
         expect(component.deletePending()).toBeFalse();
 
-        component.askDelete('1');
+        component.askDelete(tx({ id: '1' }));
         expect(component.deletePending()).toBeTrue();
 
         jasmine.clock().tick(4000);
@@ -663,8 +663,8 @@ describe('TransactionsComponent', () => {
     it('libera "Gerar Recorrentes" assim que a exclusão é desfeita', () => {
       jasmine.clock().install();
       try {
-        component.askDelete('1');
-        component.undoDelete();
+        component.askDelete(tx({ id: '1' }));
+        component.undoDelete('1');
 
         expect(component.deletePending()).toBeFalse();
       } finally {
@@ -675,11 +675,11 @@ describe('TransactionsComponent', () => {
     it('undoDelete() dentro da janela cancela a exclusão — nenhuma chamada DELETE é feita', () => {
       jasmine.clock().install();
       try {
-        component.askDelete('1');
-        component.undoDelete();
+        component.askDelete(tx({ id: '1' }));
+        component.undoDelete('1');
         jasmine.clock().tick(4000);
 
-        expect(component.pendingDeleteId()).toBeNull();
+        expect(component.isPendingDelete('1')).toBeFalse();
         httpMock.expectNone((r) => r.method === 'DELETE');
       } finally {
         jasmine.clock().uninstall();
@@ -689,7 +689,7 @@ describe('TransactionsComponent', () => {
     it('deixar o timer expirar sem desfazer exclui o lançamento de verdade', () => {
       jasmine.clock().install();
       try {
-        component.askDelete('1');
+        component.askDelete(tx({ id: '1' }));
         jasmine.clock().tick(4000);
 
         const req = httpMock.expectOne('/api/transactions/1');
@@ -697,10 +697,154 @@ describe('TransactionsComponent', () => {
         req.flush(null);
 
         httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
-        expect(component.pendingDeleteId()).toBeNull();
+        expect(component.isPendingDelete('1')).toBeFalse();
       } finally {
         jasmine.clock().uninstall();
       }
+    });
+
+    describe('vários lançamentos em sequência', () => {
+      const mercado = tx({ id: '1', description: 'Mercado' });
+      const aluguel = tx({ id: '2', description: 'Aluguel' });
+
+      beforeEach(() => {
+        jasmine.clock().install();
+        fixture.detectChanges();
+        httpMock.expectOne((r) => r.url === '/api/transactions').flush([mercado, aluguel]);
+        fixture.detectChanges();
+      });
+
+      afterEach(() => jasmine.clock().uninstall());
+
+      function row(description: string): HTMLTableRowElement {
+        const rows: HTMLTableRowElement[] = Array.from(
+          fixture.nativeElement.querySelectorAll('tbody tr'),
+        );
+        return rows.find((r) => r.textContent!.includes(description))!;
+      }
+
+      // devolve o aviso que a exclusão abriu, para clicar no "Desfazer" dele depois
+      function deleteRow(description: string) {
+        row(description).querySelector<HTMLButtonElement>('button[title="Excluir"]')!.click();
+        fixture.detectChanges();
+        return TestBed.inject(ToastService).toasts().at(-1)!;
+      }
+
+      function expectDelete(id: string) {
+        return httpMock.expectOne({ method: 'DELETE', url: `/api/transactions/${id}` });
+      }
+
+      function expectNoDelete(): void {
+        httpMock.expectNone((r) => r.method === 'DELETE');
+      }
+
+      it('o aviso diz qual lançamento foi excluído', () => {
+        expect(deleteRow('Mercado').message).toBe('Lançamento "Mercado" excluído.');
+      });
+
+      it('desfaz o segundo depois de o prazo do primeiro acabar', () => {
+        deleteRow('Mercado');
+        jasmine.clock().tick(1000);
+        const second = deleteRow('Aluguel');
+        jasmine.clock().tick(3000);
+        expectDelete('1');
+
+        second.action!.onClick();
+        jasmine.clock().tick(4000);
+
+        expectNoDelete();
+      });
+
+      it('desfaz só o primeiro quando os dois estão pendentes', () => {
+        const first = deleteRow('Mercado');
+        deleteRow('Aluguel');
+
+        first.action!.onClick();
+        jasmine.clock().tick(4000);
+
+        expectDelete('2');
+        expectNoDelete();
+      });
+
+      it('sem desfazer nenhum, exclui os dois', () => {
+        deleteRow('Mercado');
+        deleteRow('Aluguel');
+
+        jasmine.clock().tick(4000);
+
+        expectDelete('1');
+        expectDelete('2');
+      });
+
+      it('desfazendo os dois, não exclui nenhum', () => {
+        const first = deleteRow('Mercado');
+        const second = deleteRow('Aluguel');
+
+        first.action!.onClick();
+        second.action!.onClick();
+        jasmine.clock().tick(4000);
+
+        expectNoDelete();
+      });
+
+      it('esmaece todas as linhas e cartões que aguardam exclusão', () => {
+        deleteRow('Mercado');
+        deleteRow('Aluguel');
+
+        const cards: HTMLElement[] = Array.from(
+          fixture.nativeElement.querySelectorAll('.tx-card.ledger-card:not(.tx-card-summary)'),
+        );
+        expect([row('Mercado'), row('Aluguel'), ...cards].map((el) => el.style.opacity)).toEqual([
+          '0.4',
+          '0.4',
+          '0.4',
+          '0.4',
+        ]);
+      });
+
+      it('bloqueia "Gerar Recorrentes" até o último prazo acabar', () => {
+        const isBlocked = () => {
+          fixture.detectChanges();
+          const buttons: HTMLButtonElement[] = Array.from(
+            fixture.nativeElement.querySelectorAll('button'),
+          );
+          return buttons.find((b) => b.textContent!.includes('Gerar Recorrentes'))!.disabled;
+        };
+        deleteRow('Mercado');
+        jasmine.clock().tick(1000);
+        deleteRow('Aluguel');
+
+        jasmine.clock().tick(3000);
+        expect(isBlocked()).toBeTrue();
+
+        jasmine.clock().tick(1000);
+        expect(isBlocked()).toBeFalse();
+      });
+
+      it('falha no servidor em um deles não mexe na pendência do outro', () => {
+        deleteRow('Mercado');
+        jasmine.clock().tick(1000);
+        deleteRow('Aluguel');
+        jasmine.clock().tick(3000);
+
+        expectDelete('1').flush('erro', { status: 500, statusText: 'Server Error' });
+        fixture.detectChanges();
+
+        expect(row('Mercado').style.opacity).toBe('1');
+        expect(row('Aluguel').style.opacity).toBe('0.4');
+        jasmine.clock().tick(1000);
+        expectDelete('2');
+      });
+
+      it('a ação em massa ignora as linhas aguardando exclusão', () => {
+        component.toggleSelectAll();
+        deleteRow('Mercado');
+
+        component.bulkUpdatePayment(true);
+
+        httpMock.expectNone('/api/transactions/1/payment');
+        httpMock.expectOne('/api/transactions/2/payment');
+      });
     });
   });
 

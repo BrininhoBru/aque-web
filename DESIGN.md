@@ -192,7 +192,7 @@ O Aque parece uma folha de papel areia sobre a mesa da casa: fundo claro e quent
 
 A hierarquia vem do tamanho da letra, do peso e da ordem na página, não de cor nem de efeito. Os cartões são planos, com uma linha fina e cantos suaves. No escuro, o papel vira marrom profundo e a tinta vira areia clara; a composição é a mesma.
 
-**Escopo deste documento.** A estrutura do app (menu, cabeçalho, avisos), o Dashboard, Lançamentos, Recorrentes, Divisão, Patrimônio e Metas já foram redesenhados. Categorias, Pessoas e login apenas herdam os tokens e as classes de `src/styles.css`; serão refeitos a seguir usando este documento. O layout atual dessas telas não é referência. Os nomes `ledger-*` ficam de propósito até o fim do redesign: "ledger" é só o prefixo, não o visual.
+**Escopo deste documento.** Todas as telas do app já seguem este documento. Os nomes `ledger-*` ficam de propósito até o fim do redesign: "ledger" é só o prefixo, não o visual.
 
 **Key Characteristics:**
 - Uma resposta em linguagem simples antes de qualquer detalhe.
@@ -251,7 +251,7 @@ A Literata dá calor aos títulos e ao valor principal; o arquivo tem o eixo `op
 - **Body** (Figtree 400, 16px, 1.5): texto, linhas e botões (peso 500). Valores em linhas usam 600.
 - **Support** (Figtree 400, 15px, 1.5): vencimento da conta (600 quando vencida) e, em peso 500, rótulo de campo.
 - **Detail** (Figtree 400, 14px, 1.5): linha abaixo da descrição, cabeçalho de tabela, ajuda e erro de campo, toast.
-- **Label** (Figtree 500, 13px, 1.4): eixos do gráfico e rótulos das telas ainda não redesenhadas. É o menor tamanho do sistema.
+- **Label** (Figtree 500, 13px, 1.4): eixos do gráfico. É o menor tamanho do sistema.
 
 Os algarismos são tabulares em todo o app (`tabular-nums` no `body`). `--font-mono` aponta para a Figtree: é um nome herdado, não uma fonte monoespaçada.
 
@@ -276,6 +276,8 @@ Pontos de quebra:
 - **Até 640px:** cartões usam 1.25rem de respiro e o botão da conta ocupa a linha inteira.
 - **Listas** medem a própria coluna, com `@container`, porque o menu lateral muda a largura útil: até 60rem a tabela vira cartões em duas colunas, até 40rem, em uma. Em Lançamentos, até 40rem os filtros ficam atrás de um botão e até 34rem as ações do topo se reorganizam.
 - **Até 479px:** o seletor de mês ganha uma linha própria.
+
+**Telas de cadastro.** Divisão, Pessoas e os formulários de página usam uma coluna de 42.5rem, com o título dentro dela. Categorias usa dois cartões lado a lado, Despesas e Receitas, e uma coluna até 1024px.
 
 O seletor de mês só aparece onde ele muda a tela: Dashboard, Lançamentos e Divisão. Patrimônio e Metas seguem a grade do Dashboard, com uma coluna até 1180px. Sem nada na coluna lateral, a principal ocupa tudo.
 
@@ -302,7 +304,7 @@ Diálogos e a paleta de comandos se separam da página por um fundo marrom a 50%
 
 Cantos suaves em três medidas: 14px em cartões, avisos e toasts; 9px em botões, campos e itens do menu; 6px em etiquetas e esqueletos de carregamento. Barras e botões redondos do cabeçalho usam 999px.
 
-Linhas têm 1px. Listas dentro de um cartão se separam por uma linha fina entre os itens, sem borda antes do primeiro e sem cartão dentro de cartão. Ícones aparecem no cabeçalho, nos toasts, na paleta de comandos e, em Lançamentos, no "Pago", na ordenação e em "Mais ações", sempre em SVG com `currentColor`.
+Linhas têm 1px. Listas dentro de um cartão se separam por uma linha fina entre os itens, sem borda antes do primeiro e sem cartão dentro de cartão. Ícones aparecem no cabeçalho, nos toasts, na paleta de comandos e, em Lançamentos, no "Pago", na ordenação e em "Mais ações". No login, só o olho da senha. Sempre em SVG com `currentColor`.
 
 ## Components
 
@@ -318,7 +320,7 @@ Discretos e diretos: dizem a ação por extenso ("Marcar como paga").
 
 - **Ghost** (`.btn-ghost`): sem fundo nem borda, para a ação menos importante de um grupo: "Mais ações" e "Cancelar seleção".
 
-`.btn-danger`, `.btn-icon` e `.btn-sm` existem em `src/styles.css`, mas só as telas ainda não redesenhadas os usam. Em Lançamentos, Excluir é um item comum do menu da linha, com "Desfazer": o vermelho continua só para vencido e erro.
+Não há botão vermelho. Excluir é um botão comum, com confirmação em janela ou, em Lançamentos, com "Desfazer": o vermelho continua só para vencido e erro.
 
 ### Links
 `.ledger-link`: tinta normal, com sublinhado em cor de borda forte e afastado 0.2em; no hover o sublinhado assume a cor do texto. O link nunca depende só da cor.
@@ -334,15 +336,21 @@ Base em `.ledger-list`, com `container-type: inline-size` no host da tela; largu
 Um cartão de até 42.5rem, rótulo acima do campo, pares lado a lado até 640px. O botão de salvar fica sempre ativo: se falta algo, cada campo mostra a mensagem embaixo e o foco vai ao primeiro. Opcional se escreve no rótulo; obrigatório não leva asterisco. Erro usa borda e texto em vermelho, com `aria-invalid` e `aria-describedby`.
 
 ### Janela
-`<dialog>` nativo com `.ledger-card .ledger-dialog`, para formulário curto (30rem) ou confirmação (24rem). Prende o foco, abre no primeiro campo e o devolve a quem abriu. Fecha com Esc e com Cancelar; clicar fora não fecha, para não perder o que foi digitado, e nada fecha durante a gravação. Falha ao gravar aparece dentro da janela: o aviso comum fica atrás dela. A confirmação diz o nome do item e o que não tem volta, com o botão repetindo o verbo do título.
+`<dialog>` nativo com `.ledger-card .ledger-dialog`, para formulário curto (30rem; 24rem quando é quase só um nome, como em Pessoas e Categorias) ou confirmação (24rem). Prende o foco, abre no primeiro campo e o devolve a quem abriu. Fecha com Esc e com Cancelar; clicar fora não fecha, para não perder o que foi digitado, e nada fecha durante a gravação. Falha ao gravar aparece dentro da janela: o aviso comum fica atrás dela. A confirmação diz o nome do item e o que não tem volta, com o botão repetindo o verbo do título. Em Pessoas e Categorias, se a exclusão é recusada, a janela continua aberta e diz o motivo.
 
 Se o conteúdo pode passar da altura da tela, o total e os botões ficam presos embaixo, sobre o fundo do cartão e com uma linha acima, como em "Escolher investimentos".
 
 ### Lista agrupada
 Um cartão com um grupo por tipo, do maior para o menor: nome, parte do total por extenso ("69% do total"), valor e barra; abaixo, os itens com origem e dono em Detail. Editar e Excluir aparecem só no que a casa cadastrou à mão.
 
+### Lista simples
+`.item-row`, para cadastros que são só um nome (Pessoas, Categorias): nome em peso 600 à esquerda, Editar em Secondary e Excluir em Ghost à direita. Quando o nome não tem 8rem, os botões descem para a linha de baixo. O que vem pronto e não pode ser editado não vira linha: é um texto corrido sob "Já vêm no Aque". `.item-head` põe o título e a ação de criar no topo; até 640px, o botão ocupa a largura toda.
+
 ### Caixinha
 Nome, "R$ X de R$ Y", barra e uma frase que diz quanto falta e quanto guardar por mês. Um botão à vista: "Escolher investimentos" ou, com o valor alcançado, "Concluir". O resto fica em "Mais ações". Só o prazo vencido vai em vermelho.
+
+### Login
+Só o nome Aque em Literata 700, "As contas da casa" e um cartão de 22.5rem. O cursor começa em Usuário. O olho de 44px dentro do campo mostra a senha, anuncia "Mostrar senha" ou "Ocultar senha", e a senha volta a ficar escondida ao enviar. "Usuário ou senha incorretos." só aparece quando a credencial foi recusada; qualquer outra falha fala da conexão.
 
 ### Percentuais
 Nome e valor em reais à esquerda, campo com "%" à direita e a barra embaixo. Uma frase diz quanto falta ou passa de 100%; ela e os campos só ficam vermelhos depois de tentar salvar. Com um percentual negativo, só o campo dele fica vermelho.
@@ -409,5 +417,4 @@ Curto e funcional: 0.15s em hover, 0.25s na gaveta e na entrada do toast. Com `p
 - **Don't** coloque ícones no menu lateral.
 - **Don't** use rosca, pizza ou linha curva: a curva inventa valores entre um mês e outro.
 - **Don't** use texto menor que 13px.
-- **Don't** copie o layout atual das telas ainda não redesenhadas.
 - **Don't** renomeie os tokens `ledger-*` durante o redesign; isso é um PR separado, no fim.

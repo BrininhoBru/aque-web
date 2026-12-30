@@ -1,0 +1,43 @@
+.login-page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+  background: var(--color-ledger-page);
+}
+.login-title {
+  font-family: var(--font-serif);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.login-card {
+  width: min(22.5rem, 100%);
+  margin-top: 1.5rem;
+}
+.login-password {
+  position: relative;
+}
+.login-password input {
+  padding-right: 3rem;
+}
+/* o Edge põe um olho próprio no campo */
+.login-password input::-ms-reveal {
+  display: none;
+}
+.login-eye {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  border-radius: var(--radius-ledger-md);
+  color: var(--color-ledger-ink-lt);
+  cursor: pointer;
+}
+.login-eye:hover {
+  color: var(--color-ledger-ink);
+}

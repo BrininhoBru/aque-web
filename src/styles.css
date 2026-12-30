@@ -648,7 +648,7 @@ app-header {
   outline: none;
 }
 
-/* fora da camada: precisa vencer a cor do componente que a usa */
+/* o estilo do componente vence este: lá, a cor normal vai em :not(.due-late) */
 .due-late {
   color: var(--color-ledger-negative);
   font-weight: 600;

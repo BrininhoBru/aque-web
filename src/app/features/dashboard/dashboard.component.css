@@ -93,6 +93,8 @@
 }
 .dash-due {
   font-size: 0.9375rem;
+}
+.dash-due:not(.due-late) {
   color: var(--color-ledger-ink-lt);
 }
 .dash-bill-amount {

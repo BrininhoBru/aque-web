@@ -1,12 +1,12 @@
 import { Component, inject, signal, computed, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, of, Observable } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { TransactionService, TransactionFilters } from '../../core/services/transaction.service';
 import { CategoryService } from '../../core/services/category.service';
 import { RecurringService } from '../../core/services/recurring.service';
-import { ToastService } from '../../shared/services/toast.service';
+import { ToastAction, ToastService } from '../../shared/services/toast.service';
 import { MonthYearService } from '../../core/services/month-year.service';
 import { Transaction, Category } from '../../core/models';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
@@ -441,19 +441,57 @@ export class TransactionsComponent implements OnInit {
   }
 
   togglePayment(t: Transaction): void {
-    const amountPaid = t.status === 'PAGO' ? null : t.amountExpected;
+    const markAsPaid = t.status !== 'PAGO';
     this.togglingId.set(t.id);
 
-    this.transactionService.updatePayment(t.id, amountPaid).subscribe({
+    this.transactionService.updatePayment(t.id, markAsPaid ? t.amountExpected : null).subscribe({
       next: () => {
-        this.toast.success(
-          amountPaid ? 'Lançamento marcado como pago.' : 'Lançamento marcado como pendente.',
-        );
+        if (markAsPaid) {
+          this.toast.success('Lançamento marcado como pago.');
+        } else {
+          this.toast.actionable(
+            'Lançamento marcado como pendente.',
+            'success',
+            this.restorePaymentsAction([t]),
+          );
+        }
         this.togglingId.set(null);
         this.load();
       },
       error: () => this.togglingId.set(null),
     });
+  }
+
+  // recebe as contas como estavam antes de desmarcar: é delas que sai o valor real
+  private restorePaymentsAction(targets: Transaction[]): ToastAction {
+    return { label: 'Desfazer', onClick: () => this.restorePayments(targets) };
+  }
+
+  private restorePayments(targets: Transaction[]): void {
+    this.updatePayments(targets, (t) => t.amountPaid).subscribe((results) => {
+      const failed = results.filter((r) => !r.ok).length;
+      if (failed > 0) {
+        this.toast.warning(
+          `Não foi possível desfazer ${failed} lançamento(s). Confira os valores.`,
+        );
+      }
+      this.load();
+    });
+  }
+
+  // a falha de uma conta não interrompe as outras; o errorInterceptor mostra o erro de cada uma
+  private updatePayments(
+    targets: Transaction[],
+    amountFor: (t: Transaction) => number | null,
+  ): Observable<{ ok: boolean }[]> {
+    return forkJoin(
+      targets.map((t) =>
+        this.transactionService.updatePayment(t.id, amountFor(t)).pipe(
+          map(() => ({ ok: true })),
+          catchError(() => of({ ok: false })),
+        ),
+      ),
+    );
   }
 
   isSelected(id: string): boolean {
@@ -496,25 +534,25 @@ export class TransactionsComponent implements OnInit {
     }
 
     this.bulkUpdating.set(true);
-    const requests = targets.map((t) =>
-      this.transactionService.updatePayment(t.id, markAsPaid ? t.amountExpected : null).pipe(
-        map(() => ({ ok: true })),
-        catchError(() => of({ ok: false })),
-      ),
+    this.updatePayments(targets, (t) => (markAsPaid ? t.amountExpected : null)).subscribe(
+      (results) => {
+        this.bulkUpdating.set(false);
+        const changed = targets.filter((_, i) => results[i].ok);
+        const failed = results.length - changed.length;
+        const newStatus = markAsPaid ? 'pago(s)' : 'pendente(s)';
+        const type = failed === 0 ? 'success' : 'warning';
+        const message =
+          failed === 0
+            ? `${changed.length} lançamento(s) marcado(s) como ${newStatus}.`
+            : `${changed.length} marcado(s) como ${newStatus}, ${failed} falharam.`;
+        if (!markAsPaid && changed.length > 0) {
+          this.toast.actionable(message, type, this.restorePaymentsAction(changed));
+        } else {
+          this.toast[type](message);
+        }
+        this.clearSelection();
+        this.load();
+      },
     );
-
-    forkJoin(requests).subscribe((results) => {
-      this.bulkUpdating.set(false);
-      const failed = results.filter((r) => !r.ok).length;
-      const succeeded = results.length - failed;
-      const newStatus = markAsPaid ? 'pago(s)' : 'pendente(s)';
-      if (failed === 0) {
-        this.toast.success(`${succeeded} lançamento(s) marcado(s) como ${newStatus}.`);
-      } else {
-        this.toast.warning(`${succeeded} marcado(s) como ${newStatus}, ${failed} falharam.`);
-      }
-      this.clearSelection();
-      this.load();
-    });
   }
 }

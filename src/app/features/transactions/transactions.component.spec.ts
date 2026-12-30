@@ -43,6 +43,26 @@ describe('TransactionsComponent', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
+  const toasts = () => TestBed.inject(ToastService).toasts();
+  const lastToast = () => toasts()[toasts().length - 1];
+
+  // responde o PATCH de pagamento e devolve o corpo enviado
+  function flushPayment(id: string): unknown {
+    const req = httpMock.expectOne(`/api/transactions/${id}/payment`);
+    req.flush(tx({ id }));
+    return req.request.body;
+  }
+
+  function failPayment(id: string): void {
+    httpMock
+      .expectOne(`/api/transactions/${id}/payment`)
+      .flush('erro', { status: 500, statusText: 'Server Error' });
+  }
+
+  function flushReload(): void {
+    httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
+  }
+
   it('deve criar o componente', () => {
     expect(component).toBeTruthy();
   });
@@ -545,6 +565,54 @@ describe('TransactionsComponent', () => {
       expect(component.togglingId()).toBeNull();
       httpMock.expectNone((r) => r.url === '/api/transactions');
     });
+
+    it('desfazer devolve o valor real pago, acima do previsto, e recarrega a lista', () => {
+      component.togglePayment(
+        tx({ id: '1', status: 'PAGO', amountExpected: 100, amountPaid: 112 }),
+      );
+      flushPayment('1');
+      flushReload();
+
+      const toast = lastToast();
+      expect(toast.message).toBe('Lançamento marcado como pendente.');
+      expect(toast.action?.label).toBe('Desfazer');
+      toast.action!.onClick();
+
+      expect(flushPayment('1')).toEqual({ amountPaid: 112 });
+      flushReload();
+    });
+
+    it('desfazer devolve valor pago zero, sem trocar pelo previsto', () => {
+      component.togglePayment(tx({ id: '1', status: 'PAGO', amountExpected: 100, amountPaid: 0 }));
+      flushPayment('1');
+      flushReload();
+      lastToast().action!.onClick();
+
+      expect(flushPayment('1')).toEqual({ amountPaid: 0 });
+      flushReload();
+    });
+
+    it('marcar como pago não oferece "Desfazer", mesmo com valor previsto zero', () => {
+      component.togglePayment(tx({ id: '1', status: 'PENDENTE', amountExpected: 0 }));
+      flushPayment('1');
+      flushReload();
+
+      expect(lastToast().message).toBe('Lançamento marcado como pago.');
+      expect(lastToast().action).toBeUndefined();
+    });
+
+    it('avisa para conferir quando desfazer falha', () => {
+      component.togglePayment(tx({ id: '1', status: 'PAGO', amountPaid: 112 }));
+      flushPayment('1');
+      flushReload();
+      lastToast().action!.onClick();
+      failPayment('1');
+      flushReload();
+
+      expect(lastToast().message).toBe(
+        'Não foi possível desfazer 1 lançamento(s). Confira os valores.',
+      );
+    });
   });
 
   describe('seleção múltipla e ação em lote', () => {
@@ -659,8 +727,6 @@ describe('TransactionsComponent', () => {
     });
 
     it('"Marcar como pendente" envia só as contas pagas', () => {
-      const toast = TestBed.inject(ToastService);
-      spyOn(toast, 'success');
       component.transactions.set([
         tx({ id: '1', status: 'PENDENTE' }),
         tx({ id: '2', status: 'PAGO', amountPaid: 250 }),
@@ -674,7 +740,7 @@ describe('TransactionsComponent', () => {
       req.flush(tx({ id: '2', status: 'PENDENTE' }));
       httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
 
-      expect(toast.success).toHaveBeenCalledWith('1 lançamento(s) marcado(s) como pendente(s).');
+      expect(lastToast().message).toBe('1 lançamento(s) marcado(s) como pendente(s).');
     });
 
     it('não envia nada e avisa quando não há conta paga para voltar a pendente', () => {
@@ -725,6 +791,78 @@ describe('TransactionsComponent', () => {
       httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
 
       expect(toast.success).toHaveBeenCalledWith('1 lançamento(s) marcado(s) como pago(s).');
+    });
+
+    describe('desfazer "Marcar como pendente"', () => {
+      beforeEach(() => {
+        component.transactions.set([
+          tx({ id: '1', status: 'PAGO', amountExpected: 100, amountPaid: 112 }),
+          tx({ id: '2', status: 'PAGO', amountExpected: 200, amountPaid: 180 }),
+          tx({ id: '3', status: 'PENDENTE', amountExpected: 300 }),
+        ]);
+        component.toggleSelectAll();
+        component.bulkUpdatePayment(false);
+      });
+
+      it('devolve cada conta paga com o próprio valor e deixa a pendente como estava', () => {
+        flushPayment('1');
+        flushPayment('2');
+        flushReload();
+
+        expect(toasts().length).toBe(1);
+        expect(lastToast().message).toBe('2 lançamento(s) marcado(s) como pendente(s).');
+        lastToast().action!.onClick();
+
+        httpMock.expectNone('/api/transactions/3/payment');
+        expect(flushPayment('1')).toEqual({ amountPaid: 112 });
+        expect(flushPayment('2')).toEqual({ amountPaid: 180 });
+        flushReload();
+      });
+
+      it('em falha parcial, informa as contagens e desfaz só as contas que mudaram', () => {
+        failPayment('1');
+        flushPayment('2');
+        flushReload();
+
+        expect(lastToast().message).toBe('1 marcado(s) como pendente(s), 1 falharam.');
+        lastToast().action!.onClick();
+
+        httpMock.expectNone('/api/transactions/1/payment');
+        expect(flushPayment('2')).toEqual({ amountPaid: 180 });
+        flushReload();
+      });
+
+      it('não oferece "Desfazer" quando todas falham', () => {
+        failPayment('1');
+        failPayment('2');
+        flushReload();
+
+        expect(toasts().some((t) => t.action)).toBeFalse();
+      });
+
+      it('uma falha ao desfazer não impede as outras e avisa para conferir', () => {
+        flushPayment('1');
+        flushPayment('2');
+        flushReload();
+        lastToast().action!.onClick();
+        failPayment('1');
+        expect(flushPayment('2')).toEqual({ amountPaid: 180 });
+        flushReload();
+
+        expect(lastToast().message).toBe(
+          'Não foi possível desfazer 1 lançamento(s). Confira os valores.',
+        );
+      });
+    });
+
+    it('marcar como pago em massa não oferece "Desfazer"', () => {
+      component.toggleSelectAll();
+      component.bulkUpdatePayment(true);
+      flushPayment('1');
+      flushPayment('2');
+      flushReload();
+
+      expect(toasts().some((t) => t.action)).toBeFalse();
     });
   });
 

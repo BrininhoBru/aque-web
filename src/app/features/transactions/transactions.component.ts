@@ -468,6 +468,11 @@ export class TransactionsComponent implements OnInit {
   }
 
   private restorePayments(targets: Transaction[]): void {
+    // até a recarga, a tela ainda mostraria a conta pendente: um clique ou a barra em lote
+    // enviaria o previsto por cima do valor restaurado
+    this.requestGuard.next();
+    this.loading.set(true);
+    this.clearSelection();
     this.updatePayments(targets, (t) => t.amountPaid).subscribe((results) => {
       const failed = results.filter((r) => !r.ok).length;
       if (failed > 0) {

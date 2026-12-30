@@ -613,6 +613,35 @@ describe('TransactionsComponent', () => {
         'Não foi possível desfazer 1 lançamento(s). Confira os valores.',
       );
     });
+
+    it('deve deixar a lista indisponível quando "Desfazer" está em voo, até a recarga', () => {
+      component.togglePayment(tx({ id: '1', status: 'PAGO', amountPaid: 112 }));
+      flushPayment('1');
+      flushReload();
+      // a barra de ação em lote fica fora do carregamento: a seleção também precisa sair
+      component.toggleSelect('1');
+      lastToast().action!.onClick();
+
+      expect(component.loading()).toBeTrue();
+      expect(component.selectedIds().size).toBe(0);
+      flushPayment('1');
+      expect(component.loading()).toBeTrue();
+      flushReload();
+      expect(component.loading()).toBeFalse();
+    });
+
+    it('deve manter a lista indisponível quando uma recarga anterior responde durante o "Desfazer"', () => {
+      component.togglePayment(tx({ id: '1', status: 'PAGO', amountPaid: 112 }));
+      flushPayment('1');
+      const staleReload = httpMock.expectOne((r) => r.url === '/api/transactions');
+      lastToast().action!.onClick();
+      staleReload.flush([tx({ id: '1' })]);
+
+      expect(component.loading()).toBeTrue();
+      flushPayment('1');
+      flushReload();
+      expect(component.loading()).toBeFalse();
+    });
   });
 
   describe('seleção múltipla e ação em lote', () => {

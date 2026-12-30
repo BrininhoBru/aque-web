@@ -8,6 +8,9 @@ import { MonthYearService } from '../../core/services/month-year.service';
 import { ToastService } from '../../shared/services/toast.service';
 
 describe('SplitComponent', () => {
+  // o mês escolhido fica na sessão do navegador e passaria para o teste seguinte
+  afterEach(() => sessionStorage.clear());
+
   let component: SplitComponent;
   let fixture: ComponentFixture<SplitComponent>;
   let httpMock: HttpTestingController;

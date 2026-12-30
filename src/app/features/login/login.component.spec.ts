@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { errorInterceptor } from '../../core/http/error.interceptor';
 import { ToastService } from '../../shared/services/toast.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { LoginComponent } from './login.component';
 
 describe('LoginComponent', () => {
@@ -123,6 +124,20 @@ describe('LoginComponent', () => {
     submit();
     expect(query<HTMLInputElement>('#login-password').type).toBe('password');
     http.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
+  });
+
+  it('deve explicar que a sessão terminou, até haver outro aviso', () => {
+    expect(query('[data-session-ended]')).toBeNull();
+    TestBed.inject(AuthService).sessionEnded.set(true);
+    expect(query('[data-session-ended]').textContent!.trim()).toBe(
+      'Sua sessão terminou. Entre de novo.',
+    );
+    expect(query('#login-username').getAttribute('aria-describedby')).toBe('login-session-ended');
+
+    fill('admin', 'senha-ficticia');
+    submit();
+    http.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(query('[data-session-ended]')).toBeNull();
   });
 
   it('deve tirar o aviso anterior quando falta preencher um campo', () => {

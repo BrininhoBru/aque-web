@@ -2,6 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { MonthYearService } from './month-year.service';
 
 describe('MonthYearService', () => {
+  // o mês escolhido fica na sessão do navegador e passaria para o teste seguinte
+  afterEach(() => sessionStorage.clear());
+
   let service: MonthYearService;
   const now = new Date();
 
@@ -17,6 +20,29 @@ describe('MonthYearService', () => {
   it('deve iniciar no mês e ano correntes', () => {
     expect(service.month()).toBe(now.getMonth() + 1);
     expect(service.year()).toBe(now.getFullYear());
+  });
+
+  describe('ao recarregar a página', () => {
+    const reload = () => {
+      TestBed.resetTestingModule();
+      return TestBed.inject(MonthYearService).selected();
+    };
+
+    it('deve manter o mês escolhido', () => {
+      service.setMonthYear(3, 2020);
+      expect(reload()).toEqual({ month: 3, year: 2020 });
+    });
+
+    it('não deve guardar o mês atual, que muda sozinho', () => {
+      service.setMonthYear(3, 2020);
+      service.setMonthYear(now.getMonth() + 1, now.getFullYear());
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    it('deve ignorar um valor inválido', () => {
+      sessionStorage.setItem('aque_month', '2020-13');
+      expect(reload()).toEqual({ month: now.getMonth() + 1, year: now.getFullYear() });
+    });
   });
 
   describe('nextMonth()', () => {

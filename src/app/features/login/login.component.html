@@ -10,6 +10,9 @@
     (submit)="$event.preventDefault(); onSubmit()"
   >
     <h2 class="ledger-h2">Entrar</h2>
+    @if (showSessionEnded()) {
+      <p id="login-session-ended" data-session-ended>Sua sessão terminou. Entre de novo.</p>
+    }
     <div class="form-field">
       <label class="form-label" for="login-username">Usuário</label>
       <input
@@ -21,7 +24,13 @@
         autocomplete="username"
         [formField]="loginForm.username"
         [attr.aria-invalid]="hasError(loginForm.username()) || null"
-        [attr.aria-describedby]="hasError(loginForm.username()) ? 'login-username-error' : null"
+        [attr.aria-describedby]="
+          hasError(loginForm.username())
+            ? 'login-username-error'
+            : showSessionEnded()
+              ? 'login-session-ended'
+              : null
+        "
       />
       @if (hasError(loginForm.username())) {
         <p id="login-username-error" class="ledger-error">

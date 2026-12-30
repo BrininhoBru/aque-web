@@ -578,7 +578,7 @@ describe('GoalsComponent', () => {
     const style = (selector: string) => getComputedStyle(query(selector));
 
     expect(style('[data-goal] progress').appearance).toBe('none');
-    expect(style('[data-goal] progress').height).toBe('7.5px');
+    expect(style('[data-goal] progress').height).toBe('8px');
     expect(style('button[aria-label="Subir Pintar"]').opacity).toBe('0.4');
     expect(style('[data-notice] select').cursor).toBe('pointer');
     button('Concluir Pintar').click();

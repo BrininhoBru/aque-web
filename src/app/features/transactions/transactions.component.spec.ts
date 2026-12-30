@@ -704,13 +704,13 @@ describe('TransactionsComponent', () => {
     });
 
     describe('vários lançamentos em sequência', () => {
-      const mercado = tx({ id: '1', description: 'Mercado' });
-      const aluguel = tx({ id: '2', description: 'Aluguel' });
+      const groceries = tx({ id: '1', description: 'Mercado' });
+      const rent = tx({ id: '2', description: 'Aluguel' });
 
       beforeEach(() => {
         jasmine.clock().install();
         fixture.detectChanges();
-        httpMock.expectOne((r) => r.url === '/api/transactions').flush([mercado, aluguel]);
+        httpMock.expectOne((r) => r.url === '/api/transactions').flush([groceries, rent]);
         fixture.detectChanges();
       });
 

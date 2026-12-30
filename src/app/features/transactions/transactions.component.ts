@@ -193,9 +193,9 @@ export class TransactionsComponent implements OnInit {
   readonly categories = signal<Category[]>([]);
   readonly loading = signal(false);
   // uma pendência por lançamento, cada uma com o próprio prazo de desfazer
-  private readonly pendingDeletes = signal<ReadonlyMap<string, ReturnType<typeof setTimeout>>>(
-    new Map(),
-  );
+  private readonly _pendingDeleteTimers = signal<
+    ReadonlyMap<string, ReturnType<typeof setTimeout>>
+  >(new Map());
   readonly generating = signal(false);
   readonly togglingId = signal<string | null>(null);
   readonly selectedIds = signal<Set<string>>(new Set());
@@ -398,10 +398,10 @@ export class TransactionsComponent implements OnInit {
    * saiu: o lançamento e a linha de `recurring_generations` continuam no banco, então
    * "Gerar Recorrentes" responderia 0 sem que nada explicasse o porquê.
    */
-  readonly deletePending = computed(() => this.pendingDeletes().size > 0);
+  readonly deletePending = computed(() => this._pendingDeleteTimers().size > 0);
 
   isPendingDelete(id: string): boolean {
-    return this.pendingDeletes().has(id);
+    return this._pendingDeleteTimers().has(id);
   }
 
   askDelete(t: Transaction): void {
@@ -409,7 +409,7 @@ export class TransactionsComponent implements OnInit {
     if (this.isPendingDelete(t.id)) return;
 
     const timer = setTimeout(() => this.performDelete(t.id), UNDO_DELETE_WINDOW_MS);
-    this.pendingDeletes.update((pending) => new Map(pending).set(t.id, timer));
+    this._pendingDeleteTimers.update((pending) => new Map(pending).set(t.id, timer));
     this.toast.actionable(`Lançamento "${t.description}" excluído.`, 'warning', {
       label: 'Desfazer',
       onClick: () => this.undoDelete(t.id),
@@ -417,12 +417,12 @@ export class TransactionsComponent implements OnInit {
   }
 
   undoDelete(id: string): void {
-    clearTimeout(this.pendingDeletes().get(id));
+    clearTimeout(this._pendingDeleteTimers().get(id));
     this.removePendingDelete(id);
   }
 
   private removePendingDelete(id: string): void {
-    this.pendingDeletes.update((pending) => {
+    this._pendingDeleteTimers.update((pending) => {
       const next = new Map(pending);
       next.delete(id);
       return next;

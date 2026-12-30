@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Transaction } from '../models';
+import { EXPECTED_STATUS } from '../http/error.interceptor';
 import { environment } from '../../../environments/environment';
 
 export interface TransactionFilters {
@@ -50,7 +51,13 @@ export class TransactionService {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
-  updatePayment(id: string, amountPaid: number | null): Observable<Transaction> {
-    return this.http.patch<Transaction>(`${this.base}/${id}/payment`, { amountPaid });
+  /** quiet: quem chama explica a falha, e o aviso geral não aparece. */
+  updatePayment(
+    id: string,
+    amountPaid: number | null,
+    { quiet = false } = {},
+  ): Observable<Transaction> {
+    const context = new HttpContext().set(EXPECTED_STATUS, quiet ? 'any' : null);
+    return this.http.patch<Transaction>(`${this.base}/${id}/payment`, { amountPaid }, { context });
   }
 }

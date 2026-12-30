@@ -86,6 +86,14 @@ function compareByDefault(a: Transaction, b: Transaction): number {
   );
 }
 
+// "energia eletrica" encontra "Energia elétrica"
+function withoutAccents(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
 @Component({
   selector: 'app-transactions',
   standalone: true,
@@ -98,6 +106,7 @@ export class TransactionsComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
   private readonly recurringService = inject(RecurringService);
   readonly toast = inject(ToastService);
+  private readonly brl = new BrlCurrencyPipe();
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
@@ -233,7 +242,7 @@ export class TransactionsComponent implements OnInit {
 
   // Filtros e busca aplicados localmente (evita múltiplas requisições)
   readonly filtered = computed(() => {
-    const search = this.searchText().trim().toLowerCase();
+    const search = withoutAccents(this.searchText().trim());
 
     return this.transactions().filter((t) => {
       const catOk = !this.filterCategoryId() || t.category.id === this.filterCategoryId();
@@ -241,7 +250,7 @@ export class TransactionsComponent implements OnInit {
       const status = this.filterStatus();
       const statusOk =
         status === 'TODOS' || (status === 'VENCIDO' ? isOverdue(t) : t.status === status);
-      const searchOk = !search || t.description.toLowerCase().includes(search);
+      const searchOk = !search || withoutAccents(t.description).includes(search);
       return catOk && typeOk && statusOk && searchOk;
     });
   });
@@ -380,6 +389,7 @@ export class TransactionsComponent implements OnInit {
   }
 
   generateRecurring(): void {
+    if (this.generating() || this.deletePending()) return;
     const { month, year } = this.monthYear.selected();
     this.generating.set(true);
     this.recurringService.generate(year, month).subscribe({
@@ -399,6 +409,10 @@ export class TransactionsComponent implements OnInit {
 
   goToEdit(id: string): void {
     this.router.navigate(['/transactions/form', id], { queryParamsHandling: 'preserve' });
+  }
+
+  private focusTitle(): void {
+    this.pageTitle()?.nativeElement.focus({ preventScroll: true });
   }
 
   // o botão clicado some da linha: sem isso o foco do teclado voltaria ao começo da página
@@ -452,6 +466,9 @@ export class TransactionsComponent implements OnInit {
   }
 
   private performDelete(id: string): void {
+    const row = this.host.nativeElement.querySelector(`[data-row="${id}"]`);
+    // a linha vai embora com o foco dentro
+    if (row?.contains(document.activeElement)) this.focusTitle();
     this.removePendingDelete(id);
 
     this.transactionService.delete(id).subscribe({
@@ -472,7 +489,7 @@ export class TransactionsComponent implements OnInit {
         // a linha muda já com a resposta, sem esperar a recarga
         this.transactions.update((list) => list.map((x) => (x.id === t.id ? updated : x)));
         this.offerUndo(
-          `${t.description}: lançamento marcado como ${markAsPaid ? 'pago' : 'pendente'}.`,
+          `${t.description}: lançamento marcado como ${markAsPaid ? `pago, ${this.brl.transform(t.amountExpected)}` : 'pendente'}.`,
           'success',
           [t],
         );
@@ -520,14 +537,14 @@ export class TransactionsComponent implements OnInit {
     });
   }
 
-  // a falha de uma conta não interrompe as outras; o errorInterceptor mostra o erro de cada uma
+  // a falha de uma conta não interrompe as outras; quem chama dá um aviso só, com a contagem
   private updatePayments(
     targets: Transaction[],
     amountFor: (t: Transaction) => number | null,
   ): Observable<{ ok: boolean }[]> {
     return forkJoin(
       targets.map((t) =>
-        this.transactionService.updatePayment(t.id, amountFor(t)).pipe(
+        this.transactionService.updatePayment(t.id, amountFor(t), { quiet: true }).pipe(
           map(() => ({ ok: true })),
           catchError(() => of({ ok: false })),
         ),
@@ -577,16 +594,19 @@ export class TransactionsComponent implements OnInit {
       (results) => {
         const changed = targets.filter((_, i) => results[i].ok);
         const failed = results.length - changed.length;
-        const newStatus = markAsPaid ? 'pago(s)' : 'pendente(s)';
+        const newStatus = markAsPaid ? 'pago(s) pelo valor previsto' : 'pendente(s)';
         const type = failed === 0 ? 'success' : 'warning';
         const message =
           failed === 0
             ? `${changed.length} lançamento(s) marcado(s) como ${newStatus}.`
-            : `${changed.length} marcado(s) como ${newStatus}, ${failed} falharam.`;
+            : `${changed.length} marcado(s) como ${newStatus}, ${failed} falharam e continuam selecionados.`;
         if (changed.length > 0) this.offerUndo(message, type, changed);
         else this.toast[type](message);
-        this.clearSelection();
-        this.pageTitle()?.nativeElement.focus({ preventScroll: true });
+        if (failed === 0) this.clearSelection();
+        else {
+          this.selectedIds.set(new Set(targets.filter((_, i) => !results[i].ok).map((t) => t.id)));
+        }
+        this.focusTitle();
         this.fetchMonth({ keepOrder: true });
       },
     );

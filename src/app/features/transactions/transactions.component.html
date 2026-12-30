@@ -242,7 +242,7 @@
               </thead>
               <tbody>
                 @for (t of filtered(); track t.id) {
-                  <tr [style.opacity]="pendingDeleteId() === t.id ? 0.4 : 1">
+                  <tr [style.opacity]="isPendingDelete(t.id) ? 0.4 : 1">
                     <td>
                       <input
                         type="checkbox"
@@ -322,7 +322,7 @@
                         type="button"
                         [class]="t.status === 'PAGO' ? 'badge-paid' : 'badge-pending'"
                         style="cursor: pointer"
-                        [disabled]="togglingId() === t.id || pendingDeleteId() === t.id"
+                        [disabled]="togglingId() === t.id || isPendingDelete(t.id)"
                         [title]="t.status === 'PAGO' ? 'Marcar como pendente' : 'Marcar como pago'"
                         (click)="togglePayment(t)"
                       >
@@ -339,7 +339,7 @@
                       <div style="display: flex; align-items: center; gap: 2px">
                         <button
                           class="btn-ghost btn-icon"
-                          [disabled]="pendingDeleteId() === t.id"
+                          [disabled]="isPendingDelete(t.id)"
                           (click)="goToEdit(t.id)"
                           title="Editar"
                         >
@@ -351,8 +351,8 @@
                         </button>
                         <button
                           class="btn-danger btn-icon"
-                          [disabled]="pendingDeleteId() === t.id"
-                          (click)="askDelete(t.id)"
+                          [disabled]="isPendingDelete(t.id)"
+                          (click)="askDelete(t)"
                           title="Excluir"
                         >
                           <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
@@ -403,7 +403,7 @@
         </div>
       } @else {
         @for (t of filtered(); track t.id) {
-          <div class="tx-card ledger-card" [style.opacity]="pendingDeleteId() === t.id ? 0.4 : 1">
+          <div class="tx-card ledger-card" [style.opacity]="isPendingDelete(t.id) ? 0.4 : 1">
             <div class="tx-card-top">
               <div class="tx-card-desc">
                 @if (t.recurringId) {
@@ -460,7 +460,7 @@
                   type="button"
                   [class]="t.status === 'PAGO' ? 'badge-paid' : 'badge-pending'"
                   style="cursor: pointer"
-                  [disabled]="togglingId() === t.id || pendingDeleteId() === t.id"
+                  [disabled]="togglingId() === t.id || isPendingDelete(t.id)"
                   [title]="t.status === 'PAGO' ? 'Marcar como pendente' : 'Marcar como pago'"
                   (click)="togglePayment(t)"
                 >
@@ -492,7 +492,7 @@
               <div class="tx-card-actions">
                 <button
                   class="btn-ghost btn-icon"
-                  [disabled]="pendingDeleteId() === t.id"
+                  [disabled]="isPendingDelete(t.id)"
                   (click)="goToEdit(t.id)"
                   title="Editar"
                 >
@@ -504,8 +504,8 @@
                 </button>
                 <button
                   class="btn-danger btn-icon"
-                  [disabled]="pendingDeleteId() === t.id"
-                  (click)="askDelete(t.id)"
+                  [disabled]="isPendingDelete(t.id)"
+                  (click)="askDelete(t)"
                   title="Excluir"
                 >
                   <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">

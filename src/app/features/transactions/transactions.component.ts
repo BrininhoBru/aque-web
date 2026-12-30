@@ -192,7 +192,10 @@ export class TransactionsComponent implements OnInit {
   readonly transactions = signal<Transaction[]>([]);
   readonly categories = signal<Category[]>([]);
   readonly loading = signal(false);
-  readonly pendingDeleteId = signal<string | null>(null);
+  // uma pendência por lançamento, cada uma com o próprio prazo de desfazer
+  private readonly _pendingDeleteTimers = signal<
+    ReadonlyMap<string, ReturnType<typeof setTimeout>>
+  >(new Map());
   readonly generating = signal(false);
   readonly togglingId = signal<string | null>(null);
   readonly selectedIds = signal<Set<string>>(new Set());
@@ -228,7 +231,6 @@ export class TransactionsComponent implements OnInit {
   );
 
   private readonly requestGuard = createLatestRequestGuard();
-  private pendingDeleteTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     // Recarrega ao mudar mês/ano global
@@ -396,28 +398,39 @@ export class TransactionsComponent implements OnInit {
    * saiu: o lançamento e a linha de `recurring_generations` continuam no banco, então
    * "Gerar Recorrentes" responderia 0 sem que nada explicasse o porquê.
    */
-  readonly deletePending = computed(() => this.pendingDeleteId() !== null);
+  readonly deletePending = computed(() => this._pendingDeleteTimers().size > 0);
 
-  askDelete(id: string): void {
-    this.pendingDeleteId.set(id);
-    this.pendingDeleteTimer = setTimeout(() => this.performDelete(id), UNDO_DELETE_WINDOW_MS);
-    this.toast.actionable('Lançamento excluído.', 'warning', {
+  isPendingDelete(id: string): boolean {
+    return this._pendingDeleteTimers().has(id);
+  }
+
+  askDelete(t: Transaction): void {
+    // um segundo temporizador deixaria o primeiro órfão, fora do alcance do "Desfazer"
+    if (this.isPendingDelete(t.id)) return;
+
+    const timer = setTimeout(() => this.performDelete(t.id), UNDO_DELETE_WINDOW_MS);
+    this._pendingDeleteTimers.update((pending) => new Map(pending).set(t.id, timer));
+    this.toast.actionable(`Lançamento "${t.description}" excluído.`, 'warning', {
       label: 'Desfazer',
-      onClick: () => this.undoDelete(),
+      onClick: () => this.undoDelete(t.id),
     });
   }
 
-  undoDelete(): void {
-    if (this.pendingDeleteTimer) {
-      clearTimeout(this.pendingDeleteTimer);
-      this.pendingDeleteTimer = null;
-    }
-    this.pendingDeleteId.set(null);
+  undoDelete(id: string): void {
+    clearTimeout(this._pendingDeleteTimers().get(id));
+    this.removePendingDelete(id);
+  }
+
+  private removePendingDelete(id: string): void {
+    this._pendingDeleteTimers.update((pending) => {
+      const next = new Map(pending);
+      next.delete(id);
+      return next;
+    });
   }
 
   private performDelete(id: string): void {
-    this.pendingDeleteTimer = null;
-    this.pendingDeleteId.set(null);
+    this.removePendingDelete(id);
 
     this.transactionService.delete(id).subscribe({
       next: () => this.load(),
@@ -471,7 +484,9 @@ export class TransactionsComponent implements OnInit {
   }
 
   bulkUpdatePayment(markAsPaid: boolean): void {
-    const targets = this.filtered().filter((t) => this.selectedIds().has(t.id));
+    const targets = this.filtered().filter(
+      (t) => this.selectedIds().has(t.id) && !this.isPendingDelete(t.id),
+    );
     if (targets.length === 0) return;
 
     this.bulkUpdating.set(true);

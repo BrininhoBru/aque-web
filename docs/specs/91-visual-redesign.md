@@ -115,6 +115,20 @@ Na **mesma sessão** da etapa 2, para não perder a direção escolhida:
 É a tela mais densa (tabela, busca, filtros, ações em massa). Se o visual não funcionar aqui, ajustar
 o `DESIGN.md` antes de seguir.
 
+**Plano aprovado para esta etapa** (muda comportamento e textos, só no frontend):
+
+- Lista única: tabela quando há largura, cartões quando não há. A coluna Tipo sai; "Receita" aparece
+  embaixo da descrição.
+- Ordem inicial: pendentes primeiro, por vencimento, depois os pagos. A linha não muda de lugar depois
+  de uma ação. Ordenar funciona pelo teclado e no celular.
+- "Venceu dia N" em vermelho, e Vencidos como opção de status, junto de Pendentes e Pagos.
+- "Marcar como pago" é um botão, grava o previsto (como antes) e oferece "Desfazer", também em massa.
+  Editar, Excluir e "Marcar como pendente" ficam no menu da linha.
+- Totais de receitas e despesas, previsto e pago, com o escopo escrito quando há filtro.
+- No celular, os filtros ficam atrás de um botão, há ações em massa e não há botão flutuante.
+- Formulário com mês e ano num campo só, Salvar sempre ativo apontando o que falta, e volta à lista com
+  os mesmos filtros.
+
 ### 5. Demais telas, um PR por grupo
 
 ```text

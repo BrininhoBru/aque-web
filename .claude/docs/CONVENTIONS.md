@@ -105,5 +105,5 @@ No console wrapper or logging service — errors are surfaced to the user via `T
 ## Styling Convention (project-specific)
 
 - Tailwind CSS v4, PostCSS-only (no `tailwind.config.js`) — design tokens defined as CSS custom properties (`--color-ledger-*`) in `src/styles.css` via `@theme`
-- Reusable utility classes: `.ledger-card`, `.ledger-input`, `.ledger-label`, `.ledger-table`, `.btn-primary`/`-secondary`/`-ghost`/`-danger`, `.badge-paid`/`-pending`/`-income`/`-expense`
+- Reusable utility classes: `.ledger-card`, `.ledger-input`, `.ledger-dialog`, `.form-field`/`.form-label`/`.form-actions`, `.item-row`, `.btn-primary`/`-secondary`/`-ghost`/`-toggle` — see `DESIGN.md`
 - Component-local styles use the `styles: [...]` inline array (not separate `.css` files) for small scoped animations, e.g. the loader spinner in `transaction-form.component.ts`

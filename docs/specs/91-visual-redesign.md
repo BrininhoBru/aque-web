@@ -167,6 +167,19 @@ aprovado junto fica em `.impeccable/mocks/assets-goals/`, fora do git:
   e Pessoas.
 - **Fora:** histórico do patrimônio, que o backend não guarda, e filtro por pessoa.
 
+**Plano aprovado para Categorias, Pessoas e login** (muda comportamento e textos, só no frontend). O
+esboço aprovado junto fica em `.impeccable/mocks/categories-persons-login/`, fora do git:
+
+- Categorias vira dois cartões, Despesas e Receitas, sem filtro nem etiquetas. As criadas pela casa vêm
+  primeiro, com "Editar" e "Excluir" por extenso; as que já vêm no Aque ficam em uma linha de texto.
+- Pessoas é uma lista simples, com link para Divisão.
+- Exclusão recusada é explicada dentro da janela: categoria já usada, pessoa em uma divisão ou com ativo.
+- Login sem ícone de marca, com o cursor em Usuário e um olho para mostrar a senha, que volta a ficar
+  escondida ao enviar. A tela só culpa a senha quando a resposta é de credencial recusada.
+- Janelas e erros iguais aos das outras telas, com "Tentar de novo" quando a lista não carregar.
+- **Fora:** o backend responde erro interno ao excluir categoria em uso, e permite trocar o tipo de uma
+  categoria já usada sem mudar os lançamentos antigos. Fica para uma spec própria.
+
 Dizer em cada pedido se o layout deve ser mantido ou se a skill pode propor estruturas novas. Para
 ajustar um elemento específico no navegador, usar `/impeccable live`.
 

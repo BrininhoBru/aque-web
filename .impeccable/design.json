@@ -1050,7 +1050,7 @@
       "name": "Campo de texto",
       "kind": "input",
       "refersTo": "input",
-      "description": "Base herdada; formulários ainda não redesenhados.",
+      "description": "Campo de texto dos formulários.",
       "html": "<input class=\"ds-input\" type=\"text\" aria-label=\"Descrição\" placeholder=\"Descrição\">",
       "css": ".ds-input { box-sizing: border-box; width: 100%; padding: 0.5rem 0.75rem; font-family: var(--font-sans); font-size: 16px; color: var(--color-ledger-ink); background: var(--color-ledger-input); border: 1px solid var(--color-ledger-border-st); border-radius: var(--radius-ledger-md); transition: all 0.15s ease; } .ds-input::placeholder { color: var(--color-ledger-ink-lt); } .ds-input:hover { border-color: var(--color-ledger-border-st); } .ds-input:focus, .ds-input:active { border-color: var(--color-ledger-accent); box-shadow: var(--shadow-ledger-focus); } .ds-input:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; }"
     },

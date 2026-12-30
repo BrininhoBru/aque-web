@@ -192,7 +192,7 @@ O Aque parece uma folha de papel areia sobre a mesa da casa: fundo claro e quent
 
 A hierarquia vem do tamanho da letra, do peso e da ordem na página, não de cor nem de efeito. Os cartões são planos, com uma linha fina e cantos suaves. No escuro, o papel vira marrom profundo e a tinta vira areia clara; a composição é a mesma.
 
-**Escopo deste documento.** A estrutura do app (menu, cabeçalho, avisos), o Dashboard, Lançamentos, Recorrentes e Divisão já foram redesenhados. Patrimônio, Metas, Categorias, Pessoas e login apenas herdam os tokens e as classes de `src/styles.css`; serão refeitos a seguir usando este documento. O layout atual dessas telas não é referência. Os nomes `ledger-*` ficam de propósito até o fim do redesign: "ledger" é só o prefixo, não o visual.
+**Escopo deste documento.** A estrutura do app (menu, cabeçalho, avisos), o Dashboard, Lançamentos, Recorrentes, Divisão, Patrimônio e Metas já foram redesenhados. Categorias, Pessoas e login apenas herdam os tokens e as classes de `src/styles.css`; serão refeitos a seguir usando este documento. O layout atual dessas telas não é referência. Os nomes `ledger-*` ficam de propósito até o fim do redesign: "ledger" é só o prefixo, não o visual.
 
 **Key Characteristics:**
 - Uma resposta em linguagem simples antes de qualquer detalhe.
@@ -243,7 +243,7 @@ Tons de areia e marrom de baixa saturação, com um ocre para proporção e trê
 A Literata dá calor aos títulos e ao valor principal; o arquivo tem o eixo `opsz` (7 a 72), então o desenho fica mais contrastado no tamanho grande sem ajuste manual. A Figtree cuida da leitura e dos números. As duas são servidas pelo próprio app em `public/fonts`, sem Google Fonts. Pesos declarados: Literata 600 a 700, Figtree 400 a 700.
 
 ### Hierarchy
-- **Display** (Literata 700, `clamp(2.5rem, 1.75rem + 3vw, 3.75rem)`, 1.15, -0.02em): a resposta principal, uma por tela. Hoje é a classe `.dash-amount`.
+- **Display** (Literata 700, `clamp(2.5rem, 1.75rem + 3vw, 3.75rem)`, 1.15, -0.02em): a resposta principal, uma por tela. A classe é `.ledger-answer`, com `.ledger-lead` no rótulo e na frase, dentro de `.ledger-panel`. A letra encolhe com o cartão (`13cqi`) para um valor na casa dos milhões caber em uma linha.
 - **Headline** (Literata 600, 28px, 1.2): título da página, `.ledger-h1`.
 - **Title** (Literata 600, 20px, 1.3): título de cartão e de janela, `.ledger-h2`.
 - **Total** (Figtree 600, 28px, 1.2): total que abre um cartão, como as despesas em Divisão. Mesmo tamanho do Headline.
@@ -276,6 +276,8 @@ Pontos de quebra:
 - **Até 640px:** cartões usam 1.25rem de respiro e o botão da conta ocupa a linha inteira.
 - **Listas** medem a própria coluna, com `@container`, porque o menu lateral muda a largura útil: até 60rem a tabela vira cartões em duas colunas, até 40rem, em uma. Em Lançamentos, até 40rem os filtros ficam atrás de um botão e até 34rem as ações do topo se reorganizam.
 - **Até 479px:** o seletor de mês ganha uma linha própria.
+
+O seletor de mês só aparece onde ele muda a tela: Dashboard, Lançamentos e Divisão. Patrimônio e Metas seguem a grade do Dashboard, com uma coluna até 1180px. Sem nada na coluna lateral, a principal ocupa tudo.
 
 ### Named Rules
 
@@ -323,7 +325,7 @@ Discretos e diretos: dizem a ação por extenso ("Marcar como paga").
 
 ### Tabela que vira cartões
 Base em `.ledger-list`, com `container-type: inline-size` no host da tela; largura e respiro de coluna ficam em `@container (width > 60rem)`, para não vazarem para os cartões. Uma marcação só: `<table>` com os papéis ARIA escritos, porque em cartões o `display` muda e o navegador deixa de anunciá-la como tabela. Descrição em peso 600 e, abaixo, o que foge do comum ("Receita · recorrente · editado"). Valores à direita, sem quebrar. Ordenação por botão no cabeçalho, com `aria-sort`; nos cartões, por um seletor.
-- **Ação principal na linha**, à vista; as outras em "Mais ações", que fecha com Esc, clique fora ou Tab. Com só duas ações, as duas ficam à vista: Editar em Secondary e a outra em Ghost.
+- **Ação principal na linha**, à vista; as outras em "Mais ações", que fecha com Esc, clique fora ou Tab. O menu é o componente `<app-row-menu>`, com os botões dentro. Com só duas ações, as duas ficam à vista: Editar em Secondary e a outra em Ghost.
 - **Nada pula:** pagar, desfazer ou excluir recarrega sem esqueleto, a linha fica no lugar e o foco vai para as ações dela, ou para o título se ela saiu da lista.
 - **Exclusão em espera:** descrição riscada e "Desfazer" no lugar das ações, sem esmaecer a linha.
 - **Vazio por filtro** e **mês vazio** têm textos diferentes. Com filtro ativo, "Mostrando N de M" e "Limpar filtros" ficam acima da lista.
@@ -333,6 +335,14 @@ Um cartão de até 42.5rem, rótulo acima do campo, pares lado a lado até 640px
 
 ### Janela
 `<dialog>` nativo com `.ledger-card .ledger-dialog`, para formulário curto (30rem) ou confirmação (24rem). Prende o foco, abre no primeiro campo e o devolve a quem abriu. Fecha com Esc e com Cancelar; clicar fora não fecha, para não perder o que foi digitado, e nada fecha durante a gravação. Falha ao gravar aparece dentro da janela: o aviso comum fica atrás dela. A confirmação diz o nome do item e o que não tem volta, com o botão repetindo o verbo do título.
+
+Se o conteúdo pode passar da altura da tela, o total e os botões ficam presos embaixo, sobre o fundo do cartão e com uma linha acima, como em "Escolher investimentos".
+
+### Lista agrupada
+Um cartão com um grupo por tipo, do maior para o menor: nome, parte do total por extenso ("69% do total"), valor e barra; abaixo, os itens com origem e dono em Detail. Editar e Excluir aparecem só no que a casa cadastrou à mão.
+
+### Caixinha
+Nome, "R$ X de R$ Y", barra e uma frase que diz quanto falta e quanto guardar por mês. Um botão à vista: "Escolher investimentos" ou, com o valor alcançado, "Concluir". O resto fica em "Mais ações". Só o prazo vencido vai em vermelho.
 
 ### Percentuais
 Nome e valor em reais à esquerda, campo com "%" à direita e a barra embaixo. Uma frase diz quanto falta ou passa de 100%; ela e os campos só ficam vermelhos depois de tentar salvar. Com um percentual negativo, só o campo dele fica vermelho.
@@ -349,19 +359,20 @@ A base fica em `src/styles.css`. Lista de opções usa `.ledger-select`, com set
 - **Style:** Papel de Campo, borda forte de 1px, raio de 9px, texto de 16px.
 - **Focus:** borda em Marrom de Ação, halo de 3px e o contorno global de 2px.
 - **Error:** borda vermelha e mensagem escrita de 14px abaixo do campo.
+- **Caixa de seleção:** 20px, Papel de Campo com borda forte e raio de 5px; marcada, fundo em Marrom de Ação. No alto contraste volta a do sistema.
 - **Mês no cabeçalho:** campo nativo `type="month"`, sem borda, em peso 600.
 
 ### Navigation
 Menu só de texto, na mesma areia da página, com "Aque" em Literata 700 no topo. Item em Tinta Leve, peso 500; hover em Areia Média; tela atual em Areia Marcada, tinta e peso 600, com `aria-current="page"`. Em telas estreitas vira gaveta com fundo escurecido. Fechado, sai da ordem do teclado.
 
 ### Barra de proporção
-Mostra a parte de um total: pago sobre as despesas do mês, percentual de cada pessoa, categoria sobre a soma das categorias. Nunca é escalada pelo maior item. Altura de 12px na resposta principal e 10px nas listas, com nome à esquerda e valor à direita, acima da barra. A classe é `.share-bar`. Todas usam o mesmo ocre; categorias não têm cor própria.
+Mostra a parte de um total: pago sobre as despesas do mês, percentual de cada pessoa, categoria sobre a soma das categorias, tipo e instituição sobre o patrimônio, guardado sobre o valor alvo da caixinha. Nunca é escalada pelo maior item. Altura de 12px na resposta principal e 10px nas listas, com nome à esquerda e valor à direita, acima da barra. A classe é `.share-bar`. Todas usam o mesmo ocre; categorias não têm cor própria.
 
 ### Linha de conta
 Nome em peso 600 com o vencimento escrito embaixo, valor em 18px e "Marcar como paga". As mais antigas vêm primeiro, no máximo 6, com link para todas. O vencimento fica vermelho e em 600 só depois da data; "Vence hoje" continua em Tinta Leve.
 
 ### Gráfico de evolução
-Duas linhas retas, eixo a partir de zero, sem barra de ferramentas. Receitas em Tinta com traço cheio; Despesas em Ocre com traço interrompido (5). Pontos de 4px, grade horizontal tracejada, legenda no topo. As cores vêm de `chartTheme().evolution`. A lista `series`, com verde e vermelho por categoria, só atende Patrimônio, que ainda não foi redesenhado.
+Duas linhas retas, eixo a partir de zero, sem barra de ferramentas. Receitas em Tinta com traço cheio; Despesas em Ocre com traço interrompido (5). Pontos de 4px, grade horizontal tracejada, legenda no topo. As cores vêm de `chartTheme().evolution`.
 
 ### Aviso de vencidas em outros meses
 Bloco em vermelho claro, sem borda, com a frase completa e um link sublinhado por mês. Só aparece quando existe algo vencido fora do mês aberto.

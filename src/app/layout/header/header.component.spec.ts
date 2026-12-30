@@ -1,9 +1,13 @@
+import { Component } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { HeaderComponent } from './header.component';
 import { MonthYearService } from '../../core/services/month-year.service';
+
+@Component({ template: '' })
+class BlankComponent {}
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
@@ -13,12 +17,17 @@ describe('HeaderComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: '**', component: BlankComponent }]),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(HeaderComponent);
     component = fixture.componentInstance;
     monthYear = TestBed.inject(MonthYearService);
+    await TestBed.inject(Router).navigateByUrl('/dashboard');
     fixture.detectChanges();
   });
 
@@ -66,4 +75,24 @@ describe('HeaderComponent', () => {
     expect(monthYear.month()).toBe(now.getMonth() + 1);
     expect(monthYear.year()).toBe(now.getFullYear());
   });
+
+  for (const [url, isShown] of [
+    ['/dashboard', true],
+    ['/transactions?status=PENDENTE', true],
+    ['/transactions/form/1', true],
+    ['/split', true],
+    ['/recurring', false],
+    ['/categories', false],
+    ['/persons', false],
+    ['/assets', false],
+    ['/goals', false],
+  ] as const) {
+    it(`${isShown ? 'deve mostrar' : 'não deve mostrar'} o seletor de mês em ${url}`, async () => {
+      await TestBed.inject(Router).navigateByUrl(url);
+      fixture.detectChanges();
+
+      const input = fixture.nativeElement.querySelector('input[type="month"]');
+      expect(input !== null).toBe(isShown);
+    });
+  }
 });

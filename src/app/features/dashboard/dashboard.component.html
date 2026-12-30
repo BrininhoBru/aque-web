@@ -31,16 +31,16 @@
     <!-- sem contas a coluna da esquerda ficaria vazia: os cartões ao lado descem para uma linha -->
     <div class="dash-grid" [class.dash-grid-paid]="pendingBills().length === 0">
       <div class="dash-column">
-        <section class="ledger-card dash-card" data-section="pending">
+        <section class="ledger-card ledger-panel" data-section="pending">
           @if (month.totalExpensePending > 0) {
-            <h2 class="dash-lead">Ainda falta pagar</h2>
-            <p class="dash-amount">{{ month.totalExpensePending | brlCurrency }}</p>
-            <p class="dash-lead">{{ pendingSentence() }}</p>
+            <h2 class="ledger-lead">Ainda falta pagar</h2>
+            <p class="ledger-answer">{{ month.totalExpensePending | brlCurrency }}</p>
+            <p class="ledger-lead">{{ pendingSentence() }}</p>
           } @else if (month.totalExpensePaid > 0) {
-            <h2 class="dash-amount">Tudo pago</h2>
-            <p class="dash-lead">Nenhuma conta pendente neste mês.</p>
+            <h2 class="ledger-answer">Tudo pago</h2>
+            <p class="ledger-lead">Nenhuma conta pendente neste mês.</p>
           } @else {
-            <h2 class="dash-lead">Nenhuma despesa neste mês</h2>
+            <h2 class="ledger-lead">Nenhuma despesa neste mês</h2>
             <p class="ledger-muted">
               As contas aparecem aqui quando forem criadas em
               <a routerLink="/transactions" class="ledger-link">Lançamentos</a>.
@@ -90,7 +90,7 @@
         }
 
         @if (pendingBills().length > 0) {
-          <section class="ledger-card dash-card" data-section="bills">
+          <section class="ledger-card ledger-panel" data-section="bills">
             <div class="dash-heading">
               <h2 #billsTitle class="ledger-h2" tabindex="-1">Contas para pagar</h2>
               <ng-container [ngTemplateOutlet]="undoShortcut" />
@@ -134,7 +134,7 @@
       </div>
 
       <div class="dash-column">
-        <section class="ledger-card dash-card">
+        <section class="ledger-card ledger-panel">
           <div class="dash-heading">
             <h2 class="ledger-h2">Quanto cabe a cada um</h2>
             <a routerLink="/split" class="ledger-link">Configurar</a>
@@ -163,7 +163,7 @@
           }
         </section>
 
-        <section class="ledger-card dash-card" data-section="balance">
+        <section class="ledger-card ledger-panel" data-section="balance">
           <h2 class="ledger-h2">Se tudo for pago</h2>
           <dl class="dash-totals">
             <div>
@@ -208,7 +208,7 @@
     </div>
 
     <div class="charts-grid dash-charts">
-      <section class="ledger-card dash-card">
+      <section class="ledger-card ledger-panel">
         <div class="dash-heading">
           <h2 class="ledger-h2">Por categoria</h2>
           <div class="btn-row">
@@ -249,7 +249,7 @@
         </ul>
       </section>
 
-      <section class="ledger-card dash-card">
+      <section class="ledger-card ledger-panel">
         <div class="dash-heading">
           <h2 class="ledger-h2">Evolução {{ monthYear.year() }}</h2>
           <div class="btn-row">

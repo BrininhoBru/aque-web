@@ -9,51 +9,53 @@
   </svg>
 </button>
 
-<div class="header-month">
-  <button class="btn-nav" (click)="monthYear.previousMonth()" title="Mês anterior">
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M15 5l-7 7 7 7" />
-    </svg>
-  </button>
-
-  <input
-    type="month"
-    class="header-month-display"
-    [value]="monthValue()"
-    (change)="onMonthChange($event)"
-    title="Escolher mês e ano"
-  />
-
-  <button class="btn-nav" (click)="monthYear.nextMonth()" title="Próximo mês">
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M9 5l7 7-7 7" />
-    </svg>
-  </button>
-
-  @if (!isCurrentMonth()) {
-    <button class="btn-nav btn-today" (click)="goToToday()" title="Voltar pro mês atual">
-      Hoje
+@if (usesMonth()) {
+  <div class="header-month">
+    <button class="btn-nav" (click)="monthYear.previousMonth()" title="Mês anterior">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
     </button>
-  }
-</div>
+
+    <input
+      type="month"
+      class="header-month-display"
+      [value]="monthValue()"
+      (change)="onMonthChange($event)"
+      title="Escolher mês e ano"
+    />
+
+    <button class="btn-nav" (click)="monthYear.nextMonth()" title="Próximo mês">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+
+    @if (!isCurrentMonth()) {
+      <button class="btn-nav btn-today" (click)="goToToday()" title="Voltar pro mês atual">
+        Hoje
+      </button>
+    }
+  </div>
+}
 
 <button
   class="btn-nav header-theme"

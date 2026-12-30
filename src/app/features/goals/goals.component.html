@@ -1,289 +1,257 @@
 <div class="page-content">
-  <div class="page-header" style="flex-wrap: wrap; gap: 0.75rem">
+  <header class="goals-head">
     <div>
       <h1 class="ledger-h1">Metas</h1>
-      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-md)">
-        Caixinhas para o que a casa quer guardar
-      </p>
+      <p class="ledger-muted">Caixinhas para o que a casa quer guardar.</p>
     </div>
-    <button #newButton data-new class="btn-primary" style="min-height: 44px" (click)="openForm()">
-      <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-      </svg>
-      Nova caixinha
-    </button>
-  </div>
+    <button #newButton data-new class="btn-primary" (click)="openForm()">Nova caixinha</button>
+  </header>
 
-  <app-monthly-availability />
+  <div class="goals-columns">
+    <app-monthly-availability />
 
-  <app-pending-assets
-    [goals]="choosableGoals()"
-    (changed)="reload()"
-    (focusLost)="focusNewButton()"
-  />
+    <div class="goals-side">
+      <app-pending-assets
+        [goals]="choosableGoals()"
+        (changed)="reload()"
+        (focusLost)="focusNewButton()"
+      />
 
-  @if (loadFailed() && goals() !== null) {
-    <div data-stale class="ledger-card" style="padding: 1.25rem 1.5rem">
-      <p class="ledger-empty-desc" role="alert">
-        Não foi possível atualizar as caixinhas. A lista abaixo pode estar desatualizada.
-      </p>
-      <!-- o aviso some quando dá certo: o foco vai antes para Nova caixinha -->
-      <button data-retry-stale class="btn-secondary btn-sm" (click)="newButton.focus(); load()">
-        Tentar de novo
-      </button>
-    </div>
-  }
-
-  @if (loading()) {
-    <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0">
-      <div
-        class="w-8 h-8 rounded-full border-2 animate-spin"
-        style="border-color: var(--color-ledger-accent); border-top-color: transparent"
-      ></div>
-    </div>
-  } @else if (goals() === null) {
-    <div class="ledger-card">
-      <div class="ledger-empty">
-        <p class="ledger-empty-desc" role="alert">Não foi possível carregar as caixinhas.</p>
-        <!-- o botão some ao tentar: o foco vai antes para Nova caixinha -->
-        <button data-retry class="btn-secondary btn-sm" (click)="newButton.focus(); load()">
-          Tentar de novo
-        </button>
-      </div>
-    </div>
-  } @else if (cards().length === 0) {
-    <div class="ledger-card">
-      <div class="ledger-empty">
-        @if (completedGoals().length === 0) {
-          <p class="ledger-empty-title">Nenhuma caixinha ainda</p>
-          <p class="ledger-empty-desc">
-            Crie a primeira para dar um destino ao que você guarda. O valor alvo e a data são
-            opcionais.
-          </p>
-        } @else {
-          <p class="ledger-empty-title">Nenhuma caixinha ativa</p>
-          <p class="ledger-empty-desc">Crie outra para o próximo objetivo.</p>
-        }
-        <button data-create-first class="btn-secondary btn-sm" (click)="openForm()">
-          + Criar {{ completedGoals().length === 0 ? 'a primeira' : 'caixinha' }}
-        </button>
-      </div>
-    </div>
-  } @else {
-    <ul style="display: flex; flex-direction: column; gap: 0.75rem">
-      @for (card of cards(); track card.goal.id) {
-        <li data-goal class="ledger-card" style="padding: 1.25rem 1.5rem">
-          <div
-            style="
-              display: flex;
-              flex-wrap: wrap;
-              align-items: center;
-              justify-content: space-between;
-              gap: 0.75rem;
-            "
-          >
-            <h2 class="ledger-h2" style="overflow-wrap: anywhere">
-              @if (card.priority) {
-                {{ card.priority }}.
-              }
-              {{ card.goal.name }}
-            </h2>
-            <div class="btn-row">
-              <button
-                class="btn-ghost btn-sm"
-                [attr.aria-label]="'Subir ' + card.goal.name"
-                [attr.aria-disabled]="card.isFirst"
-                (click)="move(card.goal, -1, $event.currentTarget)"
-              >
-                ↑
-              </button>
-              <button
-                class="btn-ghost btn-sm"
-                [attr.aria-label]="'Descer ' + card.goal.name"
-                [attr.aria-disabled]="card.isLast"
-                (click)="move(card.goal, 1, $event.currentTarget)"
-              >
-                ↓
-              </button>
-              <button
-                class="btn-ghost btn-sm"
-                [attr.aria-label]="'Escolher investimentos de ' + card.goal.name"
-                (click)="assetPicker.open(card.goal)"
-              >
-                Escolher investimentos
-              </button>
-              <button
-                class="btn-ghost btn-sm"
-                [attr.data-edit]="card.goal.id"
-                [attr.aria-label]="'Editar ' + card.goal.name"
-                (click)="openForm(card.goal)"
-              >
-                Editar
-              </button>
-              <button
-                class="btn-ghost btn-sm"
-                [attr.aria-label]="'Concluir ' + card.goal.name"
-                (click)="askComplete(card.goal)"
-              >
-                Concluir
-              </button>
-              <button
-                class="btn-danger btn-sm"
-                [attr.aria-label]="'Excluir ' + card.goal.name"
-                (click)="askDelete(card.goal)"
-              >
-                Excluir
-              </button>
-            </div>
-          </div>
-
-          <dl
-            class="text-body-sm"
-            style="display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.75rem"
-          >
-            <div>
-              <dt style="color: var(--color-ledger-ink-md)">Guardado</dt>
-              <dd class="ledger-num">{{ card.goal.savedAmount | brlCurrency }}</dd>
-            </div>
-            @if (card.goal.targetAmount !== null) {
-              <div>
-                <dt style="color: var(--color-ledger-ink-md)">Valor alvo</dt>
-                <dd class="ledger-num">{{ card.goal.targetAmount | brlCurrency }}</dd>
-              </div>
-              <div>
-                <dt style="color: var(--color-ledger-ink-md)">Falta</dt>
-                <dd class="ledger-num">{{ card.goal.remainingAmount | brlCurrency }}</dd>
-              </div>
+      @if (completedGoals().length > 0) {
+        <section class="ledger-card ledger-panel goals-completed" aria-labelledby="completed-title">
+          <h2 class="ledger-h2" id="completed-title">Concluídas</h2>
+          <ul>
+            @for (goal of completedGoals(); track goal.id) {
+              <li [attr.data-completed]="goal.id" tabindex="-1" class="goals-completed-row">
+                <div>
+                  <h3 class="goals-completed-name">{{ goal.name }}</h3>
+                  <p class="goals-small ledger-muted">
+                    @if (goal.targetAmount !== null) {
+                      {{ goal.targetAmount | brlCurrency }} ·
+                    }
+                    em {{ goal.completedAt | date: 'dd/MM/yyyy' }}
+                  </p>
+                </div>
+                <button
+                  class="btn-ghost"
+                  [attr.aria-label]="'Excluir ' + goal.name"
+                  (click)="askDelete(goal)"
+                >
+                  Excluir
+                </button>
+              </li>
             }
-            @if (card.goal.monthlyAmount !== null) {
-              <div>
-                <dt style="color: var(--color-ledger-ink-md)">Por mês</dt>
-                <dd class="ledger-num">{{ card.goal.monthlyAmount | brlCurrency }}</dd>
-              </div>
-            }
-            @if (card.goal.targetDate) {
-              <div>
-                <dt style="color: var(--color-ledger-ink-md)">Data</dt>
-                <dd>
-                  {{ card.goal.targetDate | date: 'dd/MM/yyyy' }}
-                  @if (card.isOverdue) {
-                    <strong style="color: var(--color-ledger-negative)">· Prazo vencido</strong>
-                  }
-                </dd>
-              </div>
-            }
-          </dl>
-
-          @if (card.percent !== null) {
-            <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem">
-              <progress
-                class="ledger-progress"
-                max="100"
-                [value]="card.percent"
-                [attr.aria-label]="'Progresso de ' + card.goal.name"
-              ></progress>
-              <span class="ledger-num text-body-sm">{{ card.percent }}%</span>
-            </div>
-          }
-        </li>
+          </ul>
+        </section>
       }
-    </ul>
-  }
+    </div>
 
-  @if (completedGoals().length > 0) {
-    <section style="margin-top: 1.5rem" aria-labelledby="completed-title">
-      <h2 class="ledger-h2" id="completed-title" style="margin-bottom: 0.75rem">Concluídas</h2>
-      <ul style="display: flex; flex-direction: column; gap: 0.75rem">
-        @for (goal of completedGoals(); track goal.id) {
-          <li
-            [attr.data-completed]="goal.id"
-            tabindex="-1"
-            class="ledger-card"
-            style="
-              display: flex;
-              flex-wrap: wrap;
-              align-items: center;
-              justify-content: space-between;
-              gap: 0.75rem;
-              padding: 1.25rem 1.5rem;
-            "
-          >
-            <div>
-              <h3 class="ledger-h3" style="overflow-wrap: anywhere">{{ goal.name }}</h3>
-              <p class="text-body-sm" style="color: var(--color-ledger-ink-md)">
-                @if (goal.targetAmount !== null) {
-                  Valor alvo <span class="ledger-num">{{ goal.targetAmount | brlCurrency }}</span> ·
+    <div class="goals-main">
+      @if (loadFailed() && goals() !== null) {
+        <div data-stale class="ledger-card ledger-panel goals-stale">
+          <p role="alert">
+            Não foi possível atualizar as caixinhas. A lista abaixo pode estar desatualizada.
+          </p>
+          <!-- o aviso some quando dá certo: o foco vai antes para Nova caixinha -->
+          <button data-retry-stale class="btn-secondary" (click)="newButton.focus(); load()">
+            Tentar de novo
+          </button>
+        </div>
+      }
+
+      @if (loading()) {
+        <div
+          class="ledger-skeleton goals-skeleton"
+          role="status"
+          aria-label="Carregando as caixinhas"
+        ></div>
+      } @else if (goals() === null) {
+        <div class="ledger-card ledger-empty">
+          <div role="alert">
+            <p class="ledger-empty-title">As caixinhas não carregaram</p>
+            <p class="ledger-empty-desc">Não foi possível buscar a lista.</p>
+          </div>
+          <!-- o botão some ao tentar: o foco vai antes para Nova caixinha -->
+          <button data-retry class="btn-secondary" (click)="newButton.focus(); load()">
+            Tentar de novo
+          </button>
+        </div>
+      } @else if (cards().length === 0) {
+        <div class="ledger-card ledger-empty">
+          @if (completedGoals().length === 0) {
+            <p class="ledger-empty-title">Nenhuma caixinha ainda</p>
+            <p class="ledger-empty-desc">
+              Crie a primeira para dar um destino ao que você guarda. O valor alvo e a data são
+              opcionais.
+            </p>
+          } @else {
+            <p class="ledger-empty-title">Nenhuma caixinha ativa</p>
+            <p class="ledger-empty-desc">Crie outra para o próximo objetivo.</p>
+          }
+          <button data-create-first class="btn-secondary" (click)="openForm()">
+            Criar {{ completedGoals().length === 0 ? 'a primeira' : 'caixinha' }}
+          </button>
+        </div>
+      } @else {
+        <section class="ledger-card ledger-panel" aria-labelledby="goals-title">
+          <h2 class="ledger-h2" id="goals-title">Caixinhas</h2>
+          <ul>
+            @for (card of cards(); track card.goal.id) {
+              <li [attr.data-goal]="card.goal.id" class="goal">
+                <h3 class="goal-name">{{ card.goal.name }}</h3>
+                <p class="goal-amount">
+                  <strong>{{ card.goal.savedAmount | brlCurrency }}</strong>
+                  @if (card.goal.targetAmount !== null) {
+                    <span class="ledger-muted"
+                      >&ngsp;de {{ card.goal.targetAmount | brlCurrency }}</span
+                    >
+                  }
+                </p>
+                @if (card.percent !== null) {
+                  <progress
+                    class="ledger-progress goal-progress"
+                    max="100"
+                    [value]="card.percent"
+                    [attr.aria-label]="'Progresso de ' + card.goal.name"
+                  ></progress>
                 }
-                Concluída em {{ goal.completedAt | date: 'dd/MM/yyyy' }}
-              </p>
-            </div>
-            <button
-              class="btn-danger btn-sm"
-              [attr.aria-label]="'Excluir ' + goal.name"
-              (click)="askDelete(goal)"
-            >
-              Excluir
-            </button>
-          </li>
-        }
-      </ul>
-    </section>
-  }
+                <p data-sentence class="goal-sentence ledger-muted">
+                  {{ card.sentence }}
+                  @if (card.overdueSentence) {
+                    <span class="due-late">{{ card.overdueSentence }}</span>
+                  }
+                </p>
+
+                <div class="goal-actions">
+                  @if (card.isReached) {
+                    <button
+                      class="btn-primary"
+                      [attr.aria-label]="'Concluir ' + card.goal.name"
+                      (click)="askComplete(card.goal)"
+                    >
+                      Concluir
+                    </button>
+                  } @else {
+                    <button
+                      class="btn-secondary"
+                      [attr.aria-label]="'Escolher investimentos de ' + card.goal.name"
+                      (click)="assetPicker.open(card.goal)"
+                    >
+                      Escolher investimentos
+                    </button>
+                  }
+                  <app-row-menu [label]="'Mais ações de ' + card.goal.name">
+                    <button
+                      [attr.aria-label]="'Editar ' + card.goal.name"
+                      (click)="openForm(card.goal)"
+                    >
+                      Editar
+                    </button>
+                    @if (!card.isFirst) {
+                      <button
+                        [attr.aria-label]="'Subir ' + card.goal.name"
+                        (click)="move(card.goal, -1)"
+                      >
+                        Subir
+                      </button>
+                    }
+                    @if (!card.isLast) {
+                      <button
+                        [attr.aria-label]="'Descer ' + card.goal.name"
+                        (click)="move(card.goal, 1)"
+                      >
+                        Descer
+                      </button>
+                    }
+                    @if (card.isReached) {
+                      <button
+                        [attr.aria-label]="'Escolher investimentos de ' + card.goal.name"
+                        (click)="assetPicker.open(card.goal)"
+                      >
+                        Escolher investimentos
+                      </button>
+                    } @else {
+                      <button
+                        [attr.aria-label]="'Concluir ' + card.goal.name"
+                        (click)="askComplete(card.goal)"
+                      >
+                        Concluir
+                      </button>
+                    }
+                    <button
+                      [attr.aria-label]="'Excluir ' + card.goal.name"
+                      (click)="askDelete(card.goal)"
+                    >
+                      Excluir
+                    </button>
+                  </app-row-menu>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </div>
 </div>
 
 <dialog
   #formDialog
   data-form-dialog
-  class="ledger-card ledger-dialog"
+  class="ledger-card ledger-dialog goals-dialog"
   aria-labelledby="goal-form-title"
   (close)="restoreFocus()"
 >
-  <div class="ledger-card-header">
-    <h2 class="ledger-h3" id="goal-form-title">
+  <!-- novalidate: as mensagens são as do formulário, não as do navegador -->
+  <form class="form-card" novalidate (submit)="$event.preventDefault(); save()">
+    <h2 class="ledger-h2" id="goal-form-title">
       {{ editingId() ? 'Editar caixinha' : 'Nova caixinha' }}
     </h2>
-    <button type="button" class="btn-ghost btn-icon" aria-label="Fechar" (click)="closeForm()">
-      ✕
-    </button>
-  </div>
-  <form (submit)="$event.preventDefault(); save()">
-    <div class="ledger-card-body" style="display: flex; flex-direction: column; gap: 1rem">
-      <div class="ledger-form-group" style="margin-bottom: 0">
-        <label class="ledger-label" for="goal-name">Nome</label>
-        <input
-          id="goal-name"
-          class="ledger-input"
-          type="text"
-          [formField]="goalForm.name"
-          placeholder="Ex: Reserva, Pintar a casa..."
-          autofocus
+
+    <div class="form-field">
+      <label class="form-label" for="goal-name">Nome</label>
+      <input
+        #nameInput
+        id="goal-name"
+        class="ledger-input"
+        type="text"
+        autocomplete="off"
+        autofocus
+        [formField]="goalForm.name"
+        [attr.aria-invalid]="hasNameError() || null"
+        [attr.aria-describedby]="hasNameError() ? 'goal-name-error' : null"
+      />
+      @if (hasNameError()) {
+        <p class="ledger-error" id="goal-name-error">{{ goalForm.name().errors()[0].message }}</p>
+      }
+    </div>
+
+    <div class="form-pair">
+      <div class="form-field">
+        <label class="form-label" for="goal-target">Valor alvo (opcional)</label>
+        <app-currency-input
+          inputId="goal-target"
+          [formField]="goalForm.targetAmount"
+          describedBy="goal-target-hint"
         />
-        @if (goalForm.name().touched() && goalForm.name().invalid()) {
-          <p class="ledger-error">{{ goalForm.name().errors()[0]?.message }}</p>
-        }
-      </div>
-      <!-- o label envolve o componente pra nomear o input interno -->
-      <div class="ledger-form-group" style="margin-bottom: 0">
-        <label>
-          <span class="ledger-label">Valor alvo (opcional)</span>
-          <app-currency-input [formField]="goalForm.targetAmount" describedBy="goal-target-hint" />
-        </label>
         <p class="ledger-hint" id="goal-target-hint">0,00 ou vazio: sem valor alvo.</p>
       </div>
-      <div class="ledger-form-group" style="margin-bottom: 0">
-        <label class="ledger-label" for="goal-date">Data (opcional)</label>
+      <div class="form-field">
+        <label class="form-label" for="goal-date">Data (opcional)</label>
         <input id="goal-date" class="ledger-input" type="date" [formField]="goalForm.targetDate" />
       </div>
     </div>
-    <div class="ledger-card-footer">
+
+    @if (saveError()) {
+      <p class="ledger-error" role="alert">
+        Não foi possível salvar. Confira os dados e tente de novo.
+      </p>
+    }
+
+    <div class="form-actions">
       <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
-      <button
-        type="submit"
-        data-save
-        class="btn-primary"
-        [disabled]="goalForm().invalid() || saving()"
-      >
-        {{ saving() ? 'Salvando...' : 'Salvar' }}
+      <button type="submit" data-save class="btn-primary" [attr.aria-disabled]="saving()">
+        {{ saving() ? 'Salvando...' : editingId() ? 'Salvar alterações' : 'Criar caixinha' }}
       </button>
     </div>
   </form>
@@ -294,29 +262,28 @@
   data-delete-dialog
   class="ledger-card ledger-dialog"
   aria-labelledby="goal-delete-title"
+  aria-describedby="goal-delete-text"
   (close)="deleting.set(null)"
 >
-  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem">
-    <div>
-      <h2 class="ledger-h3" id="goal-delete-title">Excluir {{ deleting()?.name }}?</h2>
-      <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-md)">
-        @if (deleting()?.completedAt) {
-          Ela sai do histórico.
-        } @else {
-          Os investimentos ligados a ela não são apagados: eles voltam a ficar sem caixinha.
-        }
-      </p>
-    </div>
-    <div style="display: flex; gap: 0.5rem">
-      <button class="btn-secondary" style="flex: 1" (click)="closeDelete()">Cancelar</button>
+  <div class="form-card">
+    <h2 class="ledger-h2" id="goal-delete-title">Excluir “{{ deleting()?.name }}”?</h2>
+    <p id="goal-delete-text">
+      @if (deleting()?.completedAt) {
+        Ela sai do histórico. Não dá para desfazer.
+      } @else {
+        Os investimentos ligados a ela não são apagados: eles voltam a ficar sem caixinha. Não dá
+        para desfazer.
+      }
+    </p>
+    <div class="form-actions">
+      <button class="btn-secondary" (click)="closeDelete()">Cancelar</button>
       <button
         data-confirm-delete
-        class="btn-danger"
-        style="flex: 1"
-        [disabled]="saving()"
+        class="btn-primary"
+        [attr.aria-disabled]="saving()"
         (click)="confirmDelete()"
       >
-        Excluir
+        {{ saving() ? 'Excluindo...' : 'Excluir' }}
       </button>
     </div>
   </div>
@@ -327,28 +294,24 @@
   data-complete-dialog
   class="ledger-card ledger-dialog"
   aria-labelledby="goal-complete-title"
+  aria-describedby="goal-complete-text"
   (close)="completing.set(null)"
 >
-  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem">
-    <div>
-      <h2 class="ledger-h3" id="goal-complete-title">Concluir {{ completing()?.name }}?</h2>
-      <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-md)">
-        O dinheiro reservado é liberado: os investimentos ligados voltam a ficar sem caixinha e
-        reaparecem no aviso. Nenhuma despesa é lançada.
-      </p>
-    </div>
-    <div style="display: flex; gap: 0.5rem">
-      <button data-cancel-complete class="btn-secondary" style="flex: 1" (click)="closeComplete()">
-        Cancelar
-      </button>
+  <div class="form-card">
+    <h2 class="ledger-h2" id="goal-complete-title">Concluir “{{ completing()?.name }}”?</h2>
+    <p id="goal-complete-text">
+      O dinheiro reservado é liberado: os investimentos ligados voltam a ficar sem caixinha e
+      reaparecem no aviso. Nenhuma despesa é lançada.
+    </p>
+    <div class="form-actions">
+      <button data-cancel-complete class="btn-secondary" (click)="closeComplete()">Cancelar</button>
       <button
         data-confirm-complete
         class="btn-primary"
-        style="flex: 1"
         [attr.aria-disabled]="saving()"
         (click)="confirmComplete()"
       >
-        Concluir
+        {{ saving() ? 'Concluindo...' : 'Concluir' }}
       </button>
     </div>
   </div>

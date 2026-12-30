@@ -1,13 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import {
-  Asset,
-  AssetSyncResult,
-  AssetType,
-  NetWorthSummary,
-  PluggyConnectionStatus,
-} from '../models';
+import { Asset, AssetSyncResult, AssetType, PluggyConnectionStatus } from '../models';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -18,10 +12,6 @@ export class AssetService {
   getAll(personId?: string): Observable<Asset[]> {
     const params = personId ? new HttpParams().set('personId', personId) : undefined;
     return this.http.get<Asset[]>(this.base, { params });
-  }
-
-  getNetWorth(): Observable<NetWorthSummary> {
-    return this.http.get<NetWorthSummary>(`${this.base}/net-worth`);
   }
 
   create(data: {

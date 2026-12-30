@@ -306,52 +306,23 @@
             </td>
             <td role="cell" class="tx-more">
               @if (!isPendingDelete(t.id)) {
-                <div class="tx-menu" (focusout)="closeMenuOnBlur($event)">
-                  <button
-                    class="btn-ghost tx-menu-button"
-                    data-row-focus
-                    [attr.aria-label]="'Mais ações: ' + t.description"
-                    [attr.aria-expanded]="openMenuId() === t.id"
-                    (click)="toggleMenu(t.id)"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                    >
-                      <circle cx="5" cy="12" r="1.75" />
-                      <circle cx="12" cy="12" r="1.75" />
-                      <circle cx="19" cy="12" r="1.75" />
-                    </svg>
+                <app-row-menu [label]="'Mais ações: ' + t.description">
+                  <button [attr.aria-label]="'Editar: ' + t.description" (click)="goToEdit(t.id)">
+                    Editar
                   </button>
-                  @if (openMenuId() === t.id) {
-                    <div class="tx-menu-list">
-                      <button
-                        [attr.aria-label]="'Editar: ' + t.description"
-                        (click)="goToEdit(t.id)"
-                      >
-                        Editar
-                      </button>
-                      @if (t.status === 'PAGO') {
-                        <button
-                          [attr.aria-label]="'Marcar como pendente: ' + t.description"
-                          [attr.aria-disabled]="busy()"
-                          (click)="togglePayment(t)"
-                        >
-                          Marcar como pendente
-                        </button>
-                      }
-                      <button
-                        [attr.aria-label]="'Excluir: ' + t.description"
-                        (click)="askDelete(t)"
-                      >
-                        Excluir
-                      </button>
-                    </div>
+                  @if (t.status === 'PAGO') {
+                    <button
+                      [attr.aria-label]="'Marcar como pendente: ' + t.description"
+                      [attr.aria-disabled]="busy()"
+                      (click)="togglePayment(t)"
+                    >
+                      Marcar como pendente
+                    </button>
                   }
-                </div>
+                  <button [attr.aria-label]="'Excluir: ' + t.description" (click)="askDelete(t)">
+                    Excluir
+                  </button>
+                </app-row-menu>
               }
             </td>
           </tr>

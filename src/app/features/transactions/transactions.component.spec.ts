@@ -661,8 +661,8 @@ describe('TransactionsComponent', () => {
     // Usa getComputedStyle (não offsetWidth/offsetHeight): a tabela desktop tem
     // "hidden md:block" e o viewport padrão do Karma/ChromeHeadless fica abaixo do
     // breakpoint md, então offsetWidth zeraria por causa do display:none responsivo,
-    // não pela regra de appearance que é o que este teste precisa travar.
-    it('os checkboxes de seleção têm appearance nativa, não appearance:none', () => {
+    // não pela regra global de input, que já deixou a caixa com 0x0.
+    it('os checkboxes de seleção têm caixa visível e mostram a marca quando selecionados', () => {
       fixture.detectChanges();
       httpMock
         .expectOne((r) => r.url === '/api/transactions')
@@ -673,7 +673,17 @@ describe('TransactionsComponent', () => {
         fixture.nativeElement.querySelectorAll('input[type="checkbox"]');
       expect(checkboxes.length).toBeGreaterThan(0);
       checkboxes.forEach((checkbox) => {
-        expect(getComputedStyle(checkbox).appearance).not.toBe('none');
+        const box = getComputedStyle(checkbox);
+        expect(parseFloat(box.width)).toBeGreaterThanOrEqual(16);
+        expect(parseFloat(box.height)).toBeGreaterThanOrEqual(16);
+        expect(parseFloat(box.borderTopWidth)).toBeGreaterThan(0);
+
+        const mark = getComputedStyle(checkbox, '::before');
+        checkbox.checked = false;
+        checkbox.indeterminate = false;
+        expect(mark.content).toBe('none');
+        checkbox.checked = true;
+        expect(mark.content).toBe('""');
       });
     });
 

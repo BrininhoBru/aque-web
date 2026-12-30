@@ -41,9 +41,9 @@
             <p class="dash-lead">Nenhuma conta pendente neste mês.</p>
           } @else {
             <h2 class="dash-lead">Nenhuma despesa neste mês</h2>
-            <p class="dash-muted">
+            <p class="ledger-muted">
               As contas aparecem aqui quando forem criadas em
-              <a routerLink="/transactions" class="dash-link">Lançamentos</a>.
+              <a routerLink="/transactions" class="ledger-link">Lançamentos</a>.
             </p>
           }
 
@@ -54,14 +54,14 @@
               [value]="month.totalExpensePaid"
               [max]="month.totalExpensePaid + month.totalExpensePending"
             ></progress>
-            <p class="dash-muted">
+            <p class="ledger-muted">
               Você já pagou {{ month.totalExpensePaid | brlCurrency }} das despesas do mês.
             </p>
           }
         </section>
 
         @if (otherOverdueError()) {
-          <p class="dash-muted">
+          <p class="ledger-muted">
             Não foi possível verificar se há contas vencidas em outros meses. Recarregue a página
             para tentar de novo.
           </p>
@@ -97,7 +97,7 @@
               <a
                 routerLink="/transactions"
                 [queryParams]="{ type: 'DESPESA', status: 'PENDENTE' }"
-                class="dash-link"
+                class="ledger-link"
               >
                 Ver
                 {{
@@ -113,7 +113,7 @@
                 <li class="dash-bill" data-bill>
                   <div class="dash-bill-text">
                     <span class="dash-bill-name" data-bill-name>{{ bill.description }}</span>
-                    <span class="dash-due" [class.dash-due-late]="isOverdue(bill)">{{
+                    <span class="dash-due" [class.due-late]="isOverdue(bill)">{{
                       dueLabel(bill)
                     }}</span>
                   </div>
@@ -137,23 +137,23 @@
         <section class="ledger-card dash-card">
           <div class="dash-heading">
             <h2 class="ledger-h2">Quanto cabe a cada um</h2>
-            <a routerLink="/split" class="dash-link">Configurar</a>
+            <a routerLink="/split" class="ledger-link">Configurar</a>
           </div>
           @if (splitError()) {
             <p>A divisão não carregou</p>
-            <p class="dash-muted">
+            <p class="ledger-muted">
               O resto do mês está certo. Recarregue a página para tentar de novo.
             </p>
           } @else if (!split()) {
             <p>Sem regra configurada</p>
-            <p class="dash-muted">Defina como as despesas são divididas entre as pessoas.</p>
+            <p class="ledger-muted">Defina como as despesas são divididas entre as pessoas.</p>
           } @else {
             <ul class="dash-bars">
               @for (item of split()!.items; track item.person.id) {
                 <li class="dash-bar-row">
                   <span class="dash-bar-name"
                     >{{ item.person.name }}
-                    <span class="dash-muted">{{ item.percentage }}%</span></span
+                    <span class="ledger-muted">{{ item.percentage }}%</span></span
                   >
                   <span class="dash-strong">{{ item.amount | brlCurrency }}</span>
                   <span class="dash-bar"><span [style.width.%]="item.percentage"></span></span>
@@ -168,7 +168,10 @@
           <dl class="dash-totals">
             <div>
               <dt>
-                <a routerLink="/transactions" [queryParams]="{ type: 'RECEITA' }" class="dash-link"
+                <a
+                  routerLink="/transactions"
+                  [queryParams]="{ type: 'RECEITA' }"
+                  class="ledger-link"
                   >Entra no mês</a
                 >
               </dt>
@@ -176,7 +179,10 @@
             </div>
             <div>
               <dt>
-                <a routerLink="/transactions" [queryParams]="{ type: 'DESPESA' }" class="dash-link"
+                <a
+                  routerLink="/transactions"
+                  [queryParams]="{ type: 'DESPESA' }"
+                  class="ledger-link"
                   >Sai no mês</a
                 >
               </dt>
@@ -192,7 +198,7 @@
               </dd>
             </div>
           </dl>
-          <p class="dash-muted">
+          <p class="ledger-muted">
             Até agora entraram {{ month.totalIncomePaid | brlCurrency }} e saíram
             {{ month.totalExpensePaid | brlCurrency }}. Saldo pago:
             {{ month.balancePaid | brlCurrency }}.
@@ -214,7 +220,7 @@
               track opt[0]
             ) {
               <button
-                class="btn dash-toggle"
+                class="btn btn-toggle"
                 [attr.aria-pressed]="categoryFilter() === opt[0]"
                 (click)="setCategoryFilter(opt[0])"
               >
@@ -229,14 +235,14 @@
               <a
                 routerLink="/transactions"
                 [queryParams]="{ categoryId: item.category.id }"
-                class="dash-bar-name dash-link"
+                class="dash-bar-name ledger-link"
                 >{{ item.category.name }}</a
               >
               <span class="dash-strong">{{ item.totalExpected | brlCurrency }}</span>
               <span class="dash-bar"><span [style.width.%]="item.share"></span></span>
             </li>
           } @empty {
-            <li class="dash-muted">
+            <li class="ledger-muted">
               Sem {{ categoryFilter() === 'DESPESA' ? 'despesas' : 'receitas' }} no mês.
             </li>
           }
@@ -255,7 +261,7 @@
               track opt[0]
             ) {
               <button
-                class="btn dash-toggle"
+                class="btn btn-toggle"
                 [attr.aria-pressed]="lineFilter() === opt[0]"
                 (click)="setLineFilter(opt[0])"
               >
@@ -265,7 +271,7 @@
           </div>
         </div>
         @if (evolution().length === 0) {
-          <p class="dash-muted">Sem dados de evolução para o ano.</p>
+          <p class="ledger-muted">Sem dados de evolução para o ano.</p>
         } @else {
           <apx-chart
             [series]="lineChartOptions().series"

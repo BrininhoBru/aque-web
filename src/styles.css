@@ -222,6 +222,15 @@ app-header {
   .ledger-num-lg  { font-family: var(--font-mono); font-size: 22px; line-height: 1; font-weight: 600; }
   .ledger-num-xl  { font-family: var(--font-mono); font-size: 26px; line-height: 1; font-weight: 600; }
 
+  .ledger-muted   { color: var(--color-ledger-ink-lt); }
+  .ledger-link {
+    color: var(--color-ledger-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-ledger-border-st);
+    text-underline-offset: 0.2em;
+  }
+  .ledger-link:hover { text-decoration-color: currentColor; }
+
   /* ── Card ────────────────────────────────────────────────── */
   .ledger-card {
     background: var(--color-ledger-card);
@@ -366,6 +375,15 @@ app-header {
   }
   .btn-danger:hover:not(:disabled) {
     background: var(--color-ledger-negative-bg);
+  }
+
+  /* opção ligada ou desligada, sempre com aria-pressed */
+  .btn-toggle { color: var(--color-ledger-ink-md); }
+  .btn-toggle:hover { background: var(--color-ledger-stripe); }
+  .btn-toggle[aria-pressed='true'] {
+    background: var(--color-ledger-side-on);
+    color: var(--color-ledger-ink);
+    font-weight: 600;
   }
 
   .btn-icon {
@@ -613,6 +631,12 @@ app-header {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem;
   }
+}
+
+/* fora da camada: precisa vencer a cor do componente que a usa */
+.due-late {
+  color: var(--color-ledger-negative);
+  font-weight: 600;
 }
 
 @media (max-width: 1024px) {

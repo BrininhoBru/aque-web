@@ -172,7 +172,7 @@
     <!-- os papéis são explícitos porque, em cartões, o display deixa de ser o de tabela
          e o navegador para de anunciá-la como uma -->
     <table
-      class="tx-table ledger-card"
+      class="tx-table ledger-list ledger-card"
       role="table"
       aria-label="Lançamentos do mês"
       [class.tx-selecting]="selecting()"
@@ -202,10 +202,10 @@
           ) {
             <th
               role="columnheader"
-              [class.tx-num]="col.id === 'amountExpected' || col.id === 'amountPaid'"
+              [class.list-num]="col.id === 'amountExpected' || col.id === 'amountPaid'"
               [attr.aria-sort]="ariaSort($any(col.id))"
             >
-              <button class="tx-sort" (click)="setSort($any(col.id))">
+              <button class="list-sort" (click)="setSort($any(col.id))">
                 {{ col.label }}
                 @if (sortColumn() === col.id) {
                   <svg
@@ -249,21 +249,21 @@
               </label>
             </td>
             <td role="cell" class="tx-description">
-              <span class="tx-name">{{ t.description }}</span>
-              <span class="tx-details" [class.tx-details-table-empty]="!detailsOf(t)">
+              <span class="list-name">{{ t.description }}</span>
+              <span class="list-details" [class.tx-details-table-empty]="!detailsOf(t)">
                 <!-- a coluna da categoria não existe nos cartões -->
-                <span class="tx-cell-label"
+                <span class="list-cell-label"
                   >{{ t.category.name }}{{ detailsOf(t) ? ' · ' : '' }}</span
                 >{{ detailsOf(t) }}
               </span>
             </td>
             <td role="cell" class="tx-category-name">{{ t.category.name }}</td>
             <td role="cell" class="tx-due" [class.due-late]="isOverdue(t)">{{ dueLabel(t) }}</td>
-            <td role="cell" class="tx-num tx-expected">
-              <span class="tx-cell-label">Previsto</span> {{ t.amountExpected | brlCurrency }}
+            <td role="cell" class="list-num tx-expected">
+              <span class="list-cell-label">Previsto</span> {{ t.amountExpected | brlCurrency }}
             </td>
-            <td role="cell" class="tx-num tx-paid" [class.tx-unpaid]="t.amountPaid === null">
-              <span class="tx-cell-label">Pago</span>
+            <td role="cell" class="list-num tx-paid" [class.tx-unpaid]="t.amountPaid === null">
+              <span class="list-cell-label">Pago</span>
               {{ t.amountPaid !== null ? (t.amountPaid | brlCurrency) : '—' }}
             </td>
             <td role="cell" class="tx-action">
@@ -397,16 +397,16 @@
           <th scope="col">
             {{ activeFilterCount() > 0 ? 'Totais do que está filtrado' : 'Totais do mês' }}
           </th>
-          <th scope="col" class="tx-num">Previsto</th>
-          <th scope="col" class="tx-num">Pago</th>
+          <th scope="col" class="list-num">Previsto</th>
+          <th scope="col" class="list-num">Pago</th>
         </tr>
       </thead>
       <tbody>
         @for (total of totals(); track total.label) {
           <tr>
             <th scope="row">{{ total.label }}</th>
-            <td class="tx-num">{{ total.expected | brlCurrency }}</td>
-            <td class="tx-num">{{ total.paid | brlCurrency }}</td>
+            <td class="list-num">{{ total.expected | brlCurrency }}</td>
+            <td class="list-num">{{ total.paid | brlCurrency }}</td>
           </tr>
         }
       </tbody>

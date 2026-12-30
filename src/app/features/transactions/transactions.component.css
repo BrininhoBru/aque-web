@@ -73,35 +73,9 @@
 }
 
 /* ── Tabela ──────────────────────────────────────────────── */
-.tx-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-.tx-table th,
-.tx-table td {
-  padding: 0.5rem;
-  text-align: left;
-  vertical-align: middle;
-}
-.tx-table th {
-  color: var(--color-ledger-ink-lt);
-  font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.tx-table td {
-  height: 3.625rem;
-  border-top: 1px solid var(--color-ledger-border-lt);
-}
-.tx-table .tx-num,
-.tx-totals .tx-num {
+.tx-totals .list-num {
   text-align: right;
   white-space: nowrap;
-}
-.tx-table .tx-check {
-  width: 3.25rem;
-  padding-left: 0.875rem;
 }
 .tx-check-target {
   display: grid;
@@ -115,31 +89,8 @@
   height: 1.125rem;
   cursor: pointer;
 }
-.tx-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-height: 1.75rem;
-  font-weight: inherit;
-  cursor: pointer;
-}
-.tx-sort:hover,
-[aria-sort] .tx-sort {
-  color: var(--color-ledger-ink);
-}
 .tx-description {
-  width: 34%;
   overflow-wrap: anywhere;
-}
-.tx-name {
-  display: block;
-  font-weight: 600;
-  line-height: 1.35;
-}
-.tx-details {
-  display: block;
-  color: var(--color-ledger-ink-lt);
-  font-size: 0.875rem;
 }
 .tx-category-name {
   color: var(--color-ledger-ink-lt);
@@ -159,14 +110,8 @@
   color: var(--color-ledger-ink-lt);
   font-weight: 400;
 }
-.tx-cell-label,
 .tx-details-table-empty {
   display: none;
-}
-.tx-table .tx-action {
-  width: 11.5rem;
-  padding-left: 1rem;
-  text-align: center;
 }
 .tx-status {
   display: inline-flex;
@@ -176,15 +121,30 @@
   color: var(--color-ledger-ink-lt);
   font-weight: 600;
 }
-.tx-table .tx-more {
-  width: 3.5rem;
-  padding-right: 0.75rem;
-}
-.tx-deleted .tx-name {
+.tx-deleted .list-name {
   text-decoration: line-through;
 }
-.tx-deleted :is(.tx-name, .tx-paid, .tx-expected, .due-late) {
+.tx-deleted :is(.list-name, .tx-paid, .tx-expected, .due-late) {
   color: var(--color-ledger-ink-lt);
+}
+
+@container (width > 60rem) {
+  .tx-check {
+    width: 3.25rem;
+    padding-left: 0.875rem;
+  }
+  .tx-description {
+    width: 34%;
+  }
+  .tx-action {
+    width: 11.5rem;
+    padding-left: 1rem;
+    text-align: center;
+  }
+  .tx-more {
+    width: 3.5rem;
+    padding-right: 0.75rem;
+  }
 }
 
 /* ── Menu da linha ───────────────────────────────────────── */
@@ -271,37 +231,6 @@
   .tx-select-all {
     display: inline-flex;
   }
-  .tx-table {
-    display: block;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .tx-table thead {
-    display: none;
-  }
-  .tx-table tbody {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-  .tx-table tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    align-content: flex-start;
-    gap: 0.25rem 0.5rem;
-    padding: 0.875rem 1rem;
-    border: 1px solid var(--color-ledger-border-md);
-    border-radius: var(--radius-ledger-lg);
-    background: var(--color-ledger-card);
-  }
-  .tx-table tr > td {
-    width: auto;
-    height: auto;
-    padding: 0;
-    border: 0;
-  }
   .tx-table tr > :is(.tx-check, .tx-category-name, .tx-unpaid) {
     display: none;
   }
@@ -333,12 +262,6 @@
   .tx-table tr > :is(.tx-paid, .tx-action) {
     flex-basis: 100%;
   }
-  .tx-cell-label {
-    display: inline;
-    color: var(--color-ledger-ink-lt);
-    font-size: 0.875rem;
-    font-weight: 400;
-  }
   .tx-table tr > .tx-action {
     margin-top: 0.5rem;
     text-align: left;
@@ -368,13 +291,10 @@
   .tx-card-tools > select {
     width: 100%;
   }
-  .tx-table tbody {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .tx-totals tr {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
-  .tx-totals .tx-num {
+  .tx-totals .list-num {
     min-width: 6.75rem;
   }
 }

@@ -1,7 +1,7 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AppShellComponent } from './app-shell.component';
 import { press } from '../test-helpers';
 
@@ -12,7 +12,11 @@ describe('AppShellComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppShellComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'dashboard', children: [] }]),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AppShellComponent);
@@ -26,7 +30,9 @@ describe('AppShellComponent', () => {
   // #57: o seletor de mês era `position: absolute` centrado na viewport, saía do fluxo do
   // flex e pintava por cima do toggle de tema — que ficava invisível e inclicável. Nenhum
   // teste do repo enxergava isso, porque o botão existia no DOM e estava "visível"
-  it('deve manter o toggle de tema fora da área do seletor de mês', () => {
+  it('deve manter o toggle de tema fora da área do seletor de mês', async () => {
+    await TestBed.inject(Router).navigateByUrl('/dashboard');
+    fixture.detectChanges();
     const header: HTMLElement = fixture.nativeElement.querySelector('app-header');
     const toggle = Array.from(header.querySelectorAll<HTMLElement>('button.btn-nav')).find((b) =>
       (b.getAttribute('title') ?? '').startsWith('Modo'),

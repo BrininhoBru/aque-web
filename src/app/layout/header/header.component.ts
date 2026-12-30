@@ -1,8 +1,12 @@
 import { Component, inject, computed } from '@angular/core';
+import { Router } from '@angular/router';
 import { MonthYearService } from '../../core/services/month-year.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { LayoutService } from '../layout.service';
 import { ThemeService } from '../../core/services/theme.service';
+
+// nas outras telas o mês não muda nada, e o seletor sugeriria que muda
+const MONTH_ROUTES = /^\/(dashboard|transactions|split)\b/;
 
 @Component({
   selector: 'app-header',
@@ -60,6 +64,10 @@ import { ThemeService } from '../../core/services/theme.service';
         cursor: pointer;
         transition: background 0.15s ease;
       }
+      /* sem o mês, ou com ele em linha própria, nada mais empurra o tema para a direita */
+      .header-theme {
+        margin-left: auto;
+      }
       .btn-nav:hover {
         background: var(--color-ledger-side-on);
       }
@@ -90,9 +98,6 @@ import { ThemeService } from '../../core/services/theme.service';
         .header-month-display {
           padding: 8px 0;
         }
-        .header-theme {
-          margin-left: auto;
-        }
       }
     `,
   ],
@@ -102,6 +107,11 @@ export class HeaderComponent {
   readonly auth = inject(AuthService);
   readonly layout = inject(LayoutService);
   readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+
+  readonly usesMonth = computed(() =>
+    MONTH_ROUTES.test(this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? ''),
+  );
 
   readonly monthValue = computed(() => {
     const { month, year } = this.monthYear.selected();

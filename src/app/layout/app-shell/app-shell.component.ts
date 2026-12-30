@@ -36,27 +36,27 @@ import { LayoutService } from '../layout.service';
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 1.5rem;
-        height: 3.5rem;
+        gap: 0.5rem;
+        padding: 0 2rem;
+        height: 4.5rem;
         flex-shrink: 0;
-        background: var(--color-ledger-surface);
-        border-bottom: 1px solid var(--color-ledger-border-lt);
       }
       .app-shell-main {
         flex: 1;
         overflow-y: auto;
-        padding: 2rem;
-        background: var(--color-ledger-page);
+        padding: 0.5rem 2rem 2rem;
       }
       .sidebar-backdrop {
         display: none;
       }
       @media (max-width: 767px) {
         .app-shell-header {
-          padding: 0 1rem;
+          flex-wrap: wrap;
+          height: auto;
+          padding: 0.75rem 1rem;
         }
         .app-shell-main {
-          padding: 1rem;
+          padding: 0.5rem 1rem 1.5rem;
         }
         .sidebar-backdrop {
           display: block;

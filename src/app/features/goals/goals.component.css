@@ -94,7 +94,7 @@ app-pending-assets:not(:has([data-notice])) {
   width: min(30rem, calc(100% - 2rem));
 }
 
-@media (min-width: 1181px) {
+@media (min-width: 73.8125rem) {
   .goals-columns:has([data-notice], .goals-completed) {
     grid-template-columns: minmax(0, 1fr) 21.5rem;
     grid-template-rows: auto 1fr;
@@ -112,7 +112,7 @@ app-pending-assets:not(:has([data-notice])) {
 }
 
 /* em uma coluna, as concluídas vão para o fim */
-@media (max-width: 1180px) {
+@media (max-width: 73.75rem) {
   .goals-side {
     display: contents;
   }
@@ -121,7 +121,7 @@ app-pending-assets:not(:has([data-notice])) {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
   .goals-head > button {
     width: 100%;
   }

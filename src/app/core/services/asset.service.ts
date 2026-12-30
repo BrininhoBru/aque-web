@@ -44,6 +44,11 @@ export class AssetService {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
+  /** goalId nulo marca os ativos como "não é de caixinha" */
+  setGoal(assetIds: string[], goalId: string | null): Observable<void> {
+    return this.http.put<void>(`${this.base}/goal`, { assetIds, goalId });
+  }
+
   sync(): Observable<AssetSyncResult> {
     return this.http.post<AssetSyncResult>(`${this.base}/sync`, null);
   }

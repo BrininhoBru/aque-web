@@ -100,6 +100,9 @@ export interface Asset {
   purchaseDate: string | null;
   valueDate: string | null;
   person: Person | null;
+  /** PENDING: ainda sem escolha; DISMISSED: não é de caixinha */
+  goalStatus: 'PENDING' | 'LINKED' | 'DISMISSED';
+  goalId: string | null;
 }
 
 export interface NetWorthSummary {
@@ -133,4 +136,28 @@ export interface PluggyConnectionStatus {
   lastAttemptAt: string | null;
   lastSuccessAt: string | null;
   lastError: string | null;
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  /** targetAmount, remainingAmount e monthlyAmount são nulos em caixinha sem valor alvo */
+  targetAmount: number | null;
+  targetDate: string | null;
+  savedAmount: number;
+  remainingAmount: number | null;
+  /** nulo também sem data ou com a data vencida */
+  monthlyAmount: number | null;
+  completedAt: string | null;
+}
+
+export interface GoalAvailability {
+  year: number;
+  month: number;
+  /** recebido menos pago no mês */
+  leftover: number;
+  saved: number;
+  pendingExpenses: number;
+  /** livre para guardar; pode ser negativo */
+  available: number;
 }

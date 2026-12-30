@@ -64,6 +64,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/assets/assets.component').then((m) => m.AssetsComponent),
       },
+      {
+        path: 'goals',
+        loadComponent: () =>
+          import('./features/goals/goals.component').then((m) => m.GoalsComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

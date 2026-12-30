@@ -20,6 +20,8 @@ describe('AssetService', () => {
     purchaseDate: null,
     valueDate: null,
     person: null,
+    goalStatus: 'DISMISSED',
+    goalId: null,
   };
 
   beforeEach(() => {

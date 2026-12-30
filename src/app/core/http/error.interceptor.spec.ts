@@ -5,7 +5,7 @@ import { EXPECTED_STATUS, errorInterceptor } from './error.interceptor';
 import { ToastService } from '../../shared/services/toast.service';
 
 describe('errorInterceptor com EXPECTED_STATUS', () => {
-  function toastsAfter(status: number, expected: number | null): number {
+  function toastsAfter(status: number, expected: number | 'any' | null): number {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([errorInterceptor])),
@@ -31,6 +31,10 @@ describe('errorInterceptor com EXPECTED_STATUS', () => {
 
   it('avisa em qualquer outro erro, mesmo com um status esperado', () => {
     expect(toastsAfter(500, 404)).toBe(1);
+  });
+
+  it('não avisa em erro nenhum quando a tela explica todos', () => {
+    expect(toastsAfter(500, 'any')).toBe(0);
   });
 
   it('avisa em 404 quando ninguém declarou que ele é esperado', () => {

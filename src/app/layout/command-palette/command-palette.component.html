@@ -12,17 +12,24 @@
         type="text"
         class="ledger-input command-palette-input"
         placeholder="Ir para..."
+        role="combobox"
+        aria-label="Ir para"
+        aria-expanded="true"
+        aria-controls="palette-list"
+        [attr.aria-activedescendant]="items().length > 0 ? 'palette-item-' + activeIndex() : null"
         [value]="query()"
         (input)="setQuery($any($event.target).value)"
       />
-      <div class="command-palette-list">
+      <div class="command-palette-list" id="palette-list" role="listbox" aria-label="Telas">
         @for (item of items(); track item.path; let i = $index) {
           <div
             class="command-palette-item"
+            role="option"
+            [id]="'palette-item-' + i"
+            [attr.aria-selected]="i === activeIndex()"
             [class.active]="i === activeIndex()"
             (click)="selectItem(item)"
           >
-            <span [innerHTML]="item.icon"></span>
             <span>{{ item.label }}</span>
           </div>
         }

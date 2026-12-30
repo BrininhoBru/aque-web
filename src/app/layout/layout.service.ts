@@ -1,22 +1,20 @@
 import { Injectable, signal } from '@angular/core';
 
-const DESKTOP_BREAKPOINT = 768;
+// em rem, como no CSS do menu: quem aumenta a letra do navegador também recebe a gaveta
+const NARROW_SCREEN = '(max-width: 47.9375rem)';
 
 @Injectable({ providedIn: 'root' })
 export class LayoutService {
-  readonly sidebarOpen = signal(
-    typeof window !== 'undefined' ? window.innerWidth >= DESKTOP_BREAKPOINT : true,
-  );
+  private readonly narrowScreen = window.matchMedia(NARROW_SCREEN);
+
+  /** Em tela estreita o menu é uma gaveta sobre a página, e não uma coluna ao lado. */
+  readonly isNarrow = signal(this.narrowScreen.matches);
+  readonly sidebarOpen = signal(!this.narrowScreen.matches);
 
   constructor() {
-    if (typeof window === 'undefined') return;
-
-    let debounceTimer: ReturnType<typeof setTimeout>;
-    window.addEventListener('resize', () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        this.sidebarOpen.set(window.innerWidth >= DESKTOP_BREAKPOINT);
-      }, 150);
+    this.narrowScreen.addEventListener('change', ({ matches }) => {
+      this.isNarrow.set(matches);
+      this.sidebarOpen.set(!matches);
     });
   }
 

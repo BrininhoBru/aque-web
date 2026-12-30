@@ -1,5 +1,10 @@
 <aside class="sidebar">
-  <span class="sidebar-brand">Aque</span>
+  <div class="sidebar-head">
+    <span class="sidebar-brand">Aque</span>
+    @if (layout.isNarrow()) {
+      <button data-menu-close class="btn-ghost" (click)="layout.close()">Fechar</button>
+    }
+  </div>
 
   <nav class="sidebar-nav" aria-label="Principal">
     @for (item of items; track item.path) {

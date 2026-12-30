@@ -1,4 +1,4 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MonthYearService } from '../../core/services/month-year.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -6,7 +6,14 @@ import { LayoutService } from '../layout.service';
 import { ThemeService } from '../../core/services/theme.service';
 
 // nas outras telas o mês não muda nada, e o seletor sugeriria que muda
-const MONTH_ROUTES = /^\/(dashboard|transactions|split)\b/;
+const MONTH_ROUTES = /^\/(dashboard|transactions(?!\/form)|split)\b/;
+
+// Firefox e Safari no computador não têm o seletor e mostrariam "2026-12" num campo de texto
+function supportsMonthInput(): boolean {
+  const input = document.createElement('input');
+  input.type = 'month';
+  return input.type === 'month';
+}
 
 @Component({
   selector: 'app-header',
@@ -39,9 +46,11 @@ const MONTH_ROUTES = /^\/(dashboard|transactions|split)\b/;
         border: 0;
         border-radius: var(--radius-ledger-md);
         padding: 8px;
+      }
+      input.header-month-display {
         cursor: pointer;
       }
-      .header-month-display:hover {
+      input.header-month-display:hover {
         background: var(--color-ledger-surface);
       }
       .btn-nav.btn-today {
@@ -89,7 +98,7 @@ const MONTH_ROUTES = /^\/(dashboard|transactions|split)\b/;
         background: var(--color-ledger-stripe);
         color: var(--color-ledger-ink);
       }
-      @media (max-width: 479px) {
+      @media (max-width: 29.9375rem) {
         /* linha própria: com o botão Hoje, o mês não cabe ao lado dos outros */
         .header-month {
           order: 1;
@@ -112,6 +121,16 @@ export class HeaderComponent {
   readonly usesMonth = computed(() =>
     MONTH_ROUTES.test(this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? ''),
   );
+
+  readonly hasMonthPicker = signal(supportsMonthInput());
+
+  readonly monthName = computed(() => {
+    const { month, year } = this.monthYear.selected();
+    return new Date(year, month - 1).toLocaleDateString('pt-BR', {
+      month: 'long',
+      year: 'numeric',
+    });
+  });
 
   readonly monthValue = computed(() => {
     const { month, year } = this.monthYear.selected();

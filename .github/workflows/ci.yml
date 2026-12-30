@@ -4,8 +4,9 @@ on:
   push:
     branches: [main, dev]
   pull_request:
-    # feat/visual-redesign: branch de integração do redesign (#91); sai no PR final
-    branches: [main, dev, feat/visual-redesign]
+    # feat/visual-redesign: branch de integração do redesign (#91); feat/redesign-*: PRs
+    # empilhados das etapas. As duas saem no PR final
+    branches: [main, dev, feat/visual-redesign, 'feat/redesign-*']
 
 # Padrão mínimo; cada job declara só o que precisa a mais.
 permissions:

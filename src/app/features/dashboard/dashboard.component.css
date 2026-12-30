@@ -12,7 +12,7 @@
 .dash-grid-paid {
   grid-template-columns: minmax(0, 1fr);
 }
-@media (min-width: 1181px) {
+@media (min-width: 73.8125rem) {
   .dash-grid-paid > .dash-column:last-child {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -23,6 +23,14 @@
   height: 0.75rem;
   margin: 1.125rem 0 0.625rem;
   border: 0;
+}
+.dash-split-total {
+  margin-bottom: 0.75rem;
+}
+.dash-failed {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
 }
 .dash-strong {
   font-weight: 600;
@@ -124,12 +132,12 @@
   font-weight: 700;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 73.75rem) {
   .dash-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
   .dash-notice {
     padding: 0.875rem 1.25rem;
   }

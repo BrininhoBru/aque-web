@@ -62,7 +62,12 @@ type CategoryFilter = 'DESPESA' | 'RECEITA';
 type LineFilter = 'EXPECTED' | 'PAID';
 
 const VISIBLE_BILLS = 6;
-const SPLIT_FAILED = 'failed';
+const FAILED = 'failed';
+
+// 0,1 + 0,2 passa de 0,3 em ponto flutuante, e um saldo zero viraria "Deve faltar"
+function toCents(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
 
 const MONTH_LABELS = [
   'Jan',
@@ -91,6 +96,7 @@ export class DashboardComponent {
   private readonly dashboardService = inject(DashboardService);
   private readonly transactionService = inject(TransactionService);
   private readonly toast = inject(ToastService);
+  private readonly brl = new BrlCurrencyPipe();
   private readonly theme = inject(ThemeService);
   readonly monthYear = inject(MonthYearService);
 
@@ -101,6 +107,8 @@ export class DashboardComponent {
   readonly evolution = signal<MonthEvolution[]>([]);
   readonly split = signal<SplitResult | null>(null);
   readonly splitError = signal(false);
+  readonly byCategoryError = signal(false);
+  readonly evolutionError = signal(false);
   readonly transactions = signal<Transaction[]>([]);
   readonly allPendingExpenses = signal<Transaction[]>([]);
   readonly otherOverdueError = signal(false);
@@ -108,7 +116,20 @@ export class DashboardComponent {
   readonly categoryFilter = signal<CategoryFilter>('DESPESA');
   readonly lineFilter = signal<LineFilter>('EXPECTED');
 
-  readonly balanceExpectedPositive = computed(() => (this.summary()?.balanceExpected ?? 0) >= 0);
+  // pago mais pendente, e não o previsto: a conta paga por outro valor já mudou o mês, e só
+  // assim "Sai no mês" bate com o que falta e o que já foi pago, no cartão ao lado
+  readonly closing = computed(() => {
+    const month = this.summary();
+    if (!month) return null;
+    const income = toCents(month.totalIncomePaid + month.totalIncomePending);
+    const expense = toCents(month.totalExpensePaid + month.totalExpensePending);
+    return {
+      income,
+      expense,
+      balance: toCents(income - expense),
+      aboveExpected: toCents(expense - month.totalExpenseExpected),
+    };
+  });
 
   private readonly pageTitle = viewChild.required<ElementRef<HTMLElement>>('pageTitle');
   private readonly billsTitle = viewChild<ElementRef<HTMLElement>>('billsTitle');
@@ -163,7 +184,6 @@ export class DashboardComponent {
     const theme = chartTheme(this.theme.dark());
     const evo = this.evolution();
     const isPaid = this.lineFilter() === 'PAID';
-    const currentMonth = this.monthYear.month();
 
     const incomeData = evo.map((e) => (isPaid ? e.totalIncomePaid : e.totalIncomeExpected));
     const expenseData = evo.map((e) => (isPaid ? e.totalExpensePaid : e.totalExpenseExpected));
@@ -205,7 +225,6 @@ export class DashboardComponent {
         },
         axisBorder: { show: false },
         axisTicks: { show: false },
-        // Destaca mês atual
         crosshairs: { show: true },
       },
       yaxis: {
@@ -264,13 +283,13 @@ export class DashboardComponent {
   load(year: number, month: number, { silent = false } = {}): void {
     const requestId = this.requestGuard.next();
     if (!silent) this.loading.set(true);
-    this.splitError.set(false);
     this.loadError.set(false);
 
     forkJoin({
       summary: this.dashboardService.getSummary(year, month),
-      byCategory: this.dashboardService.getByCategory(year, month),
-      evolution: this.dashboardService.getEvolution(year),
+      // nenhum dos dois impede de ver o que falta pagar
+      byCategory: this.dashboardService.getByCategory(year, month).pipe(catchError(() => of(null))),
+      evolution: this.dashboardService.getEvolution(year).pipe(catchError(() => of(null))),
       transactions: this.transactionService.getAll({ year, month }),
       // sem mês: é de onde saem as vencidas dos outros meses
       // falhar aqui só afeta o aviso, não o mês
@@ -281,19 +300,19 @@ export class DashboardComponent {
       // split configurado (404) não pode invalidar summary/byCategory/evolution
       split: this.dashboardService
         .getSplit(year, month)
-        .pipe(
-          catchError((error: HttpErrorResponse) => of(error.status === 404 ? null : SPLIT_FAILED)),
-        ),
+        .pipe(catchError((error: HttpErrorResponse) => of(error.status === 404 ? null : FAILED))),
     }).subscribe({
       next: (data) => {
         if (!this.requestGuard.isCurrent(requestId)) return; // resposta obsoleta, ignora
         this.summary.set(data.summary);
-        this.byCategory.set(data.byCategory);
-        this.evolution.set(data.evolution);
+        this.byCategory.set(data.byCategory ?? []);
+        this.byCategoryError.set(data.byCategory === null);
+        this.evolution.set(data.evolution ?? []);
+        this.evolutionError.set(data.evolution === null);
         this.transactions.set(data.transactions);
         this.allPendingExpenses.set(data.allPending ?? []);
         this.otherOverdueError.set(data.allPending === null);
-        const isSplitFailed = data.split === SPLIT_FAILED;
+        const isSplitFailed = data.split === FAILED;
         this.split.set(isSplitFailed ? null : (data.split as SplitResult | null));
         // só aqui, depois da proteção: a falha atrasada de outro mês não pode marcar o atual
         this.splitError.set(isSplitFailed);
@@ -339,7 +358,7 @@ export class DashboardComponent {
   private offerUndo(bill: Transaction): void {
     this.dismissUndo();
     const toastId = this.toast.actionable(
-      `${bill.description}: lançamento marcado como pago.`,
+      `${bill.description}: lançamento marcado como pago, ${this.brl.transform(bill.amountExpected)}.`,
       'success',
       { label: 'Desfazer', onClick: () => this.undoPayment(bill) },
       { sticky: true },
@@ -365,6 +384,12 @@ export class DashboardComponent {
       next: () => this.reload(),
       error: () => {}, // o errorInterceptor já mostra o erro
     });
+  }
+
+  // o botão some quando der certo, e o foco do teclado sumiria com ele
+  retry(): void {
+    this.focusHeading(true);
+    this.load(this.monthYear.year(), this.monthYear.month(), { silent: !this.loadError() });
   }
 
   private reload(): void {

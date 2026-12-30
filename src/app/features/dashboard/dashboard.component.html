@@ -18,9 +18,7 @@
     <div class="ledger-card ledger-empty" role="alert">
       <p class="ledger-empty-title">O mês não carregou</p>
       <p class="ledger-empty-desc">Não foi possível buscar o resumo deste mês.</p>
-      <button class="btn-secondary" (click)="load(monthYear.year(), monthYear.month())">
-        Tentar de novo
-      </button>
+      <button class="btn-secondary" (click)="retry()">Tentar de novo</button>
     </div>
   }
 
@@ -41,6 +39,13 @@
             <p class="ledger-lead">Nenhuma conta pendente neste mês.</p>
           } @else {
             <h2 class="ledger-lead">Nenhuma despesa neste mês</h2>
+            @if (!split() && !splitError()) {
+              <p>
+                Para começar, cadastre
+                <a routerLink="/persons" class="ledger-link">quem divide as contas</a> e
+                <a routerLink="/recurring" class="ledger-link">o que se repete todo mês</a>.
+              </p>
+            }
             <p class="ledger-muted">
               As contas aparecem aqui quando forem criadas em
               <a routerLink="/transactions" class="ledger-link">Lançamentos</a>.
@@ -61,10 +66,10 @@
         </section>
 
         @if (otherOverdueError()) {
-          <p class="ledger-muted">
-            Não foi possível verificar se há contas vencidas em outros meses. Recarregue a página
-            para tentar de novo.
-          </p>
+          <div class="dash-failed">
+            <p>Não foi possível verificar se há contas vencidas em outros meses.</p>
+            <button class="btn-secondary" data-retry (click)="retry()">Tentar de novo</button>
+          </div>
         }
 
         @if (otherOverdueMonths().length > 0) {
@@ -140,14 +145,17 @@
             <a routerLink="/split" class="ledger-link">Configurar</a>
           </div>
           @if (splitError()) {
-            <p>A divisão não carregou</p>
-            <p class="ledger-muted">
-              O resto do mês está certo. Recarregue a página para tentar de novo.
-            </p>
+            <div class="dash-failed">
+              <p>A divisão não carregou. O resto do mês está certo.</p>
+              <button class="btn-secondary" data-retry (click)="retry()">Tentar de novo</button>
+            </div>
           } @else if (!split()) {
             <p>Sem regra configurada</p>
             <p class="ledger-muted">Defina como as despesas são divididas entre as pessoas.</p>
           } @else {
+            <p class="ledger-muted dash-split-total">
+              Do total previsto de {{ split()!.totalExpenseExpected | brlCurrency }}.
+            </p>
             <ul class="share-bars">
               @for (item of split()!.items; track item.person.id) {
                 <li class="share-bar-row">
@@ -165,39 +173,48 @@
 
         <section class="ledger-card ledger-panel" data-section="balance">
           <h2 class="ledger-h2">Se tudo for pago</h2>
-          <dl class="dash-totals">
-            <div>
-              <dt>
-                <a
-                  routerLink="/transactions"
-                  [queryParams]="{ type: 'RECEITA' }"
-                  class="ledger-link"
-                  >Entra no mês</a
-                >
-              </dt>
-              <dd>{{ month.totalIncomeExpected | brlCurrency }}</dd>
-            </div>
-            <div>
-              <dt>
-                <a
-                  routerLink="/transactions"
-                  [queryParams]="{ type: 'DESPESA' }"
-                  class="ledger-link"
-                  >Sai no mês</a
-                >
-              </dt>
-              <dd>{{ month.totalExpenseExpected | brlCurrency }}</dd>
-            </div>
-            <div class="dash-result" [class.dash-result-short]="!balanceExpectedPositive()">
-              <dt>{{ balanceExpectedPositive() ? 'Deve sobrar' : 'Deve faltar' }}</dt>
-              <dd>
+          @if (closing(); as closing) {
+            <dl class="dash-totals">
+              <div>
+                <dt>
+                  <a
+                    routerLink="/transactions"
+                    [queryParams]="{ type: 'RECEITA' }"
+                    class="ledger-link"
+                    >Entra no mês</a
+                  >
+                </dt>
+                <dd>{{ closing.income | brlCurrency }}</dd>
+              </div>
+              <div>
+                <dt>
+                  <a
+                    routerLink="/transactions"
+                    [queryParams]="{ type: 'DESPESA' }"
+                    class="ledger-link"
+                    >Sai no mês</a
+                  >
+                </dt>
+                <dd>{{ closing.expense | brlCurrency }}</dd>
+              </div>
+              <div class="dash-result" [class.dash-result-short]="closing.balance < 0">
+                <dt>{{ closing.balance < 0 ? 'Deve faltar' : 'Deve sobrar' }}</dt>
+                <dd>
+                  {{ (closing.balance < 0 ? -closing.balance : closing.balance) | brlCurrency }}
+                </dd>
+              </div>
+            </dl>
+            @if (closing.aboveExpected !== 0) {
+              <p class="ledger-muted">
+                As despesas estão
                 {{
-                  (balanceExpectedPositive() ? month.balanceExpected : -month.balanceExpected)
+                  (closing.aboveExpected < 0 ? -closing.aboveExpected : closing.aboveExpected)
                     | brlCurrency
                 }}
-              </dd>
-            </div>
-          </dl>
+                {{ closing.aboveExpected < 0 ? 'abaixo' : 'acima' }} do previsto.
+              </p>
+            }
+          }
           <p class="ledger-muted">
             Até agora entraram {{ month.totalIncomePaid | brlCurrency }} e saíram
             {{ month.totalExpensePaid | brlCurrency }}. Saldo pago:
@@ -229,24 +246,31 @@
             }
           </div>
         </div>
-        <ul class="share-bars">
-          @for (item of categoryBars(); track item.category.id) {
-            <li class="share-bar-row">
-              <a
-                routerLink="/transactions"
-                [queryParams]="{ categoryId: item.category.id }"
-                class="share-bar-name ledger-link"
-                >{{ item.category.name }}</a
-              >
-              <span class="dash-strong">{{ item.totalExpected | brlCurrency }}</span>
-              <span class="share-bar"><span [style.width.%]="item.share"></span></span>
-            </li>
-          } @empty {
-            <li class="ledger-muted">
-              Sem {{ categoryFilter() === 'DESPESA' ? 'despesas' : 'receitas' }} no mês.
-            </li>
-          }
-        </ul>
+        @if (byCategoryError()) {
+          <div class="dash-failed">
+            <p>As categorias não carregaram. O resto do mês está certo.</p>
+            <button class="btn-secondary" data-retry (click)="retry()">Tentar de novo</button>
+          </div>
+        } @else {
+          <ul class="share-bars">
+            @for (item of categoryBars(); track item.category.id) {
+              <li class="share-bar-row">
+                <a
+                  routerLink="/transactions"
+                  [queryParams]="{ categoryId: item.category.id }"
+                  class="share-bar-name ledger-link"
+                  >{{ item.category.name }}</a
+                >
+                <span class="dash-strong">{{ item.totalExpected | brlCurrency }}</span>
+                <span class="share-bar"><span [style.width.%]="item.share"></span></span>
+              </li>
+            } @empty {
+              <li class="ledger-muted">
+                Sem {{ categoryFilter() === 'DESPESA' ? 'despesas' : 'receitas' }} no mês.
+              </li>
+            }
+          </ul>
+        }
       </section>
 
       <section class="ledger-card ledger-panel">
@@ -270,7 +294,12 @@
             }
           </div>
         </div>
-        @if (evolution().length === 0) {
+        @if (evolutionError()) {
+          <div class="dash-failed">
+            <p>A evolução não carregou. O resto do mês está certo.</p>
+            <button class="btn-secondary" data-retry (click)="retry()">Tentar de novo</button>
+          </div>
+        } @else if (evolution().length === 0) {
           <p class="ledger-muted">Sem dados de evolução para o ano.</p>
         } @else {
           <apx-chart

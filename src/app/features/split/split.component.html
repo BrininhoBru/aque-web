@@ -73,7 +73,7 @@
     @if (items().length > 0) {
       <div class="ledger-card" style="display: flex; flex-direction: column; gap: 0">
         <!-- Total de despesas do mês -->
-        <div class="ledger-card-header">
+        <div class="ledger-card-header" style="flex-wrap: wrap; gap: 0.75rem">
           <div>
             <p class="ledger-label" style="margin-bottom: 2px">Total de despesas previstas</p>
             @if (expensesError()) {

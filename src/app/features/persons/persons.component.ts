@@ -36,7 +36,7 @@ const MAX_NAME_LENGTH = 100;
     .person-skeleton {
       height: 8.5rem;
     }
-    @media (max-width: 640px) {
+    @media (max-width: 40rem) {
       .person-list {
         padding-inline: 1.25rem;
       }

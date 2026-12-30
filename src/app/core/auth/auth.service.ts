@@ -32,6 +32,9 @@ export class AuthService {
   });
   readonly token = this._token.asReadonly();
 
+  /** A volta ao login foi por sessão vencida, e não por "Sair". */
+  readonly sessionEnded = signal(false);
+
   login(username: string, password: string): Observable<LoginResponse> {
     return this.http
       .post<LoginResponse>(
@@ -44,6 +47,7 @@ export class AuthService {
         tap((res) => {
           localStorage.setItem(TOKEN_KEY, res.token);
           this._token.set(res.token);
+          this.sessionEnded.set(false);
         }),
       );
   }
@@ -51,7 +55,13 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     this._token.set(null);
+    this.sessionEnded.set(false);
     this.router.navigate(['/login']);
+  }
+
+  expireSession(): void {
+    this.logout();
+    this.sessionEnded.set(true);
   }
 
   getToken(): string | null {

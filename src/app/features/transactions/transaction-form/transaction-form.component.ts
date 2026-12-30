@@ -78,6 +78,9 @@ export class TransactionFormComponent implements OnInit {
 
   readonly transactionForm = form(this.model, (f) => {
     required(f.description, { message: 'Descrição obrigatória' });
+    validate(f.description, ({ value }) =>
+      value() && !value().trim() ? { kind: 'blank', message: 'Descrição obrigatória' } : undefined,
+    );
     required(f.categoryId, { message: 'Categoria obrigatória' });
     required(f.referencePeriod, { message: 'Mês de referência obrigatório' });
     validate(f.referencePeriod, ({ value }) => {
@@ -97,8 +100,8 @@ export class TransactionFormComponent implements OnInit {
     min(f.amountExpected, 0.01, { message: 'Valor previsto deve ser positivo' });
     validate(f.amountPaid, ({ value }) => {
       const v = value();
-      return v != null && v < 0
-        ? { kind: 'negative', message: 'Valor pago não pode ser negativo' }
+      return v != null && v <= 0
+        ? { kind: 'positive', message: 'Valor pago deve ser maior que zero' }
         : undefined;
     });
   });
@@ -179,8 +182,6 @@ export class TransactionFormComponent implements OnInit {
 
     const data = this.model();
     const [referenceYear, referenceMonth] = data.referencePeriod.split('-').map(Number);
-    const amountPaid = data.amountPaid && data.amountPaid > 0 ? data.amountPaid : null;
-
     const payload: TransactionPayload = {
       description: data.description,
       categoryId: data.categoryId,
@@ -188,7 +189,7 @@ export class TransactionFormComponent implements OnInit {
       referenceMonth,
       referenceYear,
       amountExpected: data.amountExpected!, // obrigatório: formValid já garantiu
-      amountPaid,
+      amountPaid: data.amountPaid,
       dueDate: data.dueDate || null,
     };
 

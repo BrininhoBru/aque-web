@@ -128,5 +128,19 @@ describe('AuthService', () => {
       expect(service.isAuthenticated()).toBeFalse();
       expect(service.getToken()).toBeNull();
     });
+
+    it('deve lembrar que a sessão venceu até a pessoa entrar ou sair por conta própria', () => {
+      service.expireSession();
+      expect(service.sessionEnded()).toBeTrue();
+      expect(service.getToken()).toBeNull();
+
+      service.login('admin', '123').subscribe();
+      http.expectOne('/api/auth/login').flush({ token: 'token-valido', expiresIn: 3600 });
+      expect(service.sessionEnded()).toBeFalse();
+
+      service.expireSession();
+      service.logout();
+      expect(service.sessionEnded()).toBeFalse();
+    });
   });
 });

@@ -6,6 +6,9 @@ import { DashboardSummary, CategoryTotal, MonthEvolution, SplitResult } from '..
 import { EXPECTED_STATUS } from '../http/error.interceptor';
 import { environment } from '../../../environments/environment';
 
+// a falha destes aparece no próprio cartão, e o aviso geral só repetiria
+const explainedOnCard = () => new HttpContext().set(EXPECTED_STATUS, 'any');
+
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private readonly http = inject(HttpClient);
@@ -44,17 +47,21 @@ export class DashboardService {
     type?: 'RECEITA' | 'DESPESA',
   ): Observable<CategoryTotal[]> {
     const params = type ? new HttpParams().set('type', type) : undefined;
-    return this.http.get<CategoryTotal[]>(`${this.base}/by-category/${year}/${month}`, { params });
+    return this.http.get<CategoryTotal[]>(`${this.base}/by-category/${year}/${month}`, {
+      params,
+      context: explainedOnCard(),
+    });
   }
 
   getEvolution(year: number): Observable<MonthEvolution[]> {
-    return this.http.get<MonthEvolution[]>(`${this.base}/evolution/${year}`);
+    return this.http.get<MonthEvolution[]>(`${this.base}/evolution/${year}`, {
+      context: explainedOnCard(),
+    });
   }
 
   getSplit(year: number, month: number): Observable<SplitResult> {
     return this.http.get<SplitResult>(`${this.base}/split/${year}/${month}`, {
-      // 404 é o mês sem regra de divisão, não uma falha
-      context: new HttpContext().set(EXPECTED_STATUS, 404),
+      context: explainedOnCard(),
     });
   }
 }

@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Goal, GoalAvailability } from '../models';
+import { EXPECTED_STATUS } from '../http/error.interceptor';
 import { environment } from '../../../environments/environment';
 
 export interface GoalPayload {
@@ -36,7 +37,10 @@ export class GoalService {
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+    return this.http.delete<void>(`${this.base}/${id}`, {
+      // a janela de exclusão explica qualquer falha
+      context: new HttpContext().set(EXPECTED_STATUS, 'any'),
+    });
   }
 
   reorder(goalIds: string[]): Observable<void> {

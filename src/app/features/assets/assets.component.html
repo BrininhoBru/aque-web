@@ -279,6 +279,9 @@
         Ele sai do patrimônio{{ asset.goalId ? ' e da caixinha em que está' : '' }}. Não dá para
         desfazer.
       </p>
+      @if (deleteError()) {
+        <p class="ledger-error" role="alert">Não foi possível excluir. Tente de novo.</p>
+      }
       <div class="form-actions">
         <button
           class="btn-secondary"

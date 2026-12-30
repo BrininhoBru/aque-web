@@ -11,7 +11,7 @@
     <button
       class="btn-secondary tx-head-generate"
       (click)="generateRecurring()"
-      [disabled]="generating() || deletePending()"
+      [attr.aria-disabled]="generating() || deletePending()"
       [title]="deletePending() ? 'Aguarde a exclusão terminar' : ''"
     >
       {{ generating() ? 'Gerando...' : 'Gerar Recorrentes' }}

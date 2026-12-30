@@ -193,7 +193,19 @@ ajustar um elemento específico no navegador, usar `/impeccable live`.
 /impeccable critique transactions
 ```
 
-A segunda crítica compara com a da etapa 1. Depois, num PR separado e sem mudança visual, renomear os
+Plano aprovado, em três grupos:
+
+1. **Navegação e acessibilidade:** gaveta do menu prende o foco e fecha com Esc; título por tela; nome no
+   campo de mês; medidas e pontos de quebra em `rem`, para quem aumenta a letra do navegador.
+2. **Quando algo dá errado:** aviso ao abrir uma tela sem conexão; login explica a sessão vencida; falha
+   ao excluir em Patrimônio e Metas aparece na janela; mês escolhido sobrevive a recarregar.
+3. **Acabamento:** ícone da aba, alto contraste do sistema, licenças das fontes, sobra do exemplo do
+   Angular, notas internas e primeiros passos no Dashboard vazio.
+
+Conferência no Firefox e roteiro de escuta em `docs/screen-reader-script.md`. O Safari fica sem teste.
+
+A segunda crítica compara com a da etapa 1. Resultado, antes das correções que ela pediu: Dashboard de 19
+para 26 de 40, Lançamentos de 18 para 26. Depois, num PR separado e sem mudança visual, renomear os
 tokens e classes `ledger-*` (cerca de 590 ocorrências em `src/app`).
 
 ## Abordagem

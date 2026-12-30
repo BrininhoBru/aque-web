@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { DashboardComponent } from './dashboard.component';
-import { DashboardSummary, Transaction } from '../../core/models';
+import { DashboardSummary, SplitResult, Transaction } from '../../core/models';
 import { ToastService } from '../../shared/services/toast.service';
 
 function summary(overrides: Partial<DashboardSummary>): DashboardSummary {
@@ -41,6 +41,9 @@ function bill(overrides: Partial<Transaction>): Transaction {
 }
 
 describe('DashboardComponent', () => {
+  // o mês escolhido fica na sessão do navegador e passaria para o teste seguinte
+  afterEach(() => sessionStorage.clear());
+
   let component: DashboardComponent;
   let fixture: ComponentFixture<DashboardComponent>;
   let httpMock: HttpTestingController;
@@ -73,22 +76,6 @@ describe('DashboardComponent', () => {
 
   it('deve criar o componente', () => {
     expect(component).toBeTruthy();
-  });
-
-  describe('balanceExpectedPositive()', () => {
-    it('é true quando ainda não carregou nada (default 0)', () => {
-      expect(component.balanceExpectedPositive()).toBeTrue();
-    });
-
-    it('é true quando o saldo é positivo ou zero', () => {
-      component.summary.set(summary({ balanceExpected: 0 }));
-      expect(component.balanceExpectedPositive()).toBeTrue();
-    });
-
-    it('é false quando o saldo é negativo', () => {
-      component.summary.set(summary({ balanceExpected: -100 }));
-      expect(component.balanceExpectedPositive()).toBeFalse();
-    });
   });
 
   describe('load() — mês sem regra de divisão configurada', () => {
@@ -194,7 +181,7 @@ describe('DashboardComponent', () => {
       };
     }
 
-    function succeed(requests = takeRequests(), totalIncomeExpected = 111): void {
+    function succeed(requests = takeRequests(), totalIncomePaid = 111): void {
       requests.byCategory.flush([]);
       requests.evolution.flush([]);
       requests.transactions.flush([]);
@@ -203,7 +190,7 @@ describe('DashboardComponent', () => {
         totalExpenseExpected: 50,
         items: [{ person: { id: 'p1', name: 'Ana' }, percentage: 100, amount: 50 }],
       });
-      requests.summary.flush(summary({ totalIncomeExpected }));
+      requests.summary.flush(summary({ totalIncomePaid }));
       fixture.detectChanges();
     }
 
@@ -243,10 +230,39 @@ describe('DashboardComponent', () => {
       fail();
       alert()!.querySelector('button')!.click();
       fixture.detectChanges();
+      expect(document.activeElement).toBe(page().querySelector('h1'));
       succeed(takeRequests(), 222);
 
       expect(alert()).toBeNull();
       expect(page().textContent).toContain('222,00');
+    });
+
+    it('mantém o mês quando só as categorias e a evolução falham, e recarrega no botão', () => {
+      const requests = takeRequests();
+      requests.byCategory.flush('erro', serverError);
+      requests.evolution.flush('erro', serverError);
+      requests.split.flush('erro', serverError);
+      requests.transactions.flush([]);
+      requests.allPending.flush('erro', serverError);
+      requests.summary.flush(summary({ totalIncomePaid: 111 }));
+      fixture.detectChanges();
+
+      expect(alert()).toBeNull();
+      expect(page().textContent).toContain('111,00');
+      expect(page().textContent).toContain('As categorias não carregaram');
+      expect(page().textContent).toContain('A evolução não carregou');
+      expect(page().textContent).not.toContain('Sem despesas no mês');
+
+      const retries = page().querySelectorAll<HTMLButtonElement>('[data-retry]');
+      expect(retries.length).toBe(4);
+      retries[0].click();
+      fixture.detectChanges();
+      // a tela não pisca nem finge que está tudo certo enquanto espera
+      expect(component.loading()).toBeFalse();
+      expect(page().textContent).not.toContain('Sem regra configurada');
+      succeed();
+      expect(page().querySelector('[data-retry]')).toBeNull();
+      expect(document.activeElement).toBe(page().querySelector('h1'));
     });
 
     it('ignora a resposta antiga que chega depois da falha', () => {
@@ -266,7 +282,7 @@ describe('DashboardComponent', () => {
       requests.evolution.flush([]);
       requests.transactions.flush([]);
       requests.allPending.flush([]);
-      requests.summary.flush(summary({ totalIncomeExpected: 111 }));
+      requests.summary.flush(summary({ totalIncomePaid: 111 }));
       fixture.detectChanges();
 
       expect(alert()).toBeNull();
@@ -312,6 +328,11 @@ describe('DashboardComponent', () => {
 
       expect(page().textContent).not.toContain('Sem regra configurada');
       expect(page().textContent).toContain('Ana');
+    });
+
+    it('diz de qual total sai a parte de cada pessoa', () => {
+      succeed();
+      expect(page().textContent!.replace(/\s+/g, ' ')).toContain('Do total previsto de R$ 50,00.');
     });
   });
 
@@ -476,6 +497,19 @@ describe('DashboardComponent', () => {
       expect(section('pending').textContent).toContain('Nenhuma despesa neste mês');
     });
 
+    it('mostra por onde começar enquanto a casa não tem divisão', () => {
+      open([], { totalExpenseExpected: 0, totalExpensePaid: 0 });
+      const paths = () =>
+        [...section('pending').querySelectorAll('a')].map((a) => a.getAttribute('href'));
+      component.split.set({ persons: [] } as unknown as SplitResult);
+      fixture.detectChanges();
+      expect(paths()).toEqual(['/transactions']);
+
+      component.split.set(null);
+      fixture.detectChanges();
+      expect(paths()).toEqual(['/persons', '/recurring', '/transactions']);
+    });
+
     it('mostra as primeiras seis e leva ao resto em Lançamentos já filtrado', () => {
       open(Array.from({ length: 8 }, (_, i) => bill({ id: String(i), description: `Conta ${i}` })));
       const link = section('bills').querySelector('a')!;
@@ -529,7 +563,7 @@ describe('DashboardComponent', () => {
       jasmine.clock().tick(60_000);
 
       expect(toast.toasts().map((t) => t.message)).toEqual([
-        'Conta y: lançamento marcado como pago.',
+        'Conta y: lançamento marcado como pago, R$\u00a0100,00.',
       ]);
 
       fixture.destroy();
@@ -568,8 +602,38 @@ describe('DashboardComponent', () => {
       expect(component.payingId()).toBeNull();
     });
 
+    it('soma o que já foi pago com o que falta, e diz quanto isso difere do previsto', () => {
+      const balance = () => section('balance').textContent!.replace(/\s+/g, ' ');
+      open([], {
+        totalIncomePaid: 900.1,
+        totalIncomePending: 100.2,
+        totalExpenseExpected: 500,
+        totalExpensePaid: 320.4,
+        totalExpensePending: 200,
+        balanceExpected: 1,
+      });
+      expect(balance()).toContain('Entra no mêsR$ 1.000,30');
+      expect(balance()).toContain('Sai no mêsR$ 520,40');
+      expect(balance()).toContain('Deve sobrar R$ 479,90');
+      expect(balance()).toContain('As despesas estão R$ 20,40 acima do previsto.');
+
+      component.summary.update((s) => ({ ...s!, totalExpenseExpected: 530.4 }));
+      fixture.detectChanges();
+      expect(balance()).toContain('As despesas estão R$ 10,00 abaixo do previsto.');
+
+      component.summary.update((s) => ({ ...s!, totalExpenseExpected: 520.4 }));
+      fixture.detectChanges();
+      expect(balance()).not.toContain('do previsto');
+    });
+
+    it('não diz que falta dinheiro quando a conta fecha em zero', () => {
+      // 0,1 + 0,2 passa de 0,3 na conta do computador
+      open([], { totalIncomePaid: 0.3, totalExpensePaid: 0.1, totalExpensePending: 0.2 });
+      expect(section('balance').textContent).toContain('Deve sobrar');
+    });
+
     it('diz quanto falta, em palavras, quando as despesas passam das receitas', () => {
-      open([], { balanceExpected: -120 });
+      open([], { totalIncomePaid: 100, totalExpensePaid: 50, totalExpensePending: 170 });
 
       expect(section('balance').textContent).toContain('Deve faltar');
       expect(section('balance').textContent).toContain('120,00');

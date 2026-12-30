@@ -3,6 +3,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
@@ -21,7 +22,7 @@ import { notBlank } from '../../shared/validators/not-blank.validator';
   styleUrl: './login.component.css',
 })
 export class LoginComponent {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
@@ -44,6 +45,8 @@ export class LoginComponent {
     // o atributo autofocus só vale na carga da página, não ao chegar aqui por "Sair"
     afterNextRender(() => this.formElement().nativeElement.querySelector('input')?.focus());
   }
+
+  readonly showSessionEnded = computed(() => this.auth.sessionEnded() && !this.errorMessage());
 
   hasError(field: { touched(): boolean; invalid(): boolean }): boolean {
     return field.touched() && field.invalid();

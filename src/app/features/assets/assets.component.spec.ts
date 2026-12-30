@@ -458,16 +458,22 @@ describe('AssetsComponent', () => {
       expect(document.activeElement).toBe(query('h1'));
     });
 
-    it('deve fechar e manter o ativo quando excluir falha', () => {
+    it('deve continuar na janela e dizer que não excluiu quando falha', () => {
       spyOn(console, 'error');
       button('Excluir: COFRE').click();
       button('Excluir').click();
       http.expectOne('/api/assets/1').flush({}, { status: 500, statusText: 'Erro' });
 
-      expect(query<HTMLDialogElement>('[data-delete-dialog]').open).toBeFalse();
-      expect(texts('[data-asset-row]').length).toBe(1);
-      button('Excluir: COFRE').click();
+      expect(query<HTMLDialogElement>('[data-delete-dialog]').open).toBeTrue();
+      expect(clean(query('[data-delete-dialog] [role="alert"]'))).toBe(
+        'Não foi possível excluir. Tente de novo.',
+      );
       expect(button('Excluir').getAttribute('aria-disabled')).toBe('false');
+      expect(texts('[data-asset-row]').length).toBe(1);
+
+      query('[data-delete-dialog] .btn-secondary').click();
+      button('Excluir: COFRE').click();
+      expect(query('[data-delete-dialog] [role="alert"]')).toBeNull();
     });
   });
 

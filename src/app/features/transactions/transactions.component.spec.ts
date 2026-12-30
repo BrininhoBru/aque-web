@@ -28,6 +28,9 @@ function tx(overrides: Partial<Transaction>): Transaction {
 }
 
 describe('TransactionsComponent', () => {
+  // o mês escolhido fica na sessão do navegador e passaria para o teste seguinte
+  afterEach(() => sessionStorage.clear());
+
   let component: TransactionsComponent;
   let fixture: ComponentFixture<TransactionsComponent>;
   let httpMock: HttpTestingController;
@@ -579,7 +582,7 @@ describe('TransactionsComponent', () => {
       flushPayment('1');
       flushReload();
 
-      expect(lastToast().message).toBe('X: lançamento marcado como pago.');
+      expect(lastToast().message).toBe('X: lançamento marcado como pago, R$\u00a00,00.');
       lastToast().action!.onClick();
       expect(flushPayment('1')).toEqual({ amountPaid: null });
       flushReload();
@@ -592,7 +595,9 @@ describe('TransactionsComponent', () => {
         flushReload();
       }
 
-      expect(toasts().map((t) => t.message)).toEqual(['2: lançamento marcado como pago.']);
+      expect(toasts().map((t) => t.message)).toEqual([
+        '2: lançamento marcado como pago, R$\u00a0100,00.',
+      ]);
     });
 
     it('retira o "Desfazer" ao sair da tela', () => {
@@ -733,7 +738,8 @@ describe('TransactionsComponent', () => {
 
       httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
 
-      expect(component.selectedIds().size).toBe(0);
+      // a que falhou continua selecionada, para tentar de novo sem procurar
+      expect([...component.selectedIds()]).toEqual(['1']);
     });
 
     it('não reenvia a conta já paga, que mantém o valor real diferente do previsto', () => {
@@ -753,7 +759,7 @@ describe('TransactionsComponent', () => {
       httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
 
       expect(toast.actionable).toHaveBeenCalledWith(
-        '1 lançamento(s) marcado(s) como pago(s).',
+        '1 lançamento(s) marcado(s) como pago(s) pelo valor previsto.',
         'success',
         jasmine.objectContaining({ label: 'Desfazer' }),
         { sticky: true },
@@ -819,11 +825,20 @@ describe('TransactionsComponent', () => {
       httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
 
       expect(toast.actionable).toHaveBeenCalledWith(
-        '1 marcado(s) como pago(s), 1 falharam.',
+        '1 marcado(s) como pago(s) pelo valor previsto, 1 falharam e continuam selecionados.',
         'warning',
         jasmine.objectContaining({ label: 'Desfazer' }),
         { sticky: true },
       );
+    });
+
+    it('a busca ignora acentos', () => {
+      component.transactions.set([
+        tx({ id: '1', description: 'Energia elétrica' }),
+        tx({ id: '2', description: 'Água' }),
+      ]);
+      component.searchText.set('eletrica');
+      expect(component.filtered().map((t) => t.id)).toEqual(['1']);
     });
 
     it('não altera a conta selecionada que um filtro escondeu', () => {
@@ -842,7 +857,7 @@ describe('TransactionsComponent', () => {
       httpMock.expectOne((r) => r.url === '/api/transactions').flush([]);
 
       expect(toast.actionable).toHaveBeenCalledWith(
-        '1 lançamento(s) marcado(s) como pago(s).',
+        '1 lançamento(s) marcado(s) como pago(s) pelo valor previsto.',
         'success',
         jasmine.objectContaining({ label: 'Desfazer' }),
         { sticky: true },
@@ -880,7 +895,9 @@ describe('TransactionsComponent', () => {
         flushPayment('2');
         flushReload();
 
-        expect(lastToast().message).toBe('1 marcado(s) como pendente(s), 1 falharam.');
+        expect(lastToast().message).toBe(
+          '1 marcado(s) como pendente(s), 1 falharam e continuam selecionados.',
+        );
         lastToast().action!.onClick();
 
         httpMock.expectNone('/api/transactions/1/payment');
@@ -894,6 +911,8 @@ describe('TransactionsComponent', () => {
         flushReload();
 
         expect(toasts().some((t) => t.action)).toBeFalse();
+        // um aviso só, e não um por conta
+        expect(toasts().length).toBe(1);
       });
 
       it('uma falha ao desfazer não impede as outras e avisa para conferir', () => {
@@ -1106,7 +1125,10 @@ describe('TransactionsComponent', () => {
           const buttons: HTMLButtonElement[] = Array.from(
             fixture.nativeElement.querySelectorAll('button'),
           );
-          return buttons.find((b) => b.textContent!.includes('Gerar Recorrentes'))!.disabled;
+          return (
+            buttons.find((b) => b.textContent!.includes('Gerar Recorrentes'))!.ariaDisabled ===
+            'true'
+          );
         };
         deleteRow('Mercado');
         jasmine.clock().tick(1000);
@@ -1117,6 +1139,15 @@ describe('TransactionsComponent', () => {
 
         jasmine.clock().tick(1000);
         expect(isBlocked()).toBeFalse();
+      });
+
+      it('leva o foco ao título quando a linha focada sai da lista', () => {
+        document.body.appendChild(fixture.nativeElement);
+        deleteRow('Mercado');
+        row('Mercado').querySelector('button')!.focus();
+        jasmine.clock().tick(4000);
+        expectDelete('1').flush(null);
+        expect(document.activeElement).toBe(fixture.nativeElement.querySelector('h1'));
       });
 
       it('falha no servidor em um deles não mexe na pendência do outro', () => {

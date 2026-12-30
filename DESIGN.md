@@ -267,9 +267,9 @@ Menu fixo de 15rem à esquerda e conteúdo fluido, sem largura máxima. O cabeç
 
 No Dashboard, a coluna larga traz a resposta e as contas; a coluna de 25rem traz a divisão e a sobra. O espaço é de 1.25rem entre esses cartões e de 1.5rem entre as seções da página e os gráficos. Cartões têm 1.5rem por 1.75rem de respiro. Sem contas pendentes, a grade passa a uma coluna e os dois cartões laterais ficam lado a lado, para não sobrar um vazio.
 
-A ordem é a da conversa da casa: quanto falta, quais contas, quanto cabe a cada um, quanto deve sobrar, e só então categorias e evolução do ano.
+A ordem é a da conversa da casa: quanto falta, quais contas, quanto cabe a cada um, quanto deve sobrar, e só então categorias e evolução do ano. "Se tudo for pago" soma pago e pendente, para bater com o cartão da resposta; a diferença para o previsto vem escrita. A divisão usa o previsto e diz isso.
 
-Pontos de quebra:
+Pontos de quebra, sempre em `rem` no código (1180px = 73.75rem): quem aumenta a letra do navegador passa para o arranjo estreito antes de os cartões se apertarem. Tamanho de letra também é `rem`. Quem lê a largura em TypeScript usa `matchMedia` com a mesma medida.
 - **Até 1180px:** o Dashboard passa a uma coluna.
 - **Até 1024px:** os gráficos ficam um embaixo do outro.
 - **Até 767px:** o menu vira gaveta sobre a página, o conteúdo usa 1rem de margem e o cabeçalho pode quebrar linha.
@@ -336,7 +336,7 @@ Base em `.ledger-list`, com `container-type: inline-size` no host da tela; largu
 Um cartão de até 42.5rem, rótulo acima do campo, pares lado a lado até 640px. O botão de salvar fica sempre ativo: se falta algo, cada campo mostra a mensagem embaixo e o foco vai ao primeiro. Opcional se escreve no rótulo; obrigatório não leva asterisco. Erro usa borda e texto em vermelho, com `aria-invalid` e `aria-describedby`.
 
 ### Janela
-`<dialog>` nativo com `.ledger-card .ledger-dialog`, para formulário curto (30rem; 24rem quando é quase só um nome, como em Pessoas e Categorias) ou confirmação (24rem). Prende o foco, abre no primeiro campo e o devolve a quem abriu. Fecha com Esc e com Cancelar; clicar fora não fecha, para não perder o que foi digitado, e nada fecha durante a gravação. Falha ao gravar aparece dentro da janela: o aviso comum fica atrás dela. A confirmação diz o nome do item e o que não tem volta, com o botão repetindo o verbo do título. Em Pessoas e Categorias, se a exclusão é recusada, a janela continua aberta e diz o motivo.
+`<dialog>` nativo com `.ledger-card .ledger-dialog`, para formulário curto (30rem; 24rem quando é quase só um nome, como em Pessoas e Categorias) ou confirmação (24rem). Prende o foco, abre no primeiro campo e o devolve a quem abriu. Fecha com Esc e com Cancelar; clicar fora não fecha, para não perder o que foi digitado, e nada fecha durante a gravação. Falha ao gravar aparece dentro da janela: o aviso comum fica atrás dela. A confirmação diz o nome do item e o que não tem volta, com o botão repetindo o verbo do título. Se a exclusão falha ou é recusada, a janela continua aberta e diz o motivo.
 
 Se o conteúdo pode passar da altura da tela, o total e os botões ficam presos embaixo, sobre o fundo do cartão e com uma linha acima, como em "Escolher investimentos".
 
@@ -371,7 +371,9 @@ A base fica em `src/styles.css`. Lista de opções usa `.ledger-select`, com set
 - **Mês no cabeçalho:** campo nativo `type="month"`, sem borda, em peso 600.
 
 ### Navigation
-Menu só de texto, na mesma areia da página, com "Aque" em Literata 700 no topo. Item em Tinta Leve, peso 500; hover em Areia Média; tela atual em Areia Marcada, tinta e peso 600, com `aria-current="page"`. Em telas estreitas vira gaveta com fundo escurecido. Fechado, sai da ordem do teclado.
+Menu só de texto, na mesma areia da página, com "Aque" em Literata 700 no topo. Item em Tinta Leve, peso 500; hover em Areia Média; tela atual em Areia Marcada, tinta e peso 600, com `aria-current="page"`. Em telas estreitas vira gaveta com fundo escurecido e um "Fechar" ao lado do nome: o foco entra no primeiro item, a página coberta fica `inert`, e Esc, "Fechar" ou o fundo devolvem o foco ao botão. Fechado, sai da ordem do teclado.
+
+Cada tela tem título próprio na aba, "Metas · Aque". O ícone da aba é o A da Literata em Papel sobre Marrom de Ação. O mês escolhido volta ao recarregar, enquanto a aba existir. Onde o navegador não tem seletor de mês (Firefox, Safari no computador), o mês aparece por extenso e muda pelas setas.
 
 ### Barra de proporção
 Mostra a parte de um total: pago sobre as despesas do mês, percentual de cada pessoa, categoria sobre a soma das categorias, tipo e instituição sobre o patrimônio, guardado sobre o valor alvo da caixinha. Nunca é escalada pelo maior item. Altura de 12px na resposta principal e 10px nas listas, com nome à esquerda e valor à direita, acima da barra. A classe é `.share-bar`. Todas usam o mesmo ocre; categorias não têm cor própria.
@@ -391,7 +393,10 @@ Canto inferior direito, raio de 14px, ícone, mensagem de 14px, ação sublinhad
 ### Estados
 - **Carregando:** esqueletos no formato da grade, só na primeira carga do mês. Depois de uma ação, a tela recarrega sem piscar.
 - **Falha do mês:** cartão com "O mês não carregou", explicação e "Tentar de novo".
-- **Falha parcial:** só a parte afetada avisa, em texto; o resto continua. Nunca mostre zero no lugar de um dado que não carregou.
+- **Falha parcial:** só a parte afetada avisa, em texto, com "Tentar de novo"; o resto continua, sem um segundo aviso. Nunca mostre zero no lugar de um dado que não carregou.
+- **Sem conexão ao abrir uma tela:** toast, e a pessoa fica onde estava. Com o servidor no ar, a página recarrega na tela pedida.
+- **Sessão vencida:** o login diz "Sua sessão terminou. Entre de novo."
+- **Pagar com um clique** grava o valor previsto, e o aviso diz qual foi.
 - **Vazio:** uma frase e, quando há o que fazer, o link para fazer.
 
 ### Movimento
@@ -407,6 +412,7 @@ Curto e funcional: 0.15s em hover, 0.25s na gaveta e na entrada do toast. Com `p
 - **Do** ligue cada total à lista filtrada que o explica.
 - **Do** use `var(--color-ledger-*)` e confira a tela em claro e escuro.
 - **Do** mantenha o contorno de foco de 2px visível e devolva o foco a um título quando o item focado sumir da lista.
+- **Do** confira o alto contraste do sistema: barra, opção ligada e tela atual usam `Highlight`, porque os fundos somem.
 - **Do** use só nomes e valores fictícios em exemplos e capturas: o repositório é público.
 
 ### Don't:

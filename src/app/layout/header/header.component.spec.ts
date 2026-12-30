@@ -10,6 +10,9 @@ import { MonthYearService } from '../../core/services/month-year.service';
 class BlankComponent {}
 
 describe('HeaderComponent', () => {
+  // o mês escolhido fica na sessão do navegador e passaria para o teste seguinte
+  afterEach(() => sessionStorage.clear());
+
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
   let monthYear: MonthYearService;
@@ -41,6 +44,20 @@ describe('HeaderComponent', () => {
 
     const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type="month"]');
     expect(input.value).toBe('2026-03');
+  });
+
+  it('deve dar ao campo de mês um nome que não dependa da dica do mouse', () => {
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type="month"]');
+    expect(input.getAttribute('aria-label')).toBe('Mês e ano');
+  });
+
+  it('deve escrever o mês por extenso onde o navegador não tem seletor de mês', () => {
+    component.monthYear.setMonthYear(3, 2020);
+    component.hasMonthPicker.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[type="month"]')).toBeNull();
+    const month = fixture.nativeElement.querySelector('.header-month-display');
+    expect(month.textContent.trim()).toBe('março de 2020');
   });
 
   it('deve chamar setMonthYear com o mês e o ano corretos ao mudar o input', () => {
@@ -79,7 +96,8 @@ describe('HeaderComponent', () => {
   for (const [url, isShown] of [
     ['/dashboard', true],
     ['/transactions?status=PENDENTE', true],
-    ['/transactions/form/1', true],
+    ['/transactions/form', false],
+    ['/transactions/form/1', false],
     ['/split', true],
     ['/recurring', false],
     ['/categories', false],

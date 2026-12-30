@@ -1,4 +1,5 @@
 <button
+  data-menu-toggle
   class="btn-nav"
   (click)="layout.toggle()"
   [title]="layout.sidebarOpen() ? 'Fechar menu' : 'Abrir menu'"
@@ -26,13 +27,18 @@
       </svg>
     </button>
 
-    <input
-      type="month"
-      class="header-month-display"
-      [value]="monthValue()"
-      (change)="onMonthChange($event)"
-      title="Escolher mês e ano"
-    />
+    @if (hasMonthPicker()) {
+      <input
+        type="month"
+        class="header-month-display"
+        [value]="monthValue()"
+        (change)="onMonthChange($event)"
+        aria-label="Mês e ano"
+        title="Escolher mês e ano"
+      />
+    } @else {
+      <span class="header-month-display" role="status">{{ monthName() }}</span>
+    }
 
     <button class="btn-nav" (click)="monthYear.nextMonth()" title="Próximo mês">
       <svg

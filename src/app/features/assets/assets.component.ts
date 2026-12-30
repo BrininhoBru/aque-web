@@ -115,6 +115,7 @@ export class AssetsComponent implements OnInit {
   readonly saving = signal(false);
   // dentro da janela: o aviso comum fica atrás dela, desfocado e fora do alcance
   readonly saveError = signal(false);
+  readonly deleteError = signal(false);
   readonly syncing = signal(false);
   readonly showForm = signal(false);
   readonly editingId = signal<string | null>(null);
@@ -343,6 +344,7 @@ export class AssetsComponent implements OnInit {
 
   closeDelete(): void {
     this.deleteDialog()?.nativeElement.close();
+    this.deleteError.set(false);
     this.deleting.set(null);
   }
 
@@ -395,6 +397,7 @@ export class AssetsComponent implements OnInit {
     const asset = this.deleting();
     if (!asset || this.saving()) return;
     this.saving.set(true);
+    this.deleteError.set(false);
 
     this.assetService.delete(asset.id).subscribe({
       next: () => {
@@ -406,7 +409,7 @@ export class AssetsComponent implements OnInit {
       },
       error: () => {
         this.saving.set(false);
-        this.closeDelete();
+        this.deleteError.set(true);
       },
     });
   }

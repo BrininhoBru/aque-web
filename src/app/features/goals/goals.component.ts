@@ -89,6 +89,7 @@ export class GoalsComponent implements OnInit {
   readonly saveError = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly deleting = signal<Goal | null>(null);
+  readonly deleteError = signal(false);
   readonly completing = signal<Goal | null>(null);
 
   private readonly activeGoals = computed(() =>
@@ -330,6 +331,7 @@ export class GoalsComponent implements OnInit {
 
   askDelete(goal: Goal): void {
     this.deleting.set(goal);
+    this.deleteError.set(false);
     this.deleteDialog().nativeElement.showModal();
   }
 
@@ -341,6 +343,7 @@ export class GoalsComponent implements OnInit {
     const goal = this.deleting();
     if (!goal || this.saving()) return;
     this.saving.set(true);
+    this.deleteError.set(false);
 
     const done = () => {
       // cancelada e reaberta para outra caixinha: a confirmação nova fica
@@ -354,7 +357,11 @@ export class GoalsComponent implements OnInit {
         this.toast.success('Caixinha excluída.');
         done();
       },
-      error: done,
+      error: () => {
+        this.saving.set(false);
+        if (this.deleting() === goal) this.deleteError.set(true);
+        else this.toast.error(`Não foi possível excluir “${goal.name}”. Tente de novo.`);
+      },
     });
   }
 }

@@ -14,17 +14,19 @@ import { MAIN_NAV, SECONDARY_NAV } from '../nav-items';
         display: flex;
         flex-shrink: 0;
         overflow: hidden;
-        transition:
-          width 0.25s ease,
-          visibility 0.25s;
+        /* sem atrasar visibility ao abrir: o foco não entra num menu ainda invisível */
+        transition: width 0.25s ease;
         width: 15rem;
       }
       /* visibility tira os links do menu fechado da ordem do teclado */
       :host.sidebar-closed {
         width: 0;
         visibility: hidden;
+        transition:
+          width 0.25s ease,
+          visibility 0.25s;
       }
-      @media (max-width: 767px) {
+      @media (max-width: 47.9375rem) {
         :host {
           position: fixed;
           top: 0;
@@ -34,14 +36,15 @@ import { MAIN_NAV, SECONDARY_NAV } from '../nav-items';
           z-index: 50;
           width: 15rem;
           overflow: visible;
-          transition:
-            transform 0.25s ease,
-            visibility 0.25s;
+          transition: transform 0.25s ease;
           box-shadow: 4px 0 32px rgba(0, 0, 0, 0.25);
         }
         :host.sidebar-closed {
           width: 15rem;
           transform: translateX(-100%);
+          transition:
+            transform 0.25s ease,
+            visibility 0.25s;
         }
       }
       .sidebar {
@@ -54,8 +57,13 @@ import { MAIN_NAV, SECONDARY_NAV } from '../nav-items';
         overflow-y: auto;
         background: var(--color-ledger-side-bg);
       }
+      .sidebar-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 0 1.25rem 0.875rem;
+      }
       .sidebar-brand {
-        padding: 0 0.875rem 1.25rem;
         font-family: var(--font-serif);
         font-size: 1.75rem;
         font-weight: 700;
@@ -84,11 +92,19 @@ import { MAIN_NAV, SECONDARY_NAV } from '../nav-items';
         color: var(--color-ledger-side-active);
         font-weight: 600;
       }
+      /* o alto contraste do sistema apaga o fundo que marca a tela atual */
+      @media (forced-colors: active) {
+        .nav-link.nav-active {
+          forced-color-adjust: none;
+          background: Highlight;
+          color: HighlightText;
+        }
+      }
     `,
   ],
 })
 export class SidebarComponent {
-  private readonly layout = inject(LayoutService);
+  protected readonly layout = inject(LayoutService);
 
   readonly items = [...MAIN_NAV, ...SECONDARY_NAV];
 
@@ -97,8 +113,6 @@ export class SidebarComponent {
   }
 
   onNavClick(): void {
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
-      this.layout.close();
-    }
+    if (this.layout.isNarrow()) this.layout.close();
   }
 }

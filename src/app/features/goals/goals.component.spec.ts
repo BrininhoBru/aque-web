@@ -57,6 +57,9 @@ const paint = goal({ id: 'p', name: 'Pintar' });
 const videogame = goal({ id: 'c', name: 'Videogame' });
 
 describe('GoalsComponent', () => {
+  // o mês escolhido fica na sessão do navegador e passaria para o teste seguinte
+  afterEach(() => sessionStorage.clear());
+
   let fixture: ComponentFixture<GoalsComponent>;
   let http: HttpTestingController;
   /** pedido de ativos que o aviso faz ao abrir a tela */
@@ -639,17 +642,22 @@ describe('GoalsComponent', () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
-  it('deve liberar a exclusão de novo quando excluir falha', async () => {
+  it('deve continuar na janela e dizer que não excluiu quando falha', () => {
     load([paint]);
     button('Excluir Pintar').click();
     query<HTMLButtonElement>('[data-confirm-delete]').click();
     http.expectOne('/api/goals/p').flush({}, { status: 500, statusText: 'Erro' });
-    load([paint]);
-    http.expectOne('/api/assets').flush([]);
-    await new Promise((resolve) => setTimeout(resolve));
-    button('Excluir Pintar').click();
 
+    const dialog = query<HTMLDialogElement>('[data-delete-dialog]');
+    expect(dialog.open).toBeTrue();
+    expect(query('[data-delete-dialog] [role="alert"]').textContent!.trim()).toBe(
+      'Não foi possível excluir. Tente de novo.',
+    );
     expect(query('[data-confirm-delete]').getAttribute('aria-disabled')).toBe('false');
+
+    dialog.close();
+    button('Excluir Pintar').click();
+    expect(query('[data-delete-dialog] [role="alert"]')).toBeNull();
   });
 
   it('deve aplicar os estilos de diálogo, barra e select', () => {

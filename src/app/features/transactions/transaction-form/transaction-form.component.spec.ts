@@ -7,6 +7,9 @@ import { MonthYearService } from '../../../core/services/month-year.service';
 import { ToastService } from '../../../shared/services/toast.service';
 
 describe('TransactionFormComponent', () => {
+  // o mês escolhido fica na sessão do navegador e passaria para o teste seguinte
+  afterEach(() => sessionStorage.clear());
+
   let component: TransactionFormComponent;
   let fixture: ComponentFixture<TransactionFormComponent>;
 
@@ -92,6 +95,22 @@ describe('TransactionFormComponent', () => {
       // o que um navegador sem campo de mês deixaria digitar
       component['model'].update((m) => ({ ...m, referencePeriod: 'março de 2026' }));
       expect(component.formValid()).toBeFalse();
+    });
+
+    it('deve recusar valor pago zero e descrição só com espaços, que o servidor não aceita', () => {
+      component['model'].set({
+        description: '   ',
+        categoryId: 'cat-1',
+        type: 'DESPESA',
+        referencePeriod: '2026-03',
+        amountExpected: 500,
+        amountPaid: 0,
+        dueDate: null,
+      });
+      expect(component.transactionForm.description().valid()).toBeFalse();
+      expect(component.transactionForm.amountPaid().errors()[0].message).toBe(
+        'Valor pago deve ser maior que zero',
+      );
     });
 
     it('deve ser inválido quando o valor pago é negativo', () => {

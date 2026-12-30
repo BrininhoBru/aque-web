@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 import { FormValueControl, transformedValue } from '@angular/forms/signals';
 
 const FORMATTER = new Intl.NumberFormat('pt-BR', {
@@ -41,6 +41,8 @@ function toDisplay(amount: number | null): string {
       <input
         type="text"
         inputmode="decimal"
+        [id]="inputId()"
+        [attr.aria-invalid]="showsError() || null"
         [value]="raw()"
         [placeholder]="placeholder()"
         [attr.aria-describedby]="describedBy()"
@@ -60,6 +62,12 @@ export class CurrencyInputComponent implements FormValueControl<number | null> {
    */
   readonly touched = model(false);
 
+  // preenchido pelo [formField], como o touched
+  readonly invalid = input(false);
+  protected readonly showsError = computed(() => this.invalid() && this.touched());
+
+  /** id do campo interno, para o `for` do rótulo */
+  readonly inputId = input('');
   readonly placeholder = input('0,00');
   /** id do texto de ajuda, para o leitor de tela lê-lo junto com o campo */
   readonly describedBy = input<string | null>(null);

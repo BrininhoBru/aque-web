@@ -409,23 +409,29 @@ app-header {
     border-radius: var(--radius-ledger-md);
     transition: all 0.15s ease;
   }
-  .ledger-input::placeholder { color: var(--color-ledger-ink-lt); }
+  :is(.ledger-input, .ledger-input-group input)::placeholder { color: var(--color-ledger-ink-lt); }
   .ledger-input:hover { border-color: var(--color-ledger-border-st); }
   .ledger-input:focus { border-color: var(--color-ledger-accent); box-shadow: var(--shadow-ledger-focus); }
   .ledger-input:focus-visible { outline: none; }
 
-  .ledger-input-invalid {
+  .ledger-input-invalid,
+  :is(.ledger-input, .ledger-select)[aria-invalid='true'],
+  .ledger-input-group:has([aria-invalid='true']) {
     border-color: var(--color-ledger-negative) !important;
     box-shadow: var(--shadow-ledger-focus-ng) !important;
   }
 
   .ledger-select {
     width: 100%;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 2.25rem 0.5rem 0.75rem;
     font-family: var(--font-sans);
     font-size: 16px;
     color: var(--color-ledger-ink);
-    background: var(--color-ledger-input);
+    /* a seta nativa sai com o appearance: none; este tom passa de 3:1 nos dois temas */
+    background: var(--color-ledger-input)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394856A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 0.625rem center / 1.125rem;
+    text-overflow: ellipsis;
     border: 1px solid var(--color-ledger-border-st);
     border-radius: var(--radius-ledger-md);
     transition: all 0.15s ease;
@@ -631,6 +637,15 @@ app-header {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem;
   }
+}
+
+/* o overflow do grupo cortaria o contorno do campo interno; fora da camada para vencer o global */
+.ledger-input-group:has(input:focus-visible) {
+  outline: 2px solid var(--color-ledger-accent);
+  outline-offset: 2px;
+}
+.ledger-input-group input:focus-visible {
+  outline: none;
 }
 
 /* fora da camada: precisa vencer a cor do componente que a usa */

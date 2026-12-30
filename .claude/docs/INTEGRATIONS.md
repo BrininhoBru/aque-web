@@ -41,7 +41,7 @@ Self-hosted: Raspberry Pi 3B running Docker Compose (Nginx container serving thi
 
 ## Environment Configuration
 
-**Required env vars:** none in the frontend build itself (no Angular environment files, no `.env` usage). API target is configuration-driven (`proxy.conf.json` for dev, Traefik routing rules for prod), not env-var-driven.
+**Required env vars:** none in the frontend build itself (no `.env` usage; `src/environments/` only sets `apiBaseUrl`). API target is configuration-driven (`proxy.conf.json` for dev, Traefik routing rules for prod), not env-var-driven.
 
 **Secrets location:**
 - JWT stored client-side in `localStorage` (not a "secret" in the backend sense, but security-relevant: no httpOnly cookie, standard XSS exposure tradeoff for SPA JWT storage)

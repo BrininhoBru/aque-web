@@ -961,23 +961,23 @@
     "breakpoints": [
       {
         "name": "header-month-row",
-        "value": "479px"
+        "value": "29.9375rem"
       },
       {
         "name": "compact",
-        "value": "640px"
+        "value": "40rem"
       },
       {
         "name": "sidebar-drawer",
-        "value": "767px"
+        "value": "47.9375rem"
       },
       {
         "name": "charts-stack",
-        "value": "1024px"
+        "value": "64rem"
       },
       {
         "name": "dashboard-single-column",
-        "value": "1180px"
+        "value": "73.75rem"
       }
     ]
   },

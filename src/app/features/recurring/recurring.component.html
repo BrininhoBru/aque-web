@@ -1,34 +1,26 @@
 <div class="page-content">
-  <!-- Header -->
-  <div class="page-header">
+  <header class="rec-head">
     <div>
-      <h1 class="ledger-h1">Recorrentes</h1>
-      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">
-        Templates gerados automaticamente todo mês
+      <h1 #pageTitle class="ledger-h1" tabindex="-1">Recorrentes</h1>
+      <p class="rec-sentence ledger-muted">
+        @if (!loading() && !loadError() && recurrings().length > 0) {
+          {{ monthlySentence() }}
+        }
       </p>
     </div>
-    <button class="btn-primary hidden md:inline-flex" (click)="openCreate()">
-      <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-      </svg>
-      Novo Recorrente
-    </button>
-  </div>
+    <button class="btn-primary" (click)="openCreate()">Novo Recorrente</button>
+  </header>
 
-  <!-- Filtros -->
-  <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end">
-    <div style="display: flex; flex-direction: column; min-width: 10rem; max-width: 16rem">
-      <label class="ledger-label">Busca</label>
-      <input
-        type="text"
-        class="ledger-input"
-        placeholder="Descrição..."
-        [value]="searchText()"
-        (input)="searchText.set($any($event.target).value)"
-      />
-    </div>
-
-    <div class="btn-row">
+  <section class="rec-filters" aria-label="Filtros">
+    <input
+      type="search"
+      class="ledger-input rec-search"
+      placeholder="Buscar pela descrição"
+      aria-label="Buscar pela descrição"
+      [value]="searchText()"
+      (input)="searchText.set($any($event.target).value)"
+    />
+    <div class="rec-segment" role="group" aria-label="Situação">
       @for (
         opt of [
           ['ATIVOS', 'Ativos'],
@@ -38,397 +30,346 @@
         track opt[0]
       ) {
         <button
-          class="btn btn-sm"
-          [class.btn-primary]="filterActive() === opt[0]"
-          [class.btn-secondary]="filterActive() !== opt[0]"
+          class="btn btn-toggle"
+          [attr.aria-pressed]="filterActive() === opt[0]"
           (click)="setFilter(opt[0])"
         >
           {{ opt[1] }}
         </button>
       }
     </div>
-  </div>
+    <!-- a tabela ordena pelo cabeçalho; os cartões não têm um -->
+    <select
+      class="ledger-select rec-sort"
+      aria-label="Ordenar por"
+      (change)="setSort($any($event.target).value)"
+    >
+      @for (
+        opt of [
+          ['dueDay', 'Ordenar por vencimento'],
+          ['description', 'Ordenar por descrição'],
+          ['category', 'Ordenar por categoria'],
+          ['defaultAmount', 'Ordenar por valor'],
+        ];
+        track opt[0]
+      ) {
+        <option [value]="opt[0]" [selected]="opt[0] === sortColumn()">{{ opt[1] }}</option>
+      }
+    </select>
+  </section>
 
-  <!-- Loading -->
+  <p class="rec-result ledger-muted" role="status">
+    @if (!loading() && !loadError() && isFiltering() && recurrings().length > 0) {
+      Mostrando {{ filtered().length }} de {{ recurrings().length }}.
+    }
+  </p>
+
   @if (loading()) {
-    <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0">
-      <div
-        class="w-8 h-8 rounded-full border-2 animate-spin"
-        style="border-color: var(--color-ledger-accent); border-top-color: transparent"
-      ></div>
-    </div>
-  }
-
-  <!-- Tabela (desktop) -->
-  @if (!loading()) {
-    <div class="hidden md:block">
-      <div class="ledger-card" style="overflow: hidden">
-        @if (filtered().length === 0) {
-          <div class="ledger-empty">
-            <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24">
-              <path
-                d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
-              />
-            </svg>
-            <p class="ledger-empty-title">Nenhum recorrente</p>
-            <p class="ledger-empty-desc">Nenhum recorrente neste filtro.</p>
-            <button class="btn-secondary btn-sm" (click)="openCreate()">+ Criar primeiro</button>
-          </div>
-        } @else {
-          <div style="overflow-x: auto">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th style="cursor: pointer" (click)="setSort('description')">
-                    Descrição
-                    @if (sortColumn() === 'description') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th style="cursor: pointer" (click)="setSort('category')">
-                    Categoria
-                    @if (sortColumn() === 'category') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th style="cursor: pointer" (click)="setSort('type')">
-                    Tipo
-                    @if (sortColumn() === 'type') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th class="col-num" style="cursor: pointer" (click)="setSort('defaultAmount')">
-                    Valor padrão
-                    @if (sortColumn() === 'defaultAmount') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of filtered(); track r.id) {
-                  <tr [style.opacity]="r.active ? '1' : '0.5'">
-                    <td>
-                      <div style="display: flex; align-items: center; gap: 0.5rem; min-width: 0">
-                        <svg
-                          width="12"
-                          height="12"
-                          fill="currentColor"
-                          viewBox="0 0 24 24"
-                          style="color: var(--color-ledger-ink-lt); flex-shrink: 0"
-                        >
-                          <path
-                            d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
-                          />
-                        </svg>
-                        <span class="font-medium truncate" style="color: var(--color-ledger-ink)">{{
-                          r.description
-                        }}</span>
-                        @if (!r.active) {
-                          <span class="badge-pending">inativo</span>
-                        }
-                      </div>
-                    </td>
-                    <td class="text-body-sm" style="color: var(--color-ledger-ink-md)">
-                      {{ r.category.name }}
-                    </td>
-                    <td>
-                      <span [class]="r.type === 'RECEITA' ? 'badge-income' : 'badge-expense'">{{
-                        r.type
-                      }}</span>
-                    </td>
-                    <td [class]="r.type === 'RECEITA' ? 'col-positive' : 'col-num'">
-                      R$ {{ r.defaultAmount.toFixed(2).replace('.', ',') }}
-                    </td>
-                    <td>
-                      <div
-                        style="
-                          display: flex;
-                          align-items: center;
-                          justify-content: flex-end;
-                          gap: 2px;
-                        "
-                      >
-                        <button class="btn-ghost btn-icon" (click)="openEdit(r)" title="Editar">
-                          <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                            <path
-                              d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                            />
-                          </svg>
-                        </button>
-                        @if (r.active) {
-                          <button
-                            class="btn-danger btn-icon"
-                            (click)="askDeactivate(r.id)"
-                            title="Desativar"
-                          >
-                            <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                              <path
-                                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"
-                              />
-                            </svg>
-                          </button>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </div>
-    </div>
-
-    <!-- Cards (mobile) -->
-    <div class="md:hidden flex flex-col gap-2 pb-20">
-      @if (filtered().length === 0) {
-        <div class="ledger-card ledger-empty">
-          <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24">
-            <path
-              d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
-            />
-          </svg>
-          <p class="ledger-empty-title">Nenhum recorrente</p>
-          <p class="ledger-empty-desc">Nenhum recorrente neste filtro.</p>
-          <button class="btn-secondary btn-sm" (click)="openCreate()">+ Criar primeiro</button>
-        </div>
-      } @else {
-        @for (r of filtered(); track r.id) {
-          <div class="rc-card ledger-card" [style.opacity]="r.active ? '1' : '0.6'">
-            <div class="rc-card-top">
-              <div class="rc-card-desc">
-                <svg
-                  width="11"
-                  height="11"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                  class="rc-card-icon"
-                >
-                  <path
-                    d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
-                  />
-                </svg>
-                <span class="rc-card-title">{{ r.description }}</span>
-                @if (!r.active) {
-                  <span class="badge-pending">inativo</span>
-                }
-              </div>
-              <span [class]="r.type === 'RECEITA' ? 'badge-income' : 'badge-expense'">{{
-                r.type
-              }}</span>
-            </div>
-
-            <div class="rc-card-mid">
-              <span class="rc-card-category">{{ r.category.name }}</span>
-              <span
-                class="rc-card-amount"
-                [style.color]="
-                  r.type === 'RECEITA'
-                    ? 'var(--color-ledger-positive)'
-                    : 'var(--color-ledger-ink-md)'
-                "
-              >
-                R$ {{ r.defaultAmount.toFixed(2).replace('.', ',') }}
-              </span>
-            </div>
-
-            <div class="rc-card-actions">
-              <button class="btn-ghost btn-icon" (click)="openEdit(r)" title="Editar">
-                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
-                  <path
-                    d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                  />
-                </svg>
-              </button>
-              @if (r.active) {
-                <button class="btn-danger btn-icon" (click)="askDeactivate(r.id)" title="Desativar">
-                  <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
-                    <path
-                      d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"
-                    />
-                  </svg>
-                </button>
-              }
-            </div>
-          </div>
-        }
+    <div class="rec-skeleton" role="status" aria-label="Carregando os recorrentes">
+      @for (line of [1, 2, 3, 4, 5, 6]; track line) {
+        <div class="ledger-skeleton"></div>
       }
     </div>
+  } @else if (loadError()) {
+    <div class="ledger-card ledger-empty" role="alert">
+      <p class="ledger-empty-title">Os recorrentes não carregaram</p>
+      <p class="ledger-empty-desc">Não foi possível buscar a lista.</p>
+      <button class="btn-secondary" (click)="retry()">Tentar de novo</button>
+    </div>
+  } @else if (recurrings().length === 0) {
+    <div class="ledger-card ledger-empty">
+      <p class="ledger-empty-title">Nenhum recorrente</p>
+      <p class="ledger-empty-desc">
+        Crie em Novo Recorrente o que se repete todo mês, como aluguel ou salário.
+      </p>
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="ledger-card ledger-empty">
+      <p class="ledger-empty-title">Nenhum recorrente com esses filtros</p>
+      <p class="ledger-empty-desc">Mude a busca ou a situação para ver os outros.</p>
+    </div>
+  } @else {
+    <!-- papéis explícitos: em cartões, o display deixa de ser o de tabela -->
+    <table class="ledger-list ledger-card" role="table" aria-label="Recorrentes">
+      <thead role="rowgroup">
+        <tr role="row">
+          @for (
+            col of [
+              { id: 'description', label: 'Descrição' },
+              { id: 'category', label: 'Categoria' },
+              { id: 'dueDay', label: 'Vencimento' },
+              { id: 'defaultAmount', label: 'Valor padrão' },
+            ];
+            track col.id
+          ) {
+            <th
+              role="columnheader"
+              [class.list-num]="col.id === 'defaultAmount'"
+              [attr.aria-sort]="ariaSort($any(col.id))"
+            >
+              <button class="list-sort" (click)="setSort($any(col.id))">
+                {{ col.label }}
+                @if (sortColumn() === col.id) {
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      [attr.d]="
+                        sortDirection() === 'asc'
+                          ? 'M12 19V5M6 11l6-6 6 6'
+                          : 'M12 5v14M6 13l6 6 6-6'
+                      "
+                    />
+                  </svg>
+                }
+              </button>
+            </th>
+          }
+          <th role="columnheader"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @for (r of filtered(); track r.id) {
+          <tr role="row">
+            <td role="cell" class="rec-description">
+              <span class="list-name">{{ r.description }}</span>
+              <span class="list-details">
+                <!-- categoria e vencimento não têm coluna nos cartões -->
+                <span class="list-cell-label">{{ r.category.name }} · {{ dueLabel(r) }}</span>
+                @if (detailsOf(r)) {
+                  <span class="list-cell-label"> · </span>{{ detailsOf(r) }}
+                }
+              </span>
+            </td>
+            <td role="cell" class="rec-column">{{ r.category.name }}</td>
+            <td role="cell" class="rec-column">{{ dueLabel(r) }}</td>
+            <td role="cell" class="list-num rec-amount">{{ r.defaultAmount | brlCurrency }}</td>
+            <td role="cell" class="rec-actions">
+              <div>
+                <button
+                  class="btn-secondary"
+                  [attr.aria-label]="'Editar: ' + r.description"
+                  (click)="openEdit(r)"
+                >
+                  Editar
+                </button>
+                @if (r.active) {
+                  <button
+                    class="btn-ghost"
+                    [attr.aria-label]="'Desativar: ' + r.description"
+                    (click)="deactivating.set(r)"
+                  >
+                    Desativar
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
   }
 </div>
 
-<!-- FAB: Novo Recorrente (mobile) -->
-<button
-  class="fixed bottom-6 right-6 md:hidden flex items-center justify-center w-14 h-14 rounded-full border-0 bg-ledger-accent text-ledger-ink-inv z-30 cursor-pointer transition-all hover:bg-ledger-accent-hv hover:scale-105 active:scale-95"
-  style="box-shadow: 0 4px 16px rgba(44, 36, 22, 0.35)"
-  (click)="openCreate()"
-  title="Novo Recorrente"
+<dialog
+  #formDialog
+  class="ledger-card ledger-dialog rec-dialog"
+  aria-labelledby="recurring-form-title"
+  (cancel)="keepOpenWhileSaving($event)"
+  (close)="!formDialog.open && closeForm()"
 >
-  <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-  </svg>
-</button>
+  <!-- sempre montado: remover um campo com foco dispara um blur no meio da renderização -->
+  <!-- novalidate: as mensagens são as do formulário, não as do navegador -->
+  <form class="form-card" novalidate (submit)="$event.preventDefault(); save()">
+    <h2 id="recurring-form-title" class="ledger-h2">
+      {{ editing() ? 'Editar Recorrente' : 'Novo Recorrente' }}
+    </h2>
 
-<!-- Modal: Formulário -->
-@if (showForm()) {
-  <div
-    class="fixed inset-0 z-40 flex items-center justify-center p-4"
-    style="background: rgba(44, 36, 22, 0.5); backdrop-filter: blur(4px)"
-    (click)="closeForm()"
-  >
-    <div
-      class="ledger-card w-full max-w-md"
-      style="display: flex; flex-direction: column"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="ledger-card-header">
-        <h3 class="ledger-h3">{{ editingId() ? 'Editar Recorrente' : 'Novo Recorrente' }}</h3>
-        <button class="btn-ghost btn-icon" (click)="closeForm()">✕</button>
+    <div class="btn-row" role="group" aria-label="Tipo">
+      @for (
+        opt of [
+          ['DESPESA', 'Despesa'],
+          ['RECEITA', 'Receita'],
+        ];
+        track opt[0]
+      ) {
+        <button
+          type="button"
+          class="btn btn-toggle"
+          [attr.aria-pressed]="recurringForm.type().value() === opt[0]"
+          (click)="setType(opt[0])"
+        >
+          {{ opt[1] }}
+        </button>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="recurring-description">Descrição</label>
+      <input
+        id="recurring-description"
+        class="ledger-input"
+        type="text"
+        autocomplete="off"
+        autofocus
+        [formField]="recurringForm.description"
+        [attr.aria-invalid]="hasError(recurringForm.description()) || null"
+        [attr.aria-describedby]="
+          hasError(recurringForm.description()) ? 'recurring-description-error' : null
+        "
+      />
+      <ng-container
+        [ngTemplateOutlet]="fieldError"
+        [ngTemplateOutletContext]="{
+          $implicit: recurringForm.description(),
+          id: 'recurring-description-error',
+        }"
+      />
+    </div>
+
+    <div class="form-pair">
+      <div class="form-field">
+        <label class="form-label" for="recurring-amount">Valor padrão</label>
+        <app-currency-input
+          inputId="recurring-amount"
+          [formField]="recurringForm.defaultAmount"
+          [describedBy]="hasError(recurringForm.defaultAmount()) ? 'recurring-amount-error' : null"
+        />
+        <ng-container
+          [ngTemplateOutlet]="fieldError"
+          [ngTemplateOutletContext]="{
+            $implicit: recurringForm.defaultAmount(),
+            id: 'recurring-amount-error',
+          }"
+        />
       </div>
+      <div class="form-field">
+        <label class="form-label" for="recurring-due-day">Dia do vencimento (opcional)</label>
+        <input
+          id="recurring-due-day"
+          class="ledger-input"
+          type="number"
+          inputmode="numeric"
+          [formField]="recurringForm.dueDay"
+          [attr.aria-invalid]="hasError(recurringForm.dueDay()) || null"
+          [attr.aria-describedby]="
+            hasError(recurringForm.dueDay())
+              ? 'recurring-due-day-error recurring-due-day-help'
+              : 'recurring-due-day-help'
+          "
+        />
+        <ng-container
+          [ngTemplateOutlet]="fieldError"
+          [ngTemplateOutletContext]="{
+            $implicit: recurringForm.dueDay(),
+            id: 'recurring-due-day-error',
+          }"
+        />
+        <p id="recurring-due-day-help" class="ledger-hint">
+          Nos meses mais curtos, vence no último dia.
+        </p>
+      </div>
+    </div>
 
-      <form
-        (submit)="$event.preventDefault(); save()"
-        class="ledger-card-body"
-        style="display: flex; flex-direction: column"
+    <div class="form-field">
+      <label class="form-label" for="recurring-category">Categoria</label>
+      <select
+        id="recurring-category"
+        class="ledger-select"
+        [formField]="recurringForm.categoryId"
+        [attr.aria-invalid]="hasError(recurringForm.categoryId()) || null"
+        [attr.aria-describedby]="
+          hasError(recurringForm.categoryId()) ? 'recurring-category-error' : null
+        "
       >
-        <div class="ledger-form-group">
-          <label class="ledger-label">Descrição</label>
-          <input
-            class="ledger-input"
-            type="text"
-            [formField]="recurringForm.description"
-            placeholder="Ex: Aluguel, Netflix..."
-          />
-          @if (recurringForm.description().touched() && recurringForm.description().invalid()) {
-            <p class="ledger-error">{{ recurringForm.description().errors()[0]?.message }}</p>
-          }
-        </div>
+        <option value="">Selecione uma categoria</option>
+        @for (cat of categoriesByType(); track cat.id) {
+          <option [value]="cat.id">{{ cat.name }}</option>
+        }
+      </select>
+      <ng-container
+        [ngTemplateOutlet]="fieldError"
+        [ngTemplateOutletContext]="{
+          $implicit: recurringForm.categoryId(),
+          id: 'recurring-category-error',
+        }"
+      />
+    </div>
 
-        <div class="ledger-form-group">
-          <label class="ledger-label">Tipo</label>
-          <div class="btn-row">
-            @for (
-              opt of [
-                ['DESPESA', 'Despesa'],
-                ['RECEITA', 'Receita'],
-              ];
-              track opt[0]
-            ) {
-              <button
-                type="button"
-                class="btn"
-                style="flex: 1"
-                [class.btn-primary]="recurringForm.type().value() === opt[0]"
-                [class.btn-secondary]="recurringForm.type().value() !== opt[0]"
-                (click)="setType(opt[0])"
-              >
-                {{ opt[1] }}
-              </button>
-            }
-          </div>
-        </div>
+    <p class="rec-note ledger-muted">
+      @if (!editing()) {
+        Entra sozinho a partir do mês que vem. Para incluir neste mês, use Gerar Recorrentes em
+        Lançamentos.
+      } @else if (editing()!.active) {
+        A mudança vale para os próximos lançamentos. Os que já foram gerados continuam como estão.
+      } @else {
+        Este recorrente está inativo e não entra nos próximos meses.
+      }
+    </p>
 
-        <div class="ledger-form-group">
-          <label class="ledger-label">Categoria</label>
-          <select class="ledger-select" [formField]="recurringForm.categoryId">
-            <option value="">Selecione...</option>
-            @for (cat of categoriesByType(); track cat.id) {
-              <option [value]="cat.id">{{ cat.name }}</option>
-            }
-          </select>
-          @if (recurringForm.categoryId().touched() && recurringForm.categoryId().invalid()) {
-            <p class="ledger-error">{{ recurringForm.categoryId().errors()[0]?.message }}</p>
-          }
-        </div>
+    @if (saveError()) {
+      <p class="ledger-error" role="alert">
+        Não foi possível salvar. Confira os dados e tente de novo.
+      </p>
+    }
 
-        <div class="ledger-form-group">
-          <label class="ledger-label">Valor padrão (R$)</label>
-          <app-currency-input [formField]="recurringForm.defaultAmount" />
-          @if (recurringForm.defaultAmount().touched() && recurringForm.defaultAmount().invalid()) {
-            <p class="ledger-error">{{ recurringForm.defaultAmount().errors()[0]?.message }}</p>
-          }
-        </div>
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        [attr.aria-disabled]="saving()"
+        (click)="!saving() && closeForm()"
+      >
+        Cancelar
+      </button>
+      <button type="submit" class="btn-primary" [attr.aria-disabled]="saving()">
+        {{ saving() ? 'Salvando...' : editing() ? 'Salvar alterações' : 'Criar recorrente' }}
+      </button>
+    </div>
+  </form>
+</dialog>
 
-        <div class="ledger-form-group" style="margin-bottom: 0">
-          <label class="ledger-label">Dia do vencimento (opcional)</label>
-          <input
-            class="ledger-input"
-            type="number"
-            [formField]="recurringForm.dueDay"
-            placeholder="Ex: 10"
-          />
-          @if (recurringForm.dueDay().touched() && recurringForm.dueDay().invalid()) {
-            <p class="ledger-error">{{ recurringForm.dueDay().errors()[0]?.message }}</p>
-          }
-        </div>
-      </form>
-
-      <div class="ledger-card-footer">
-        <button class="btn-secondary" (click)="closeForm()">Cancelar</button>
-        <button class="btn-primary" (click)="save()" [disabled]="!formValid() || saving()">
-          {{ saving() ? 'Salvando...' : 'Salvar' }}
+<dialog
+  #deactivateDialog
+  class="ledger-card ledger-dialog"
+  aria-labelledby="deactivate-title"
+  aria-describedby="deactivate-text"
+  (cancel)="keepOpenWhileSaving($event)"
+  (close)="!deactivateDialog.open && closeDeactivate()"
+>
+  @if (deactivating(); as recurring) {
+    <div class="form-card">
+      <h2 id="deactivate-title" class="ledger-h2">Desativar “{{ recurring.description }}”?</h2>
+      <div id="deactivate-text" class="rec-warning">
+        <p>Não entra mais nos próximos meses. O que já foi lançado continua como está.</p>
+        <p>Ainda não dá para reativar pelo app: para voltar atrás, será preciso criar de novo.</p>
+      </div>
+      <div class="form-actions">
+        <button
+          class="btn-secondary"
+          [attr.aria-disabled]="saving()"
+          (click)="!saving() && closeDeactivate()"
+        >
+          Cancelar
+        </button>
+        <button class="btn-primary" [attr.aria-disabled]="saving()" (click)="confirmDeactivate()">
+          {{ saving() ? 'Desativando...' : 'Desativar' }}
         </button>
       </div>
     </div>
-  </div>
-}
+  }
+</dialog>
 
-<!-- Modal: Confirmação de desativação -->
-@if (confirmDeactivateId()) {
-  <div
-    class="fixed inset-0 z-40 flex items-center justify-center p-4"
-    style="background: rgba(44, 36, 22, 0.5); backdrop-filter: blur(4px)"
-  >
-    <div
-      class="ledger-card w-full max-w-xs"
-      style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem"
-    >
-      <div
-        style="
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 0.75rem;
-          text-align: center;
-        "
-      >
-        <div
-          style="
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: var(--color-ledger-pending-bg);
-            border: 1px solid var(--color-ledger-pending-bd);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          "
-        >
-          <svg
-            width="22"
-            height="22"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-            style="color: var(--color-ledger-pending)"
-          >
-            <path
-              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"
-            />
-          </svg>
-        </div>
-        <div>
-          <p class="ledger-h3">Desativar recorrente?</p>
-          <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-lt)">
-            Lançamentos já gerados não serão afetados. Nenhum novo lançamento será criado.
-          </p>
-        </div>
-      </div>
-      <div style="display: flex; gap: 0.5rem">
-        <button class="btn-secondary" style="flex: 1" (click)="cancelDeactivate()">Cancelar</button>
-        <button class="btn-danger" style="flex: 1" (click)="confirmDeactivate()">Desativar</button>
-      </div>
-    </div>
-  </div>
-}
+<ng-template #fieldError let-field let-id="id">
+  @if (hasError(field)) {
+    <p class="ledger-error" [id]="id">{{ field.errors()[0].message }}</p>
+  }
+</ng-template>

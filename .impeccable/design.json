@@ -1,0 +1,1141 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T17:26:24Z",
+  "title": "Design System: Aque",
+  "extensions": {
+    "colorMeta": {
+      "ledger-page": {
+        "role": "neutral",
+        "displayName": "Areia",
+        "canonical": "#F6F1E7",
+        "tonalRamp": [
+          "oklch(15% 0.007 85)",
+          "oklch(27% 0.011 85)",
+          "oklch(38% 0.014 85)",
+          "oklch(50% 0.014 85)",
+          "oklch(61% 0.014 85)",
+          "oklch(73% 0.012 85)",
+          "oklch(84% 0.009 85)",
+          "oklch(95% 0.005 85)"
+        ]
+      },
+      "ledger-surface": {
+        "role": "neutral",
+        "displayName": "Areia Média",
+        "canonical": "#F1EADC",
+        "tonalRamp": [
+          "oklch(15% 0.010 85)",
+          "oklch(27% 0.015 85)",
+          "oklch(38% 0.020 85)",
+          "oklch(50% 0.020 85)",
+          "oklch(61% 0.020 85)",
+          "oklch(73% 0.017 85)",
+          "oklch(84% 0.012 85)",
+          "oklch(95% 0.007 85)"
+        ]
+      },
+      "ledger-card": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#FFFCF6",
+        "tonalRamp": [
+          "oklch(15% 0.004 85)",
+          "oklch(27% 0.006 85)",
+          "oklch(38% 0.009 85)",
+          "oklch(50% 0.009 85)",
+          "oklch(61% 0.009 85)",
+          "oklch(73% 0.007 85)",
+          "oklch(84% 0.005 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "ledger-input": {
+        "role": "neutral",
+        "displayName": "Papel de Campo",
+        "canonical": "#FFFEFB",
+        "tonalRamp": [
+          "oklch(15% 0.002 91)",
+          "oklch(27% 0.003 91)",
+          "oklch(38% 0.004 91)",
+          "oklch(50% 0.004 91)",
+          "oklch(61% 0.004 91)",
+          "oklch(73% 0.003 91)",
+          "oklch(84% 0.002 91)",
+          "oklch(95% 0.001 91)"
+        ]
+      },
+      "ledger-stripe": {
+        "role": "neutral",
+        "displayName": "Faixa de Areia",
+        "canonical": "#F2EBDD",
+        "tonalRamp": [
+          "oklch(15% 0.010 85)",
+          "oklch(27% 0.015 85)",
+          "oklch(38% 0.020 85)",
+          "oklch(50% 0.020 85)",
+          "oklch(61% 0.020 85)",
+          "oklch(73% 0.017 85)",
+          "oklch(84% 0.012 85)",
+          "oklch(95% 0.007 85)"
+        ]
+      },
+      "ledger-ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#2C2416",
+        "tonalRamp": [
+          "oklch(15% 0.013 81)",
+          "oklch(27% 0.020 81)",
+          "oklch(38% 0.027 81)",
+          "oklch(50% 0.027 81)",
+          "oklch(61% 0.027 81)",
+          "oklch(73% 0.023 81)",
+          "oklch(84% 0.016 81)",
+          "oklch(95% 0.009 81)"
+        ]
+      },
+      "ledger-ink-md": {
+        "role": "neutral",
+        "displayName": "Tinta Média",
+        "canonical": "#5C4F38",
+        "tonalRamp": [
+          "oklch(15% 0.020 82)",
+          "oklch(27% 0.030 82)",
+          "oklch(38% 0.039 82)",
+          "oklch(50% 0.039 82)",
+          "oklch(61% 0.039 82)",
+          "oklch(73% 0.033 82)",
+          "oklch(84% 0.024 82)",
+          "oklch(95% 0.014 82)"
+        ]
+      },
+      "ledger-ink-lt": {
+        "role": "neutral",
+        "displayName": "Tinta Leve",
+        "canonical": "#6A5C45",
+        "tonalRamp": [
+          "oklch(15% 0.020 80)",
+          "oklch(27% 0.029 80)",
+          "oklch(38% 0.039 80)",
+          "oklch(50% 0.039 80)",
+          "oklch(61% 0.039 80)",
+          "oklch(73% 0.033 80)",
+          "oklch(84% 0.024 80)",
+          "oklch(95% 0.014 80)"
+        ]
+      },
+      "ledger-ink-inv": {
+        "role": "neutral",
+        "displayName": "Tinta Invertida",
+        "canonical": "#FFFCF6",
+        "tonalRamp": [
+          "oklch(15% 0.004 85)",
+          "oklch(27% 0.006 85)",
+          "oklch(38% 0.009 85)",
+          "oklch(50% 0.009 85)",
+          "oklch(61% 0.009 85)",
+          "oklch(73% 0.007 85)",
+          "oklch(84% 0.005 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "ledger-positive": {
+        "role": "tertiary",
+        "displayName": "Verde de Confirmação",
+        "canonical": "#2C6B3D",
+        "tonalRamp": [
+          "oklch(15% 0.049 150)",
+          "oklch(27% 0.074 150)",
+          "oklch(38% 0.098 150)",
+          "oklch(50% 0.098 150)",
+          "oklch(61% 0.098 150)",
+          "oklch(73% 0.083 150)",
+          "oklch(84% 0.059 150)",
+          "oklch(95% 0.034 150)"
+        ]
+      },
+      "ledger-positive-bg": {
+        "role": "tertiary",
+        "displayName": "Verde de Confirmação, fundo",
+        "canonical": "#EAF4EE",
+        "tonalRamp": [
+          "oklch(15% 0.007 160)",
+          "oklch(27% 0.010 160)",
+          "oklch(38% 0.013 160)",
+          "oklch(50% 0.013 160)",
+          "oklch(61% 0.013 160)",
+          "oklch(73% 0.011 160)",
+          "oklch(84% 0.008 160)",
+          "oklch(95% 0.005 160)"
+        ]
+      },
+      "ledger-positive-bd": {
+        "role": "tertiary",
+        "displayName": "Verde de Confirmação, borda",
+        "canonical": "#A8D4B4",
+        "tonalRamp": [
+          "oklch(15% 0.032 153)",
+          "oklch(27% 0.048 153)",
+          "oklch(38% 0.064 153)",
+          "oklch(50% 0.064 153)",
+          "oklch(61% 0.064 153)",
+          "oklch(73% 0.055 153)",
+          "oklch(84% 0.039 153)",
+          "oklch(95% 0.022 153)"
+        ]
+      },
+      "ledger-negative": {
+        "role": "tertiary",
+        "displayName": "Vermelho de Vencido",
+        "canonical": "#9A3324",
+        "tonalRamp": [
+          "oklch(15% 0.070 31)",
+          "oklch(27% 0.105 31)",
+          "oklch(38% 0.140 31)",
+          "oklch(50% 0.140 31)",
+          "oklch(61% 0.140 31)",
+          "oklch(73% 0.119 31)",
+          "oklch(84% 0.084 31)",
+          "oklch(95% 0.049 31)"
+        ]
+      },
+      "ledger-negative-bg": {
+        "role": "tertiary",
+        "displayName": "Vermelho de Vencido, fundo",
+        "canonical": "#F8EBE6",
+        "tonalRamp": [
+          "oklch(15% 0.008 42)",
+          "oklch(27% 0.012 42)",
+          "oklch(38% 0.016 42)",
+          "oklch(50% 0.016 42)",
+          "oklch(61% 0.016 42)",
+          "oklch(73% 0.013 42)",
+          "oklch(84% 0.009 42)",
+          "oklch(95% 0.005 42)"
+        ]
+      },
+      "ledger-negative-bd": {
+        "role": "tertiary",
+        "displayName": "Vermelho de Vencido, borda",
+        "canonical": "#DDB3A8",
+        "tonalRamp": [
+          "oklch(15% 0.026 35)",
+          "oklch(27% 0.039 35)",
+          "oklch(38% 0.051 35)",
+          "oklch(50% 0.051 35)",
+          "oklch(61% 0.051 35)",
+          "oklch(73% 0.044 35)",
+          "oklch(84% 0.031 35)",
+          "oklch(95% 0.018 35)"
+        ]
+      },
+      "ledger-pending": {
+        "role": "tertiary",
+        "displayName": "Ocre de Atenção",
+        "canonical": "#73551A",
+        "tonalRamp": [
+          "oklch(15% 0.042 81)",
+          "oklch(27% 0.063 81)",
+          "oklch(38% 0.084 81)",
+          "oklch(50% 0.084 81)",
+          "oklch(61% 0.084 81)",
+          "oklch(73% 0.071 81)",
+          "oklch(84% 0.050 81)",
+          "oklch(95% 0.029 81)"
+        ]
+      },
+      "ledger-pending-bg": {
+        "role": "tertiary",
+        "displayName": "Ocre de Atenção, fundo",
+        "canonical": "#F6EED9",
+        "tonalRamp": [
+          "oklch(15% 0.015 90)",
+          "oklch(27% 0.022 90)",
+          "oklch(38% 0.029 90)",
+          "oklch(50% 0.029 90)",
+          "oklch(61% 0.029 90)",
+          "oklch(73% 0.025 90)",
+          "oklch(84% 0.017 90)",
+          "oklch(95% 0.010 90)"
+        ]
+      },
+      "ledger-pending-bd": {
+        "role": "tertiary",
+        "displayName": "Ocre de Atenção, borda",
+        "canonical": "#D4BC7E",
+        "tonalRamp": [
+          "oklch(15% 0.042 89)",
+          "oklch(27% 0.064 89)",
+          "oklch(38% 0.085 89)",
+          "oklch(50% 0.085 89)",
+          "oklch(61% 0.085 89)",
+          "oklch(73% 0.072 89)",
+          "oklch(84% 0.051 89)",
+          "oklch(95% 0.030 89)"
+        ]
+      },
+      "ledger-border-lt": {
+        "role": "neutral",
+        "displayName": "Divisória",
+        "canonical": "#E8DFCE",
+        "tonalRamp": [
+          "oklch(15% 0.012 83)",
+          "oklch(27% 0.019 83)",
+          "oklch(38% 0.025 83)",
+          "oklch(50% 0.025 83)",
+          "oklch(61% 0.025 83)",
+          "oklch(73% 0.021 83)",
+          "oklch(84% 0.015 83)",
+          "oklch(95% 0.009 83)"
+        ]
+      },
+      "ledger-border-md": {
+        "role": "neutral",
+        "displayName": "Borda de Cartão",
+        "canonical": "#DDD2BD",
+        "tonalRamp": [
+          "oklch(15% 0.015 84)",
+          "oklch(27% 0.023 84)",
+          "oklch(38% 0.031 84)",
+          "oklch(50% 0.031 84)",
+          "oklch(61% 0.031 84)",
+          "oklch(73% 0.026 84)",
+          "oklch(84% 0.018 84)",
+          "oklch(95% 0.011 84)"
+        ]
+      },
+      "ledger-border-st": {
+        "role": "neutral",
+        "displayName": "Borda de Campo",
+        "canonical": "#94856A",
+        "tonalRamp": [
+          "oklch(15% 0.021 82)",
+          "oklch(27% 0.032 82)",
+          "oklch(38% 0.043 82)",
+          "oklch(50% 0.043 82)",
+          "oklch(61% 0.043 82)",
+          "oklch(73% 0.036 82)",
+          "oklch(84% 0.026 82)",
+          "oklch(95% 0.015 82)"
+        ]
+      },
+      "ledger-accent": {
+        "role": "primary",
+        "displayName": "Marrom de Ação",
+        "canonical": "#4A3E2A",
+        "tonalRamp": [
+          "oklch(15% 0.018 80)",
+          "oklch(27% 0.027 80)",
+          "oklch(38% 0.036 80)",
+          "oklch(50% 0.036 80)",
+          "oklch(61% 0.036 80)",
+          "oklch(73% 0.030 80)",
+          "oklch(84% 0.022 80)",
+          "oklch(95% 0.013 80)"
+        ]
+      },
+      "ledger-accent-hv": {
+        "role": "primary",
+        "displayName": "Marrom de Ação, hover",
+        "canonical": "#2C2416",
+        "tonalRamp": [
+          "oklch(15% 0.013 81)",
+          "oklch(27% 0.020 81)",
+          "oklch(38% 0.027 81)",
+          "oklch(50% 0.027 81)",
+          "oklch(61% 0.027 81)",
+          "oklch(73% 0.023 81)",
+          "oklch(84% 0.016 81)",
+          "oklch(95% 0.009 81)"
+        ]
+      },
+      "ledger-side-bg": {
+        "role": "neutral",
+        "displayName": "Fundo do Menu",
+        "canonical": "#F6F1E7",
+        "tonalRamp": [
+          "oklch(15% 0.007 85)",
+          "oklch(27% 0.011 85)",
+          "oklch(38% 0.014 85)",
+          "oklch(50% 0.014 85)",
+          "oklch(61% 0.014 85)",
+          "oklch(73% 0.012 85)",
+          "oklch(84% 0.009 85)",
+          "oklch(95% 0.005 85)"
+        ]
+      },
+      "ledger-side-text": {
+        "role": "neutral",
+        "displayName": "Texto do Menu",
+        "canonical": "#6A5C45",
+        "tonalRamp": [
+          "oklch(15% 0.020 80)",
+          "oklch(27% 0.029 80)",
+          "oklch(38% 0.039 80)",
+          "oklch(50% 0.039 80)",
+          "oklch(61% 0.039 80)",
+          "oklch(73% 0.033 80)",
+          "oklch(84% 0.024 80)",
+          "oklch(95% 0.014 80)"
+        ]
+      },
+      "ledger-side-active": {
+        "role": "neutral",
+        "displayName": "Texto do Item Atual",
+        "canonical": "#2C2416",
+        "tonalRamp": [
+          "oklch(15% 0.013 81)",
+          "oklch(27% 0.020 81)",
+          "oklch(38% 0.027 81)",
+          "oklch(50% 0.027 81)",
+          "oklch(61% 0.027 81)",
+          "oklch(73% 0.023 81)",
+          "oklch(84% 0.016 81)",
+          "oklch(95% 0.009 81)"
+        ]
+      },
+      "ledger-side-on": {
+        "role": "neutral",
+        "displayName": "Areia Marcada",
+        "canonical": "#E9DFCC",
+        "tonalRamp": [
+          "oklch(15% 0.014 84)",
+          "oklch(27% 0.021 84)",
+          "oklch(38% 0.028 84)",
+          "oklch(50% 0.028 84)",
+          "oklch(61% 0.028 84)",
+          "oklch(73% 0.023 84)",
+          "oklch(84% 0.017 84)",
+          "oklch(95% 0.010 84)"
+        ]
+      },
+      "ledger-bar": {
+        "role": "secondary",
+        "displayName": "Ocre de Proporção",
+        "canonical": "#8A6A35",
+        "tonalRamp": [
+          "oklch(15% 0.041 78)",
+          "oklch(27% 0.061 78)",
+          "oklch(38% 0.081 78)",
+          "oklch(50% 0.081 78)",
+          "oklch(61% 0.081 78)",
+          "oklch(73% 0.069 78)",
+          "oklch(84% 0.049 78)",
+          "oklch(95% 0.028 78)"
+        ]
+      },
+      "ledger-bar-track": {
+        "role": "secondary",
+        "displayName": "Trilha",
+        "canonical": "#EBE2D1",
+        "tonalRamp": [
+          "oklch(15% 0.012 83)",
+          "oklch(27% 0.019 83)",
+          "oklch(38% 0.025 83)",
+          "oklch(50% 0.025 83)",
+          "oklch(61% 0.025 83)",
+          "oklch(73% 0.021 83)",
+          "oklch(84% 0.015 83)",
+          "oklch(95% 0.009 83)"
+        ]
+      },
+      "ledger-page-dark": {
+        "role": "neutral",
+        "displayName": "Areia (escuro)",
+        "canonical": "#1C1810",
+        "tonalRamp": [
+          "oklch(15% 0.008 84)",
+          "oklch(27% 0.012 84)",
+          "oklch(38% 0.016 84)",
+          "oklch(50% 0.016 84)",
+          "oklch(61% 0.016 84)",
+          "oklch(73% 0.014 84)",
+          "oklch(84% 0.010 84)",
+          "oklch(95% 0.006 84)"
+        ]
+      },
+      "ledger-surface-dark": {
+        "role": "neutral",
+        "displayName": "Areia Média (escuro)",
+        "canonical": "#231E15",
+        "tonalRamp": [
+          "oklch(15% 0.009 82)",
+          "oklch(27% 0.014 82)",
+          "oklch(38% 0.018 82)",
+          "oklch(50% 0.018 82)",
+          "oklch(61% 0.018 82)",
+          "oklch(73% 0.015 82)",
+          "oklch(84% 0.011 82)",
+          "oklch(95% 0.006 82)"
+        ]
+      },
+      "ledger-card-dark": {
+        "role": "neutral",
+        "displayName": "Papel (escuro)",
+        "canonical": "#28221A",
+        "tonalRamp": [
+          "oklch(15% 0.009 75)",
+          "oklch(27% 0.013 75)",
+          "oklch(38% 0.017 75)",
+          "oklch(50% 0.017 75)",
+          "oklch(61% 0.017 75)",
+          "oklch(73% 0.014 75)",
+          "oklch(84% 0.010 75)",
+          "oklch(95% 0.006 75)"
+        ]
+      },
+      "ledger-input-dark": {
+        "role": "neutral",
+        "displayName": "Papel de Campo (escuro)",
+        "canonical": "#211C14",
+        "tonalRamp": [
+          "oklch(15% 0.008 79)",
+          "oklch(27% 0.012 79)",
+          "oklch(38% 0.017 79)",
+          "oklch(50% 0.017 79)",
+          "oklch(61% 0.017 79)",
+          "oklch(73% 0.014 79)",
+          "oklch(84% 0.010 79)",
+          "oklch(95% 0.006 79)"
+        ]
+      },
+      "ledger-stripe-dark": {
+        "role": "neutral",
+        "displayName": "Faixa de Areia (escuro)",
+        "canonical": "#312A1F",
+        "tonalRamp": [
+          "oklch(15% 0.011 79)",
+          "oklch(27% 0.016 79)",
+          "oklch(38% 0.022 79)",
+          "oklch(50% 0.022 79)",
+          "oklch(61% 0.022 79)",
+          "oklch(73% 0.018 79)",
+          "oklch(84% 0.013 79)",
+          "oklch(95% 0.008 79)"
+        ]
+      },
+      "ledger-ink-dark": {
+        "role": "neutral",
+        "displayName": "Tinta (escuro)",
+        "canonical": "#F0E9DA",
+        "tonalRamp": [
+          "oklch(15% 0.011 86)",
+          "oklch(27% 0.016 86)",
+          "oklch(38% 0.021 86)",
+          "oklch(50% 0.021 86)",
+          "oklch(61% 0.021 86)",
+          "oklch(73% 0.018 86)",
+          "oklch(84% 0.013 86)",
+          "oklch(95% 0.007 86)"
+        ]
+      },
+      "ledger-ink-md-dark": {
+        "role": "neutral",
+        "displayName": "Tinta Média (escuro)",
+        "canonical": "#CFC3A9",
+        "tonalRamp": [
+          "oklch(15% 0.019 86)",
+          "oklch(27% 0.028 86)",
+          "oklch(38% 0.038 86)",
+          "oklch(50% 0.038 86)",
+          "oklch(61% 0.038 86)",
+          "oklch(73% 0.032 86)",
+          "oklch(84% 0.023 86)",
+          "oklch(95% 0.013 86)"
+        ]
+      },
+      "ledger-ink-lt-dark": {
+        "role": "neutral",
+        "displayName": "Tinta Leve (escuro)",
+        "canonical": "#BBAE94",
+        "tonalRamp": [
+          "oklch(15% 0.019 85)",
+          "oklch(27% 0.029 85)",
+          "oklch(38% 0.039 85)",
+          "oklch(50% 0.039 85)",
+          "oklch(61% 0.039 85)",
+          "oklch(73% 0.033 85)",
+          "oklch(84% 0.023 85)",
+          "oklch(95% 0.014 85)"
+        ]
+      },
+      "ledger-ink-inv-dark": {
+        "role": "neutral",
+        "displayName": "Tinta Invertida (escuro)",
+        "canonical": "#2C2416",
+        "tonalRamp": [
+          "oklch(15% 0.013 81)",
+          "oklch(27% 0.020 81)",
+          "oklch(38% 0.027 81)",
+          "oklch(50% 0.027 81)",
+          "oklch(61% 0.027 81)",
+          "oklch(73% 0.023 81)",
+          "oklch(84% 0.016 81)",
+          "oklch(95% 0.009 81)"
+        ]
+      },
+      "ledger-positive-dark": {
+        "role": "tertiary",
+        "displayName": "Verde de Confirmação (escuro)",
+        "canonical": "#7CC98F",
+        "tonalRamp": [
+          "oklch(15% 0.057 151)",
+          "oklch(27% 0.085 151)",
+          "oklch(38% 0.113 151)",
+          "oklch(50% 0.113 151)",
+          "oklch(61% 0.113 151)",
+          "oklch(73% 0.096 151)",
+          "oklch(84% 0.068 151)",
+          "oklch(95% 0.040 151)"
+        ]
+      },
+      "ledger-positive-bg-dark": {
+        "role": "tertiary",
+        "displayName": "Verde de Confirmação, fundo (escuro)",
+        "canonical": "#1E2F22",
+        "tonalRamp": [
+          "oklch(15% 0.016 151)",
+          "oklch(27% 0.025 151)",
+          "oklch(38% 0.033 151)",
+          "oklch(50% 0.033 151)",
+          "oklch(61% 0.033 151)",
+          "oklch(73% 0.028 151)",
+          "oklch(84% 0.020 151)",
+          "oklch(95% 0.011 151)"
+        ]
+      },
+      "ledger-positive-bd-dark": {
+        "role": "tertiary",
+        "displayName": "Verde de Confirmação, borda (escuro)",
+        "canonical": "#3D5C46",
+        "tonalRamp": [
+          "oklch(15% 0.026 153)",
+          "oklch(27% 0.039 153)",
+          "oklch(38% 0.051 153)",
+          "oklch(50% 0.051 153)",
+          "oklch(61% 0.051 153)",
+          "oklch(73% 0.044 153)",
+          "oklch(84% 0.031 153)",
+          "oklch(95% 0.018 153)"
+        ]
+      },
+      "ledger-negative-dark": {
+        "role": "tertiary",
+        "displayName": "Vermelho de Vencido (escuro)",
+        "canonical": "#F0A08A",
+        "tonalRamp": [
+          "oklch(15% 0.051 36)",
+          "oklch(27% 0.076 36)",
+          "oklch(38% 0.101 36)",
+          "oklch(50% 0.101 36)",
+          "oklch(61% 0.101 36)",
+          "oklch(73% 0.086 36)",
+          "oklch(84% 0.061 36)",
+          "oklch(95% 0.035 36)"
+        ]
+      },
+      "ledger-negative-bg-dark": {
+        "role": "tertiary",
+        "displayName": "Vermelho de Vencido, fundo (escuro)",
+        "canonical": "#38251F",
+        "tonalRamp": [
+          "oklch(15% 0.016 38)",
+          "oklch(27% 0.023 38)",
+          "oklch(38% 0.031 38)",
+          "oklch(50% 0.031 38)",
+          "oklch(61% 0.031 38)",
+          "oklch(73% 0.026 38)",
+          "oklch(84% 0.019 38)",
+          "oklch(95% 0.011 38)"
+        ]
+      },
+      "ledger-negative-bd-dark": {
+        "role": "tertiary",
+        "displayName": "Vermelho de Vencido, borda (escuro)",
+        "canonical": "#6B473C",
+        "tonalRamp": [
+          "oklch(15% 0.027 38)",
+          "oklch(27% 0.040 38)",
+          "oklch(38% 0.053 38)",
+          "oklch(50% 0.053 38)",
+          "oklch(61% 0.053 38)",
+          "oklch(73% 0.045 38)",
+          "oklch(84% 0.032 38)",
+          "oklch(95% 0.019 38)"
+        ]
+      },
+      "ledger-pending-dark": {
+        "role": "tertiary",
+        "displayName": "Ocre de Atenção (escuro)",
+        "canonical": "#DDBE68",
+        "tonalRamp": [
+          "oklch(15% 0.056 90)",
+          "oklch(27% 0.084 90)",
+          "oklch(38% 0.112 90)",
+          "oklch(50% 0.112 90)",
+          "oklch(61% 0.112 90)",
+          "oklch(73% 0.095 90)",
+          "oklch(84% 0.067 90)",
+          "oklch(95% 0.039 90)"
+        ]
+      },
+      "ledger-pending-bg-dark": {
+        "role": "tertiary",
+        "displayName": "Ocre de Atenção, fundo (escuro)",
+        "canonical": "#332C1A",
+        "tonalRamp": [
+          "oklch(15% 0.016 89)",
+          "oklch(27% 0.024 89)",
+          "oklch(38% 0.032 89)",
+          "oklch(50% 0.032 89)",
+          "oklch(61% 0.032 89)",
+          "oklch(73% 0.027 89)",
+          "oklch(84% 0.019 89)",
+          "oklch(95% 0.011 89)"
+        ]
+      },
+      "ledger-pending-bd-dark": {
+        "role": "tertiary",
+        "displayName": "Ocre de Atenção, borda (escuro)",
+        "canonical": "#5C4E2E",
+        "tonalRamp": [
+          "oklch(15% 0.026 87)",
+          "oklch(27% 0.038 87)",
+          "oklch(38% 0.051 87)",
+          "oklch(50% 0.051 87)",
+          "oklch(61% 0.051 87)",
+          "oklch(73% 0.043 87)",
+          "oklch(84% 0.031 87)",
+          "oklch(95% 0.018 87)"
+        ]
+      },
+      "ledger-border-lt-dark": {
+        "role": "neutral",
+        "displayName": "Divisória (escuro)",
+        "canonical": "#3A3326",
+        "tonalRamp": [
+          "oklch(15% 0.012 83)",
+          "oklch(27% 0.018 83)",
+          "oklch(38% 0.024 83)",
+          "oklch(50% 0.024 83)",
+          "oklch(61% 0.024 83)",
+          "oklch(73% 0.020 83)",
+          "oklch(84% 0.014 83)",
+          "oklch(95% 0.008 83)"
+        ]
+      },
+      "ledger-border-md-dark": {
+        "role": "neutral",
+        "displayName": "Borda de Cartão (escuro)",
+        "canonical": "#494131",
+        "tonalRamp": [
+          "oklch(15% 0.014 84)",
+          "oklch(27% 0.021 84)",
+          "oklch(38% 0.028 84)",
+          "oklch(50% 0.028 84)",
+          "oklch(61% 0.028 84)",
+          "oklch(73% 0.024 84)",
+          "oklch(84% 0.017 84)",
+          "oklch(95% 0.010 84)"
+        ]
+      },
+      "ledger-border-st-dark": {
+        "role": "neutral",
+        "displayName": "Borda de Campo (escuro)",
+        "canonical": "#857A62",
+        "tonalRamp": [
+          "oklch(15% 0.019 86)",
+          "oklch(27% 0.028 86)",
+          "oklch(38% 0.038 86)",
+          "oklch(50% 0.038 86)",
+          "oklch(61% 0.038 86)",
+          "oklch(73% 0.032 86)",
+          "oklch(84% 0.023 86)",
+          "oklch(95% 0.013 86)"
+        ]
+      },
+      "ledger-accent-dark": {
+        "role": "primary",
+        "displayName": "Marrom de Ação (escuro)",
+        "canonical": "#DCCBA6",
+        "tonalRamp": [
+          "oklch(15% 0.026 86)",
+          "oklch(27% 0.040 86)",
+          "oklch(38% 0.053 86)",
+          "oklch(50% 0.053 86)",
+          "oklch(61% 0.053 86)",
+          "oklch(73% 0.045 86)",
+          "oklch(84% 0.032 86)",
+          "oklch(95% 0.018 86)"
+        ]
+      },
+      "ledger-accent-hv-dark": {
+        "role": "primary",
+        "displayName": "Marrom de Ação, hover (escuro)",
+        "canonical": "#F0E9DA",
+        "tonalRamp": [
+          "oklch(15% 0.011 86)",
+          "oklch(27% 0.016 86)",
+          "oklch(38% 0.021 86)",
+          "oklch(50% 0.021 86)",
+          "oklch(61% 0.021 86)",
+          "oklch(73% 0.018 86)",
+          "oklch(84% 0.013 86)",
+          "oklch(95% 0.007 86)"
+        ]
+      },
+      "ledger-side-bg-dark": {
+        "role": "neutral",
+        "displayName": "Fundo do Menu (escuro)",
+        "canonical": "#1C1810",
+        "tonalRamp": [
+          "oklch(15% 0.008 84)",
+          "oklch(27% 0.012 84)",
+          "oklch(38% 0.016 84)",
+          "oklch(50% 0.016 84)",
+          "oklch(61% 0.016 84)",
+          "oklch(73% 0.014 84)",
+          "oklch(84% 0.010 84)",
+          "oklch(95% 0.006 84)"
+        ]
+      },
+      "ledger-side-text-dark": {
+        "role": "neutral",
+        "displayName": "Texto do Menu (escuro)",
+        "canonical": "#BBAE94",
+        "tonalRamp": [
+          "oklch(15% 0.019 85)",
+          "oklch(27% 0.029 85)",
+          "oklch(38% 0.039 85)",
+          "oklch(50% 0.039 85)",
+          "oklch(61% 0.039 85)",
+          "oklch(73% 0.033 85)",
+          "oklch(84% 0.023 85)",
+          "oklch(95% 0.014 85)"
+        ]
+      },
+      "ledger-side-active-dark": {
+        "role": "neutral",
+        "displayName": "Texto do Item Atual (escuro)",
+        "canonical": "#F0E9DA",
+        "tonalRamp": [
+          "oklch(15% 0.011 86)",
+          "oklch(27% 0.016 86)",
+          "oklch(38% 0.021 86)",
+          "oklch(50% 0.021 86)",
+          "oklch(61% 0.021 86)",
+          "oklch(73% 0.018 86)",
+          "oklch(84% 0.013 86)",
+          "oklch(95% 0.007 86)"
+        ]
+      },
+      "ledger-side-on-dark": {
+        "role": "neutral",
+        "displayName": "Areia Marcada (escuro)",
+        "canonical": "#3A3225",
+        "tonalRamp": [
+          "oklch(15% 0.012 80)",
+          "oklch(27% 0.018 80)",
+          "oklch(38% 0.025 80)",
+          "oklch(50% 0.025 80)",
+          "oklch(61% 0.025 80)",
+          "oklch(73% 0.021 80)",
+          "oklch(84% 0.015 80)",
+          "oklch(95% 0.009 80)"
+        ]
+      },
+      "ledger-bar-dark": {
+        "role": "secondary",
+        "displayName": "Ocre de Proporção (escuro)",
+        "canonical": "#D3B77F",
+        "tonalRamp": [
+          "oklch(15% 0.040 84)",
+          "oklch(27% 0.060 84)",
+          "oklch(38% 0.080 84)",
+          "oklch(50% 0.080 84)",
+          "oklch(61% 0.080 84)",
+          "oklch(73% 0.068 84)",
+          "oklch(84% 0.048 84)",
+          "oklch(95% 0.028 84)"
+        ]
+      },
+      "ledger-bar-track-dark": {
+        "role": "secondary",
+        "displayName": "Trilha (escuro)",
+        "canonical": "#3D3527",
+        "tonalRamp": [
+          "oklch(15% 0.013 81)",
+          "oklch(27% 0.019 81)",
+          "oklch(38% 0.026 81)",
+          "oklch(50% 0.026 81)",
+          "oklch(61% 0.026 81)",
+          "oklch(73% 0.022 81)",
+          "oklch(84% 0.016 81)",
+          "oklch(95% 0.009 81)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Resposta principal da tela, uma por tela."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título da página."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de cartão."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Frase que acompanha a resposta."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto, linhas e valores."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Texto de botão."
+      },
+      "support": {
+        "displayName": "Support",
+        "purpose": "Vencimento da conta."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rótulo de campo; menor tamanho do sistema."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-ledger-card",
+        "value": "none",
+        "purpose": "Cartões são planos."
+      },
+      {
+        "name": "shadow-ledger-elevated",
+        "value": "0 2px 8px rgba(44, 36, 22, 0.12)",
+        "purpose": "Toast."
+      },
+      {
+        "name": "shadow-ledger-focus",
+        "value": "0 0 0 3px rgba(74, 62, 42, 0.12)",
+        "purpose": "Halo de campo em foco; acompanha o contorno de 2px."
+      },
+      {
+        "name": "sidebar-drawer",
+        "value": "4px 0 32px rgba(0, 0, 0, 0.25)",
+        "purpose": "Menu em gaveta, até 767px."
+      }
+    ],
+    "motion": [
+      {
+        "name": "hover",
+        "value": "0.15s ease",
+        "purpose": "Botões, links do menu e campos."
+      },
+      {
+        "name": "drawer",
+        "value": "0.25s ease",
+        "purpose": "Abrir e fechar o menu."
+      },
+      {
+        "name": "slide-in",
+        "value": "0.25s ease",
+        "purpose": "Entrada do toast."
+      },
+      {
+        "name": "skeleton-shimmer",
+        "value": "1.5s linear infinite",
+        "purpose": "Esqueleto de carregamento."
+      },
+      {
+        "name": "chart",
+        "value": "400ms",
+        "purpose": "Animação do gráfico de evolução."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "header-month-row",
+        "value": "29.9375rem"
+      },
+      {
+        "name": "compact",
+        "value": "40rem"
+      },
+      {
+        "name": "sidebar-drawer",
+        "value": "47.9375rem"
+      },
+      {
+        "name": "charts-stack",
+        "value": "64rem"
+      },
+      {
+        "name": "dashboard-single-column",
+        "value": "73.75rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal, escrita por extenso.",
+      "html": "<button class=\"ds-btn-primary\">Marcar como paga</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 1rem; font-family: var(--font-sans); font-size: 16px; font-weight: 500; line-height: 1.5; border: 1px solid transparent; border-radius: var(--radius-ledger-md); cursor: pointer; white-space: nowrap; transition: all 0.15s ease; background: var(--color-ledger-accent); color: var(--color-ledger-ink-inv); border-color: var(--color-ledger-accent); } .ds-btn-primary:hover { background: var(--color-ledger-accent-hv); border-color: var(--color-ledger-accent-hv); } .ds-btn-primary:active { background: var(--color-ledger-accent-hv); border-color: var(--color-ledger-accent-hv); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação de apoio, como tentar de novo.",
+      "html": "<button class=\"ds-btn-secondary\">Tentar de novo</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 1rem; font-family: var(--font-sans); font-size: 16px; font-weight: 500; line-height: 1.5; border: 1px solid transparent; border-radius: var(--radius-ledger-md); cursor: pointer; white-space: nowrap; transition: all 0.15s ease; background: var(--color-ledger-card); color: var(--color-ledger-ink); border-color: var(--color-ledger-border-md); } .ds-btn-secondary:hover { background: var(--color-ledger-surface); border-color: var(--color-ledger-border-st); } .ds-btn-secondary:active { background: var(--color-ledger-surface); border-color: var(--color-ledger-border-st); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Alternador",
+      "kind": "button",
+      "refersTo": "toggle-on",
+      "description": "Troca o recorte de um cartão.",
+      "html": "<div class=\"ds-toggles\"><button class=\"ds-toggle\" aria-pressed=\"true\">Despesas</button><button class=\"ds-toggle\" aria-pressed=\"false\">Receitas</button></div>",
+      "css": ".ds-toggles { display: flex; gap: 0.5rem; } .ds-toggle { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 1rem; font-family: var(--font-sans); font-size: 16px; font-weight: 500; line-height: 1.5; border: 1px solid transparent; border-radius: var(--radius-ledger-md); cursor: pointer; white-space: nowrap; transition: all 0.15s ease; background: transparent; color: var(--color-ledger-ink-md); } .ds-toggle:hover { background: var(--color-ledger-stripe); } .ds-toggle:active { background: var(--color-ledger-stripe); } .ds-toggle:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; } .ds-toggle[aria-pressed=\"true\"] { background: var(--color-ledger-side-on); color: var(--color-ledger-ink); font-weight: 600; }"
+    },
+    {
+      "name": "Botão redondo",
+      "kind": "button",
+      "refersTo": "button-round",
+      "description": "Controles do cabeçalho.",
+      "html": "<button class=\"ds-round\" aria-label=\"Próximo mês\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></button>",
+      "css": ".ds-round { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: var(--color-ledger-bar-track); color: var(--color-ledger-ink); cursor: pointer; transition: background 0.15s ease; } .ds-round:hover, .ds-round:active { background: var(--color-ledger-side-on); } .ds-round:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Menu",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Menu lateral só de texto.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Exemplo\"><a class=\"ds-nav-link\" href=\"#\" aria-current=\"page\">Dashboard</a><a class=\"ds-nav-link\" href=\"#\">Lançamentos</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 12.75rem; } .ds-nav-link { padding: 0.625rem 0.875rem; border-radius: var(--radius-ledger-md); font-family: var(--font-sans); font-size: 16px; font-weight: 500; line-height: 1.5; color: var(--color-ledger-side-text); text-decoration: none; transition: background 0.15s ease; } .ds-nav-link:hover, .ds-nav-link:active { background: var(--color-ledger-surface); color: var(--color-ledger-side-active); } .ds-nav-link[aria-current=\"page\"] { background: var(--color-ledger-side-on); color: var(--color-ledger-side-active); font-weight: 600; } .ds-nav-link:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Resposta principal",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Cartão que abre a tela com uma única resposta.",
+      "html": "<section class=\"ds-answer\"><h2 class=\"ds-answer-lead\">Ainda falta pagar</h2><p class=\"ds-answer-amount\">R$ 1.000,00</p><p class=\"ds-answer-lead\">São 3 contas, e 1 já venceu.</p></section>",
+      "css": ".ds-answer { padding: 1.5rem 1.75rem; background: var(--color-ledger-card); border: 1px solid var(--color-ledger-border-md); border-radius: var(--radius-ledger-lg); color: var(--color-ledger-ink); font-variant-numeric: tabular-nums; } .ds-answer-lead { margin: 0; font-family: var(--font-sans); font-size: 1.125rem; font-weight: 400; line-height: 1.5; } .ds-answer-amount { margin: 0 0 0.375rem; font-family: var(--font-serif); font-size: clamp(2.5rem, 1.75rem + 3vw, 3.75rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }"
+    },
+    {
+      "name": "Barra de proporção",
+      "kind": "custom",
+      "refersTo": "share-bar",
+      "description": "Parte de um total, com nome e valor escritos.",
+      "html": "<div class=\"ds-share\"><span>Pessoa A 60%</span><strong>R$ 600,00</strong><span class=\"ds-share-track\"><span class=\"ds-share-fill\" style=\"width: 60%\"></span></span></div>",
+      "css": ".ds-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.375rem 1rem; font-family: var(--font-sans); font-size: 16px; color: var(--color-ledger-ink); } .ds-share strong { font-weight: 600; } .ds-share-track { grid-column: 1 / -1; height: 0.625rem; overflow: hidden; border-radius: 999px; background: var(--color-ledger-bar-track); } .ds-share-fill { display: block; height: 100%; border-radius: inherit; background: var(--color-ledger-bar); }"
+    },
+    {
+      "name": "Linha de conta",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Conta com vencimento escrito, valor e ação.",
+      "html": "<div class=\"ds-bill\"><div><span class=\"ds-bill-name\">Conta de exemplo</span><span class=\"ds-bill-due\">Venceu dia 10</span></div><strong class=\"ds-bill-amount\">R$ 100,00</strong><button class=\"ds-bill-btn\">Marcar como paga</button></div>",
+      "css": ".ds-bill { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem 1.5rem; padding: 0.625rem 0; font-family: var(--font-sans); font-size: 16px; color: var(--color-ledger-ink); font-variant-numeric: tabular-nums; } .ds-bill-name { display: block; font-weight: 600; } .ds-bill-due { display: block; font-size: 0.9375rem; font-weight: 600; color: var(--color-ledger-negative); } .ds-bill-amount { font-size: 1.125rem; font-weight: 600; white-space: nowrap; } .ds-bill-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 1rem; font-family: var(--font-sans); font-size: 16px; font-weight: 500; line-height: 1.5; border: 1px solid transparent; border-radius: var(--radius-ledger-md); cursor: pointer; white-space: nowrap; transition: all 0.15s ease; background: var(--color-ledger-accent); color: var(--color-ledger-ink-inv); } .ds-bill-btn:hover { background: var(--color-ledger-accent-hv); } .ds-bill-btn:active { background: var(--color-ledger-accent-hv); } .ds-bill-btn:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de texto dos formulários.",
+      "html": "<input class=\"ds-input\" type=\"text\" aria-label=\"Descrição\" placeholder=\"Descrição\">",
+      "css": ".ds-input { box-sizing: border-box; width: 100%; padding: 0.5rem 0.75rem; font-family: var(--font-sans); font-size: 16px; color: var(--color-ledger-ink); background: var(--color-ledger-input); border: 1px solid var(--color-ledger-border-st); border-radius: var(--radius-ledger-md); transition: all 0.15s ease; } .ds-input::placeholder { color: var(--color-ledger-ink-lt); } .ds-input:hover { border-color: var(--color-ledger-border-st); } .ds-input:focus, .ds-input:active { border-color: var(--color-ledger-accent); box-shadow: var(--shadow-ledger-focus); } .ds-input:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Toast de sucesso",
+      "kind": "custom",
+      "refersTo": "toast-success",
+      "description": "Confirma uma ação e oferece desfazer.",
+      "html": "<div class=\"ds-toast\" role=\"status\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 13l4 4L19 7\"/></svg><p class=\"ds-toast-text\">Conta de exemplo: lançamento marcado como pago.</p><button class=\"ds-toast-action\">Desfazer</button></div>",
+      "css": ".ds-toast { display: flex; align-items: center; gap: 12px; min-width: 18rem; max-width: 24rem; padding: 12px 16px; background: var(--color-ledger-positive-bg); border: 1px solid var(--color-ledger-positive-bd); border-radius: var(--radius-ledger-lg); box-shadow: var(--shadow-ledger-elevated); color: var(--color-ledger-positive); font-family: var(--font-sans); font-size: 14px; } .ds-toast-text { flex: 1; margin: 0; font-weight: 500; } .ds-toast-action { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; } .ds-toast-action:hover, .ds-toast-action:active { opacity: 0.8; } .ds-toast-action:focus-visible { outline: 2px solid var(--color-ledger-accent); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Papel Areia",
+    "overview": "O Aque parece uma folha de papel areia sobre a mesa da casa: fundo claro e quente, tinta marrom, uma barra ocre para mostrar quanto já foi. A tela responde uma pergunta em frase comum (\"Ainda falta pagar\") e só depois detalha. Quem não tem familiaridade com finanças precisa entender sem legenda nem treino.\n\nA hierarquia vem do tamanho da letra, do peso e da ordem na página, não de cor nem de efeito. Os cartões são planos, com uma linha fina e cantos suaves. No escuro, o papel vira marrom profundo e a tinta vira areia clara; a composição é a mesma.\n\n**Escopo deste documento.** Só a estrutura do app (menu, cabeçalho, avisos) e o Dashboard foram redesenhados. Lançamentos, Recorrentes, Divisão, Patrimônio, Metas, Categorias, Pessoas e login apenas herdam os tokens e as classes de `src/styles.css`; serão refeitos a seguir usando este documento. O layout atual dessas telas não é referência. Os nomes `ledger-*` ficam de propósito até o fim do redesign: \"ledger\" é só o prefixo, não o visual.",
+    "keyCharacteristics": [
+      "Uma resposta em linguagem simples antes de qualquer detalhe.",
+      "Areia, marrom e ocre; vermelho só para o que venceu ou deu errado.",
+      "Literata em títulos e no valor principal; Figtree em todo o resto.",
+      "Cartões planos, sem sombra, com borda de 1px e raio de 14px.",
+      "Barras de proporção no lugar de rosca ou pizza.",
+      "Claro e escuro com a mesma composição."
+    ],
+    "rules": [
+      {
+        "name": "The Vermelho Vencido Rule",
+        "body": "Vermelho marca conta vencida ou aviso de erro. Despesa comum, saldo negativo e \"Deve faltar\" ficam em tinta; no Dashboard, o que falta ganha peso 700, não cor.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cor com Palavra Rule",
+        "body": "Nenhuma informação depende só da cor. \"Venceu dia 10\" está escrito, e a barra tem o valor ou a frase ao lado. Sem a cor, a tela ainda precisa ser entendida.",
+        "section": "colors"
+      },
+      {
+        "name": "The Par de Gráfico Rule",
+        "body": "O ApexCharts não lê variáveis CSS. As cores de `src/app/shared/chart-theme.ts` repetem os tokens: mudou em um, muda no outro, nos dois temas.",
+        "section": "colors"
+      },
+      {
+        "name": "The Uma Resposta Rule",
+        "body": "Cada tela tem no máximo um texto em Display, e ele responde à pergunta principal em linguagem comum: rótulo, valor e uma frase completa. Se dois números disputam o topo, um deles é detalhe.",
+        "section": "typography"
+      },
+      {
+        "name": "The Frase Comum Rule",
+        "body": "Rótulos usam caixa normal, como se fala: \"Quanto cabe a cada um\", \"Se tudo for pago\". Sem maiúsculas forçadas nem espaçamento largo entre letras.",
+        "section": "typography"
+      },
+      {
+        "name": "The Número que Leva à Lista Rule",
+        "body": "Um total tem perto dele um link para os lançamentos que o formam, já filtrados. \"Sai no mês\" abre as despesas; uma categoria abre só ela. O link fica no rótulo, sublinhado.",
+        "section": "layout"
+      },
+      {
+        "name": "The Cartão Plano Rule",
+        "body": "Cartão não tem sombra, nem em repouso nem no hover. Se precisa se destacar, mude a ordem ou o tamanho do texto.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** abra a tela com uma resposta em frase comum e um único texto em Display.",
+      "**Do** escreva o estado junto da cor: \"Venceu dia 10\", \"Deve faltar\".",
+      "**Do** mostre barras como parte de um total, com o valor escrito ao lado.",
+      "**Do** comece os gráficos em zero, com linhas retas, e diferencie as séries por luminosidade e tracejado.",
+      "**Do** ligue cada total à lista filtrada que o explica.",
+      "**Do** use `var(--color-ledger-*)` e confira a tela em claro e escuro.",
+      "**Do** mantenha o contorno de foco de 2px visível e devolva o foco a um título quando o item focado sumir da lista.",
+      "**Do** use só nomes e valores fictícios em exemplos e capturas: o repositório é público."
+    ],
+    "donts": [
+      "**Don't** use vermelho para despesa comum ou saldo negativo; ele é de conta vencida e de erro.",
+      "**Don't** monte uma grade de indicadores iguais no topo da tela.",
+      "**Don't** coloque sombra em cartão nem cartão dentro de cartão.",
+      "**Don't** use maiúsculas forçadas em rótulos, nem um rótulo pequeno acima do título.",
+      "**Don't** coloque ícones no menu lateral.",
+      "**Don't** use rosca, pizza ou linha curva: a curva inventa valores entre um mês e outro.",
+      "**Don't** use texto menor que 13px.",
+      "**Don't** copie o layout atual das telas ainda não redesenhadas.",
+      "**Don't** renomeie os tokens `ledger-*` durante o redesign; isso é um PR separado, no fim."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "cfe902b16f0fd08471bfe391da0cc73c575837dcdd510902637f7d09d1e51e76"
+  }
+}

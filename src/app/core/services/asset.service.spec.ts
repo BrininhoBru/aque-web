@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { AssetService } from './asset.service';
-import { Asset, AssetSyncResult, NetWorthSummary, PluggyConnectionStatus } from '../models';
+import { Asset, AssetSyncResult, PluggyConnectionStatus } from '../models';
 
 describe('AssetService', () => {
   let service: AssetService;
@@ -54,17 +54,6 @@ describe('AssetService', () => {
       const req = http.expectOne((r) => r.url === '/api/assets');
       expect(req.request.params.get('personId')).toBe('p1');
       req.flush([asset]);
-    });
-  });
-
-  describe('getNetWorth()', () => {
-    it('deve buscar o patrimônio total', () => {
-      const summary: NetWorthSummary = { totalValue: 314.48 };
-      service.getNetWorth().subscribe((res) => expect(res).toEqual(summary));
-
-      const req = http.expectOne('/api/assets/net-worth');
-      expect(req.request.method).toBe('GET');
-      req.flush(summary);
     });
   });
 

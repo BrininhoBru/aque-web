@@ -1,16 +1,16 @@
 import {
   Component,
   ElementRef,
-  afterRenderEffect,
+  Injector,
+  afterNextRender,
   inject,
   signal,
   computed,
-  viewChild,
   OnInit,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { form, FormField, required, min, max, validate } from '@angular/forms/signals';
+import { form, FormField, required, min, validate } from '@angular/forms/signals';
 import { TransactionService, TransactionPayload } from '../../../core/services/transaction.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -21,13 +21,19 @@ import { CurrencyInputComponent } from '../../../shared/components/currency-inpu
 const MIN_TRANSACTION_YEAR = 2000;
 const MAX_TRANSACTION_YEAR = new Date().getFullYear() + 10;
 
+const PERIOD_FORMAT = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+function toPeriod(month: number, year: number): string {
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
 interface TransactionModel {
   description: string;
   categoryId: string;
   type: 'RECEITA' | 'DESPESA';
-  referenceMonth: string;
-  referenceYear: number;
-  amountExpected: number;
+  /** AAAA-MM, o formato do campo de mês do navegador */
+  referencePeriod: string;
+  amountExpected: number | null;
   amountPaid: number | null;
   dueDate: string | null;
 }
@@ -35,26 +41,9 @@ interface TransactionModel {
 @Component({
   selector: 'app-transaction-form',
   standalone: true,
-  imports: [CommonModule, FormField, CurrencyInputComponent],
+  imports: [NgTemplateOutlet, FormField, CurrencyInputComponent],
   templateUrl: './transaction-form.component.html',
-  styles: [
-    `
-      .loader {
-        width: 14px;
-        height: 14px;
-        border: 2px solid rgba(245, 240, 232, 0.3);
-        border-top-color: var(--color-ledger-ink-inv);
-        border-radius: 50%;
-        animation: spin 0.6s linear infinite;
-        display: inline-block;
-      }
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-    `,
-  ],
+  styleUrl: './transaction-form.component.css',
 })
 export class TransactionFormComponent implements OnInit {
   private readonly transactionService = inject(TransactionService);
@@ -63,16 +52,15 @@ export class TransactionFormComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly monthYear = inject(MonthYearService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly editingId = signal<string | null>(null);
   readonly loading = signal(false);
+  // sem os dados, o formulário vazio salvaria por cima do lançamento
+  readonly loadError = signal(false);
   readonly saving = signal(false);
   readonly categories = signal<Category[]>([]);
-
-  // Status derivado do valor pago
-  readonly statusLabel = computed(() =>
-    this.model().amountPaid != null && this.model().amountPaid! > 0 ? 'PAGO' : 'PENDENTE',
-  );
 
   readonly categoriesByType = computed(() =>
     this.categories().filter((c) => c.type === this.transactionForm.type().value()),
@@ -82,75 +70,51 @@ export class TransactionFormComponent implements OnInit {
     description: '',
     categoryId: '',
     type: 'DESPESA',
-    referenceMonth: String(this.monthYear.month()),
-    referenceYear: this.monthYear.year(),
-    amountExpected: 0,
+    referencePeriod: toPeriod(this.monthYear.month(), this.monthYear.year()),
+    amountExpected: null,
     amountPaid: null,
     dueDate: null,
   });
 
   readonly transactionForm = form(this.model, (f) => {
     required(f.description, { message: 'Descrição obrigatória' });
+    validate(f.description, ({ value }) =>
+      value() && !value().trim() ? { kind: 'blank', message: 'Descrição obrigatória' } : undefined,
+    );
     required(f.categoryId, { message: 'Categoria obrigatória' });
-    required(f.referenceMonth, { message: 'Mês obrigatório' });
-    required(f.referenceYear, { message: 'Ano obrigatório' });
-    min(f.referenceYear, MIN_TRANSACTION_YEAR, {
-      message: `Ano deve ser a partir de ${MIN_TRANSACTION_YEAR}`,
-    });
-    max(f.referenceYear, MAX_TRANSACTION_YEAR, {
-      message: `Ano não pode passar de ${MAX_TRANSACTION_YEAR}`,
+    required(f.referencePeriod, { message: 'Mês de referência obrigatório' });
+    validate(f.referencePeriod, ({ value }) => {
+      if (!value()) return undefined;
+      const match = PERIOD_FORMAT.exec(value());
+      // navegador sem campo de mês mostra um de texto comum: a mensagem ensina o formato
+      if (!match) return { kind: 'period', message: 'Escreva o ano e o mês, como 2026-03' };
+      const year = Number(match[1]);
+      return year < MIN_TRANSACTION_YEAR || year > MAX_TRANSACTION_YEAR
+        ? {
+            kind: 'year',
+            message: `O ano deve ficar entre ${MIN_TRANSACTION_YEAR} e ${MAX_TRANSACTION_YEAR}`,
+          }
+        : undefined;
     });
     required(f.amountExpected, { message: 'Valor previsto obrigatório' });
     min(f.amountExpected, 0.01, { message: 'Valor previsto deve ser positivo' });
     validate(f.amountPaid, ({ value }) => {
       const v = value();
-      return v != null && v < 0
-        ? { kind: 'negative', message: 'Valor pago não pode ser negativo' }
+      return v != null && v <= 0
+        ? { kind: 'positive', message: 'Valor pago deve ser maior que zero' }
         : undefined;
     });
   });
 
-  readonly formValid = computed(
-    () =>
-      this.transactionForm.description().valid() &&
-      this.transactionForm.categoryId().valid() &&
-      this.transactionForm.referenceMonth().valid() &&
-      this.transactionForm.referenceYear().valid() &&
-      this.transactionForm.amountExpected().valid() &&
-      this.transactionForm.amountPaid().valid(),
-  );
-
-  readonly months = [
-    { value: 1, label: 'Janeiro' },
-    { value: 2, label: 'Fevereiro' },
-    { value: 3, label: 'Março' },
-    { value: 4, label: 'Abril' },
-    { value: 5, label: 'Maio' },
-    { value: 6, label: 'Junho' },
-    { value: 7, label: 'Julho' },
-    { value: 8, label: 'Agosto' },
-    { value: 9, label: 'Setembro' },
-    { value: 10, label: 'Outubro' },
-    { value: 11, label: 'Novembro' },
-    { value: 12, label: 'Dezembro' },
+  private readonly fields = [
+    this.transactionForm.description,
+    this.transactionForm.amountExpected,
+    this.transactionForm.categoryId,
+    this.transactionForm.referencePeriod,
+    this.transactionForm.amountPaid,
   ];
 
-  private readonly monthSelect = viewChild<ElementRef<HTMLSelectElement>>('monthSelect');
-
-  constructor() {
-    // [formField]/[value] num <select> nativo só sincroniza de forma confiável quando as
-    // <option> do @for já existem no momento do binding — falha (mostra a primeira opção)
-    // quando o valor é setado programaticamente depois (ex.: carregar um lançamento pra
-    // editar) sem que a lista de opções mude junto. afterRenderEffect roda garantidamente
-    // depois que a view (incluindo as <option>) já está montada, então sempre acerta.
-    afterRenderEffect(() => {
-      const month = this.transactionForm.referenceMonth().value();
-      const select = this.monthSelect()?.nativeElement;
-      if (select && select.value !== month) {
-        select.value = month;
-      }
-    });
-  }
+  readonly formValid = computed(() => this.fields.every((field) => field().valid()));
 
   ngOnInit(): void {
     this.categoryService.getAll().subscribe({
@@ -169,6 +133,7 @@ export class TransactionFormComponent implements OnInit {
 
   loadTransaction(id: string): void {
     this.loading.set(true);
+    this.loadError.set(false);
     // Busca via listagem filtrando por id (API não tem GET /transactions/:id na spec)
     this.transactionService.getAll().subscribe({
       next: (data) => {
@@ -178,8 +143,7 @@ export class TransactionFormComponent implements OnInit {
             description: t.description,
             categoryId: t.category.id,
             type: t.type,
-            referenceMonth: String(t.referenceMonth),
-            referenceYear: t.referenceYear,
+            referencePeriod: toPeriod(t.referenceMonth, t.referenceYear),
             amountExpected: t.amountExpected,
             amountPaid: t.amountPaid,
             dueDate: t.dueDate,
@@ -191,35 +155,41 @@ export class TransactionFormComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
+        this.loadError.set(true);
         this.loading.set(false);
       },
     });
   }
 
+  hasError(field: { touched(): boolean; invalid(): boolean }): boolean {
+    return field.touched() && field.invalid();
+  }
+
   setType(type: string): void {
+    // clicar no tipo já escolhido não pode apagar a categoria
+    if (type === this.transactionForm.type().value()) return;
     this.transactionForm.type().value.set(type as 'RECEITA' | 'DESPESA');
     this.transactionForm.categoryId().value.set('');
   }
 
-  clearAmountPaid(): void {
-    this.transactionForm.amountPaid().value.set(null);
-  }
-
   save(): void {
-    if (!this.formValid() || this.saving()) return;
+    if (this.saving()) return;
+    if (!this.formValid()) {
+      this.showErrors();
+      return;
+    }
     this.saving.set(true);
 
     const data = this.model();
-    const amountPaid = data.amountPaid && data.amountPaid > 0 ? data.amountPaid : null;
-
+    const [referenceYear, referenceMonth] = data.referencePeriod.split('-').map(Number);
     const payload: TransactionPayload = {
       description: data.description,
       categoryId: data.categoryId,
       type: data.type,
-      referenceMonth: Number(data.referenceMonth),
-      referenceYear: data.referenceYear,
-      amountExpected: data.amountExpected,
-      amountPaid,
+      referenceMonth,
+      referenceYear,
+      amountExpected: data.amountExpected!, // obrigatório: formValid já garantiu
+      amountPaid: data.amountPaid,
       dueDate: data.dueDate || null,
     };
 
@@ -239,7 +209,16 @@ export class TransactionFormComponent implements OnInit {
     });
   }
 
+  private showErrors(): void {
+    this.fields.forEach((field) => field().markAsTouched());
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  // os filtros da lista vieram na URL e voltam com ela
   goBack(): void {
-    this.router.navigate(['/transactions']);
+    this.router.navigate(['/transactions'], { queryParamsHandling: 'preserve' });
   }
 }

@@ -2,78 +2,96 @@
 <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
 
 @if (failed()) {
-  <div class="ledger-card" style="padding: 1.25rem 1.5rem; margin-bottom: 0.75rem">
-    <p class="ledger-empty-desc" role="alert">
-      Não foi possível verificar se há investimentos novos.
-    </p>
-    <button data-retry-notice class="btn-secondary btn-sm" (click)="load()">Tentar de novo</button>
+  <div data-notice class="ledger-card ledger-panel">
+    <p role="alert">Não foi possível verificar se há investimentos sem caixinha.</p>
+    <button data-retry-notice class="btn-secondary pending-retry" (click)="load()">
+      Tentar de novo
+    </button>
   </div>
 } @else if (goals() && assets().length > 0) {
   <!-- sem a lista de caixinhas, "nenhuma" e "ainda não sei" pareceriam iguais -->
-  <section data-notice class="ledger-card" style="padding: 1.25rem 1.5rem; margin-bottom: 0.75rem">
-    <h2 class="ledger-h3">{{ announcement() }}</h2>
-    <ul style="display: flex; flex-direction: column; gap: 1rem; margin-top: 0.75rem">
+  <section data-notice class="ledger-card ledger-panel">
+    <h2 class="ledger-h2">{{ announcement() }}</h2>
+    <ul>
       @for (asset of assets(); track asset.id) {
-        <li
-          [attr.data-pending]="asset.id"
-          style="
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-          "
-        >
-          <div [id]="'pending-' + asset.id" style="min-width: 0">
-            <span style="display: block">
-              {{ asset.name }} ·
-              <span class="ledger-num">{{ asset.currentValue | brlCurrency }}</span>
-            </span>
-            <p class="text-body-sm" style="color: var(--color-ledger-ink-md)">
-              {{ asset.institution || '—' }} · Compra em
-              {{ (asset.purchaseDate | date: 'dd/MM/yyyy') || '—' }}
+        <li #row [attr.data-pending]="asset.id" class="pending">
+          <div [id]="'pending-' + asset.id">
+            <span class="pending-name">{{ asset.name }}</span>
+            <p class="pending-details ledger-muted">
+              {{ asset.currentValue | brlCurrency }}
+              @if (asset.institution) {
+                · {{ asset.institution }}
+              }
+              @if (asset.purchaseDate) {
+                · compra em {{ asset.purchaseDate | date: 'dd/MM/yyyy' }}
+              }
             </p>
           </div>
-          <div class="btn-row" style="min-width: 0">
-            <select
-              class="ledger-select"
-              style="width: auto; max-width: 100%"
-              [attr.aria-label]="'Caixinha de ' + asset.name"
-              [attr.aria-describedby]="'pending-' + asset.id"
-              (change)="choose(asset, $any($event.target).value)"
-            >
-              <option value="" disabled [selected]="choice(asset) === ''">Escolher...</option>
-              @for (goal of goals(); track goal.id) {
-                <option [value]="goal.id" [selected]="choice(asset) === goal.id">
-                  {{ goal.name }}
+          @if (goals()!.length > 0) {
+            <div>
+              <select
+                class="ledger-select"
+                [attr.aria-label]="'Caixinha de ' + asset.name"
+                [attr.aria-invalid]="missingChoiceId() === asset.id || null"
+                [attr.aria-describedby]="
+                  'pending-' +
+                  asset.id +
+                  (missingChoiceId() === asset.id ? ' pending-error-' + asset.id : '')
+                "
+                (change)="choose(asset, $any($event.target).value)"
+              >
+                <option value="" disabled [selected]="choice(asset) === ''">
+                  Escolha a caixinha
                 </option>
+                @for (goal of goals(); track goal.id) {
+                  <option [value]="goal.id" [selected]="choice(asset) === goal.id">
+                    {{ goal.name }}
+                  </option>
+                }
+              </select>
+              @if (missingChoiceId() === asset.id) {
+                <p class="ledger-error" [id]="'pending-error-' + asset.id">Escolha uma caixinha</p>
               }
-              <option [value]="notGoal" [selected]="choice(asset) === notGoal">
-                Não é de caixinha
-              </option>
-            </select>
+            </div>
+          }
+          <div class="pending-actions">
+            @if (goals()!.length > 0) {
+              <button
+                data-confirm
+                class="btn-primary"
+                [attr.aria-label]="'Confirmar ' + asset.name"
+                [attr.aria-describedby]="'pending-' + asset.id"
+                [attr.aria-disabled]="busy()"
+                (click)="confirm(asset, row)"
+              >
+                Confirmar
+              </button>
+            }
             <button
-              class="btn-secondary btn-sm"
-              [attr.aria-label]="'Confirmar ' + asset.name"
+              data-not-goal
+              [class]="goals()!.length > 0 ? 'btn-ghost' : 'btn-secondary'"
+              [attr.aria-label]="'Não é de caixinha: ' + asset.name"
               [attr.aria-describedby]="'pending-' + asset.id"
-              [attr.aria-disabled]="busy() || choice(asset) === ''"
-              (click)="confirm(asset)"
+              [attr.aria-disabled]="busy()"
+              (click)="dismiss(asset)"
             >
-              Confirmar
+              Não é de caixinha
             </button>
           </div>
         </li>
       }
     </ul>
-    <button
-      data-dismiss-all
-      class="btn-ghost btn-sm"
-      style="margin-top: 0.75rem"
-      [attr.aria-disabled]="busy()"
-      (click)="askDismissAll()"
-    >
-      Nenhum é de caixinha
-    </button>
+    <!-- com um só, o botão do próprio item já faz isso -->
+    @if (assets().length > 1) {
+      <button
+        data-dismiss-all
+        class="btn-secondary pending-all"
+        [attr.aria-disabled]="busy()"
+        (click)="askDismissAll()"
+      >
+        Nenhum é de caixinha
+      </button>
+    }
   </section>
 }
 
@@ -82,27 +100,19 @@
   data-dismiss-dialog
   class="ledger-card ledger-dialog"
   aria-labelledby="dismiss-all-title"
+  aria-describedby="dismiss-all-text"
 >
-  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem">
-    <div>
-      <h2 class="ledger-h3" id="dismiss-all-title">Nenhum é de caixinha?</h2>
-      <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-md)">
-        {{
-          dismissing().length === 1
-            ? '1 investimento não aparecerá'
-            : dismissing().length + ' investimentos não aparecerão'
-        }}
-        mais neste aviso. Dá para ligar depois em "Escolher investimentos".
-      </p>
-    </div>
-    <div style="display: flex; gap: 0.5rem">
-      <button data-cancel-dismiss class="btn-secondary" style="flex: 1" (click)="closeDialog()">
-        Cancelar
-      </button>
+  <div class="form-card">
+    <h2 class="ledger-h2" id="dismiss-all-title">Nenhum é de caixinha?</h2>
+    <p id="dismiss-all-text">
+      {{ dismissing().length }} investimentos não aparecerão mais neste aviso. Dá para ligar depois
+      em "Escolher investimentos".
+    </p>
+    <div class="form-actions">
+      <button data-cancel-dismiss class="btn-secondary" (click)="closeDialog()">Cancelar</button>
       <button
         data-confirm-dismiss
         class="btn-primary"
-        style="flex: 1"
         [attr.aria-disabled]="busy() || failed()"
         (click)="dismissAll()"
       >

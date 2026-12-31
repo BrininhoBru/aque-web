@@ -1,35 +1,70 @@
 <button
+  data-menu-toggle
   class="btn-nav"
   (click)="layout.toggle()"
   [title]="layout.sidebarOpen() ? 'Fechar menu' : 'Abrir menu'"
+  [attr.aria-expanded]="layout.sidebarOpen()"
 >
   <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">
     <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
   </svg>
 </button>
 
-<div class="header-month">
-  <button class="btn-nav" (click)="monthYear.previousMonth()">‹</button>
-
-  <input
-    type="month"
-    class="header-month-display"
-    [value]="monthValue()"
-    (change)="onMonthChange($event)"
-    title="Escolher mês e ano"
-  />
-
-  <button class="btn-nav" (click)="monthYear.nextMonth()">›</button>
-
-  @if (!isCurrentMonth()) {
-    <button class="btn-nav btn-today" (click)="goToToday()" title="Voltar pro mês atual">
-      Hoje
+@if (usesMonth()) {
+  <div class="header-month">
+    <button class="btn-nav" (click)="monthYear.previousMonth()" title="Mês anterior">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
     </button>
-  }
-</div>
+
+    @if (hasMonthPicker()) {
+      <input
+        type="month"
+        class="header-month-display"
+        [value]="monthValue()"
+        (change)="onMonthChange($event)"
+        aria-label="Mês e ano"
+        title="Escolher mês e ano"
+      />
+    } @else {
+      <span class="header-month-display" role="status">{{ monthName() }}</span>
+    }
+
+    <button class="btn-nav" (click)="monthYear.nextMonth()" title="Próximo mês">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+
+    @if (!isCurrentMonth()) {
+      <button class="btn-nav btn-today" (click)="goToToday()" title="Voltar pro mês atual">
+        Hoje
+      </button>
+    }
+  </div>
+}
 
 <button
-  class="btn-nav"
+  class="btn-nav header-theme"
   (click)="theme.toggle()"
   [title]="theme.dark() ? 'Modo claro' : 'Modo escuro'"
 >

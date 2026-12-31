@@ -1,78 +1,64 @@
 <div class="page-content">
-  <!-- Header -->
-  <div class="page-header">
-    <div>
-      <h1 class="ledger-h1">Lançamentos</h1>
-      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">
-        Receitas e despesas do mês selecionado
-      </p>
-    </div>
-    <div class="flex gap-2">
-      <!-- Bloqueado enquanto há exclusão aguardando a janela de desfazer: o DELETE ainda
-           não foi enviado, então o backend geraria 0 por achar que o lançamento existe -->
-      <button
-        class="btn-secondary"
-        (click)="generateRecurring()"
-        [disabled]="generating() || deletePending()"
-        [title]="
-          deletePending()
-            ? 'Aguarde a exclusão terminar'
-            : generating()
-              ? 'Gerando...'
-              : 'Gerar Recorrentes'
-        "
-      >
-        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
-          <path
-            d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
-          />
-        </svg>
-        <span class="hidden sm:inline">{{
-          generating() ? 'Gerando...' : 'Gerar Recorrentes'
-        }}</span>
-      </button>
-      <button class="btn-primary hidden md:inline-flex" (click)="goToCreate()">
-        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-        </svg>
-        Novo Lançamento
-      </button>
-    </div>
-  </div>
+  <header class="tx-head">
+    <h1 #pageTitle class="ledger-h1" tabindex="-1">Lançamentos</h1>
+    <p class="tx-head-text ledger-muted">
+      @if (!loading() && !loadError() && transactions().length > 0) {
+        {{ monthSentence() }}
+      }
+    </p>
+    <!-- Bloqueado enquanto há exclusão aguardando a janela de desfazer: o DELETE ainda
+         não foi enviado, então o backend geraria 0 por achar que o lançamento existe -->
+    <button
+      class="btn-secondary tx-head-generate"
+      (click)="generateRecurring()"
+      [attr.aria-disabled]="generating() || deletePending()"
+      [title]="deletePending() ? 'Aguarde a exclusão terminar' : ''"
+    >
+      {{ generating() ? 'Gerando...' : 'Gerar Recorrentes' }}
+    </button>
+    <button class="btn-primary tx-head-new" (click)="goToCreate()">Novo Lançamento</button>
+  </header>
 
-  <!-- Filtros -->
-  <div class="tx-filter-bar ledger-card">
-    <!-- Busca -->
-    <div class="tx-filter-category">
-      <label class="ledger-label">Busca</label>
-      <input
-        type="text"
-        class="ledger-input"
-        placeholder="Descrição..."
-        [value]="searchText()"
-        (input)="searchText.set($any($event.target).value)"
-      />
-    </div>
+  <section class="tx-filters" aria-label="Filtros">
+    <input
+      type="search"
+      class="ledger-input tx-search"
+      placeholder="Buscar pela descrição"
+      aria-label="Buscar pela descrição"
+      [value]="searchText()"
+      (input)="searchText.set($any($event.target).value)"
+    />
+    <button
+      class="btn-secondary tx-filters-toggle"
+      aria-controls="tx-filter-options"
+      [attr.aria-expanded]="filtersOpen()"
+      (click)="filtersOpen.set(!filtersOpen())"
+    >
+      Filtros
+      @if (activeFilterCount() > 0) {
+        ({{ activeFilterCount() }})
+      }
+    </button>
 
-    <!-- Categoria -->
-    <div class="tx-filter-category">
-      <label class="ledger-label">Categoria</label>
+    <div id="tx-filter-options" class="tx-filter-options" [class.tx-open]="filtersOpen()">
       <select
-        class="ledger-select"
-        [value]="filterCategoryId()"
+        class="ledger-select tx-category"
+        aria-label="Categoria"
         (change)="setFilterCategory($any($event.target).value)"
       >
-        <option value="">Todas</option>
-        @for (cat of categories(); track cat.id) {
-          <option [value]="cat.id">{{ cat.name }}</option>
+        <option value="" [selected]="!filterCategoryId()">Todas as categorias</option>
+        @for (group of categoryGroups(); track group.label) {
+          <optgroup [label]="group.label">
+            @for (cat of group.categories; track cat.id) {
+              <option [value]="cat.id" [selected]="cat.id === filterCategoryId()">
+                {{ cat.name }}
+              </option>
+            }
+          </optgroup>
         }
       </select>
-    </div>
 
-    <!-- Tipo -->
-    <div style="display: flex; flex-direction: column">
-      <label class="ledger-label">Tipo</label>
-      <div class="btn-row">
+      <div class="tx-segment" role="group" aria-label="Tipo">
         @for (
           opt of [
             ['TODOS', 'Todos'],
@@ -82,476 +68,319 @@
           track opt[0]
         ) {
           <button
-            class="btn btn-sm"
-            [class.btn-primary]="filterType() === opt[0]"
-            [class.btn-secondary]="filterType() !== opt[0]"
+            class="btn btn-toggle"
+            [attr.aria-pressed]="filterType() === opt[0]"
             (click)="setFilterType(opt[0])"
           >
             {{ opt[1] }}
           </button>
         }
       </div>
-    </div>
 
-    <!-- Status -->
-    <div style="display: flex; flex-direction: column">
-      <label class="ledger-label">Status</label>
-      <div class="btn-row">
+      <div class="tx-segment" role="group" aria-label="Status">
         @for (
           opt of [
             ['TODOS', 'Todos'],
             ['PENDENTE', 'Pendentes'],
+            ['VENCIDO', 'Vencidos'],
             ['PAGO', 'Pagos'],
           ];
           track opt[0]
         ) {
           <button
-            class="btn btn-sm"
-            [class.btn-primary]="filterStatus() === opt[0]"
-            [class.btn-secondary]="filterStatus() !== opt[0]"
+            class="btn btn-toggle"
+            [attr.aria-pressed]="filterStatus() === opt[0]"
             (click)="setFilterStatus(opt[0])"
           >
             {{ opt[1] }}
           </button>
         }
       </div>
-    </div>
 
-    <!-- Vencidos -->
-    <div style="display: flex; flex-direction: column">
-      <label class="ledger-label">Vencimento</label>
-      <button
-        class="btn btn-sm"
-        [class.btn-primary]="filterOverdue()"
-        [class.btn-secondary]="!filterOverdue()"
-        (click)="toggleOverdue()"
-      >
-        Vencidos
-      </button>
-    </div>
-
-    <button class="btn-ghost btn-sm" style="align-self: flex-end" (click)="clearFilters()">
-      Limpar filtros
-    </button>
-  </div>
-
-  <!-- Ação em lote (só desktop) -->
-  @if (selectedIds().size > 0) {
-    <div
-      class="ledger-card hidden md:flex"
-      style="padding: 0.75rem 1.25rem; align-items: center; gap: 0.75rem"
-    >
-      <span class="text-body-sm" style="color: var(--color-ledger-ink-md)">
-        {{ selectedIds().size }} selecionado(s)
-      </span>
-      <button
-        class="btn-secondary btn-sm"
-        [disabled]="bulkUpdating()"
-        (click)="bulkUpdatePayment(true)"
-      >
-        Marcar como pago
-      </button>
-      <button
-        class="btn-secondary btn-sm"
-        [disabled]="bulkUpdating()"
-        (click)="bulkUpdatePayment(false)"
-      >
-        Marcar como pendente
-      </button>
-      <button class="btn-ghost btn-sm" style="margin-left: auto" (click)="clearSelection()">
-        Cancelar seleção
-      </button>
-    </div>
-  }
-
-  <!-- Loading -->
-  @if (loading()) {
-    <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0">
-      <div
-        class="w-8 h-8 rounded-full border-2 animate-spin"
-        style="border-color: var(--color-ledger-accent); border-top-color: transparent"
-      ></div>
-    </div>
-  }
-
-  <!-- Tabela (desktop) -->
-  @if (!loading()) {
-    <div class="hidden md:block">
-      <div class="ledger-card" style="overflow: hidden">
-        @if (filtered().length === 0) {
-          <div class="ledger-empty">
-            <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24">
-              <path
-                d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"
-              />
-            </svg>
-            <p class="ledger-empty-title">Nenhum lançamento</p>
-            <p class="ledger-empty-desc">
-              Nenhum lançamento encontrado com os filtros selecionados.
-            </p>
-            <button class="btn-secondary btn-sm" (click)="goToCreate()">+ Criar primeiro</button>
-          </div>
-        } @else {
-          <div style="overflow-x: auto">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th style="width: 2rem">
-                    <input
-                      type="checkbox"
-                      [checked]="
-                        selectedIds().size > 0 && filtered().every((t) => isSelected(t.id))
-                      "
-                      (change)="toggleSelectAll()"
-                    />
-                  </th>
-                  <th style="cursor: pointer" (click)="setSort('description')">
-                    Descrição
-                    @if (sortColumn() === 'description') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th style="cursor: pointer" (click)="setSort('category')">
-                    Categoria
-                    @if (sortColumn() === 'category') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th>Tipo</th>
-                  <th class="col-num" style="cursor: pointer" (click)="setSort('amountExpected')">
-                    Previsto
-                    @if (sortColumn() === 'amountExpected') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th class="col-num" style="cursor: pointer" (click)="setSort('amountPaid')">
-                    Pago
-                    @if (sortColumn() === 'amountPaid') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th>Status</th>
-                  <th style="cursor: pointer" (click)="setSort('dueDate')">
-                    Vencimento
-                    @if (sortColumn() === 'dueDate') {
-                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
-                    }
-                  </th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (t of filtered(); track t.id) {
-                  <tr [style.opacity]="pendingDeleteId() === t.id ? 0.4 : 1">
-                    <td>
-                      <input
-                        type="checkbox"
-                        [checked]="isSelected(t.id)"
-                        (change)="toggleSelect(t.id)"
-                      />
-                    </td>
-                    <td>
-                      <div style="display: flex; align-items: center; gap: 0.5rem; min-width: 0">
-                        @if (t.recurringId) {
-                          <svg
-                            width="11"
-                            height="11"
-                            fill="currentColor"
-                            viewBox="0 0 24 24"
-                            style="color: var(--color-ledger-ink-lt); flex-shrink: 0"
-                            title="Gerado por recorrente"
-                          >
-                            <path
-                              d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
-                            />
-                          </svg>
-                        }
-                        @if (t.recurringId && t.isOverride) {
-                          <svg
-                            width="11"
-                            height="11"
-                            fill="currentColor"
-                            viewBox="0 0 24 24"
-                            style="color: var(--color-ledger-ink-lt); flex-shrink: 0"
-                            title="Editado manualmente"
-                          >
-                            <path
-                              d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                            />
-                          </svg>
-                        }
-                        <span
-                          class="font-medium truncate"
-                          [style.color]="
-                            t.status === 'PAGO'
-                              ? 'var(--color-ledger-ink-lt)'
-                              : 'var(--color-ledger-ink)'
-                          "
-                        >
-                          {{ t.description }}
-                        </span>
-                      </div>
-                      @if (t.recurringId) {
-                        <p class="text-body-sm" style="color: var(--color-ledger-ink-lt)">
-                          ↻ recorrente
-                          @if (t.isOverride) {
-                            · editado manualmente
-                          }
-                        </p>
-                      }
-                    </td>
-                    <td class="text-body-sm" style="color: var(--color-ledger-ink-md)">
-                      {{ t.category.name }}
-                    </td>
-                    <td>
-                      <span [class]="t.type === 'RECEITA' ? 'badge-income' : 'badge-expense'">{{
-                        t.type
-                      }}</span>
-                    </td>
-                    <td class="col-num" style="color: var(--color-ledger-ink-md)">
-                      {{ t.amountExpected | brlCurrency }}
-                    </td>
-                    <td
-                      [class]="t.amountPaid ? 'col-positive' : 'col-num'"
-                      [style.color]="!t.amountPaid ? 'var(--color-ledger-ink-lt)' : ''"
-                    >
-                      {{ t.amountPaid != null ? (t.amountPaid | brlCurrency) : '—' }}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        [class]="t.status === 'PAGO' ? 'badge-paid' : 'badge-pending'"
-                        style="cursor: pointer"
-                        [disabled]="togglingId() === t.id || pendingDeleteId() === t.id"
-                        [title]="t.status === 'PAGO' ? 'Marcar como pendente' : 'Marcar como pago'"
-                        (click)="togglePayment(t)"
-                      >
-                        {{ t.status }}
-                      </button>
-                    </td>
-                    <td
-                      class="text-body-sm"
-                      style="color: var(--color-ledger-ink-md); white-space: nowrap"
-                    >
-                      {{ t.dueDate ? (t.dueDate | date: 'dd/MM/yyyy') : '—' }}
-                    </td>
-                    <td>
-                      <div style="display: flex; align-items: center; gap: 2px">
-                        <button
-                          class="btn-ghost btn-icon"
-                          [disabled]="pendingDeleteId() === t.id"
-                          (click)="goToEdit(t.id)"
-                          title="Editar"
-                        >
-                          <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                            <path
-                              d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                            />
-                          </svg>
-                        </button>
-                        <button
-                          class="btn-danger btn-icon"
-                          [disabled]="pendingDeleteId() === t.id"
-                          (click)="askDelete(t.id)"
-                          title="Excluir"
-                        >
-                          <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                            <path
-                              d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td colspan="4" style="color: var(--color-ledger-ink-md)">Totais do mês</td>
-                  <td class="col-num" style="color: var(--color-ledger-negative)">
-                    {{ totalExpected() | brlCurrency }}
-                  </td>
-                  <td class="col-num" style="color: var(--color-ledger-positive)">
-                    {{ totalPaid() | brlCurrency }}
-                  </td>
-                  <td colspan="3">
-                    <span style="font-size: 11px; color: var(--color-ledger-ink-lt)">
-                      Rec. prev.: {{ totalIncomeExpected() | brlCurrency }}
-                    </span>
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+      <!-- a tabela ordena pelo cabeçalho; os cartões não têm um -->
+      <div class="tx-card-tools">
+        <select
+          class="ledger-select"
+          aria-label="Ordenar por"
+          (change)="sortBy($any($event.target).value)"
+        >
+          @for (
+            opt of [
+              ['', 'Pendentes primeiro'],
+              ['description', 'Ordenar por descrição'],
+              ['category', 'Ordenar por categoria'],
+              ['dueDate', 'Ordenar por vencimento'],
+              ['amountExpected', 'Ordenar por previsto'],
+              ['amountPaid', 'Ordenar por pago'],
+            ];
+            track opt[0]
+          ) {
+            <option [value]="opt[0]" [selected]="opt[0] === (sortColumn() ?? '')">
+              {{ opt[1] }}
+            </option>
+          }
+        </select>
+        @if (sortColumn()) {
+          <button class="btn-secondary" (click)="toggleSortDirection()">
+            {{ sortDirection() === 'asc' ? 'Ordem crescente' : 'Ordem decrescente' }}
+          </button>
         }
+        <button
+          class="btn-secondary"
+          [attr.aria-pressed]="selecting()"
+          (click)="selecting() ? clearSelection() : selecting.set(true)"
+        >
+          {{ selecting() ? 'Cancelar seleção' : 'Selecionar vários' }}
+        </button>
       </div>
     </div>
+  </section>
 
-    <!-- Cards (mobile) -->
-    <div class="md:hidden flex flex-col gap-2 pb-20">
-      @if (filtered().length === 0) {
-        <div class="ledger-card ledger-empty">
-          <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24">
-            <path
-              d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"
-            />
-          </svg>
-          <p class="ledger-empty-title">Nenhum lançamento</p>
-          <p class="ledger-empty-desc">Nenhum lançamento encontrado com os filtros selecionados.</p>
-          <button class="btn-secondary btn-sm" (click)="goToCreate()">+ Criar primeiro</button>
-        </div>
-      } @else {
-        @for (t of filtered(); track t.id) {
-          <div class="tx-card ledger-card" [style.opacity]="pendingDeleteId() === t.id ? 0.4 : 1">
-            <div class="tx-card-top">
-              <div class="tx-card-desc">
-                @if (t.recurringId) {
-                  <svg
-                    width="11"
-                    height="11"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                    class="tx-card-recurring-icon"
-                    title="Gerado por recorrente"
-                  >
-                    <path
-                      d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
-                    />
-                  </svg>
-                }
-                @if (t.recurringId && t.isOverride) {
-                  <svg
-                    width="11"
-                    height="11"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                    class="tx-card-recurring-icon"
-                    title="Editado manualmente"
-                  >
-                    <path
-                      d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                    />
-                  </svg>
-                }
-                <span
-                  class="tx-card-title"
-                  [style.color]="
-                    t.status === 'PAGO' ? 'var(--color-ledger-ink-lt)' : 'var(--color-ledger-ink)'
-                  "
-                >
-                  {{ t.description }}
-                </span>
-              </div>
-              <span [class]="t.type === 'RECEITA' ? 'badge-income' : 'badge-expense'">{{
-                t.type
-              }}</span>
-            </div>
+  <div class="tx-result" role="status">
+    @if (!loading() && !loadError() && activeFilterCount() > 0 && transactions().length > 0) {
+      Mostrando {{ filtered().length }} de {{ transactions().length }}.
+      <button class="ledger-link" (click)="clearFilters()">Limpar filtros</button>
+    }
+  </div>
 
-            <div class="tx-card-mid">
-              <span class="tx-card-category">{{ t.category.name }}</span>
-              <div style="display: flex; align-items: center; gap: 0.5rem">
-                @if (t.dueDate) {
-                  <span class="text-body-sm" style="color: var(--color-ledger-ink-lt)"
-                    >venc. {{ t.dueDate | date: 'dd/MM' }}</span
-                  >
-                }
-                <button
-                  type="button"
-                  [class]="t.status === 'PAGO' ? 'badge-paid' : 'badge-pending'"
-                  style="cursor: pointer"
-                  [disabled]="togglingId() === t.id || pendingDeleteId() === t.id"
-                  [title]="t.status === 'PAGO' ? 'Marcar como pendente' : 'Marcar como pago'"
-                  (click)="togglePayment(t)"
-                >
-                  {{ t.status }}
-                </button>
-              </div>
-            </div>
-
-            <div class="tx-card-bottom">
-              <div class="tx-card-amounts">
-                <div class="tx-card-amount-item">
-                  <span class="ledger-label">Previsto</span>
-                  <span class="tx-card-amount-value" style="color: var(--color-ledger-ink-md)">{{
-                    t.amountExpected | brlCurrency
-                  }}</span>
-                </div>
-                <div class="tx-card-amount-item">
-                  <span class="ledger-label">Pago</span>
-                  <span
-                    class="tx-card-amount-value"
-                    [style.color]="
-                      t.amountPaid ? 'var(--color-ledger-positive)' : 'var(--color-ledger-ink-lt)'
-                    "
-                  >
-                    {{ t.amountPaid != null ? (t.amountPaid | brlCurrency) : '—' }}
-                  </span>
-                </div>
-              </div>
-              <div class="tx-card-actions">
-                <button
-                  class="btn-ghost btn-icon"
-                  [disabled]="pendingDeleteId() === t.id"
-                  (click)="goToEdit(t.id)"
-                  title="Editar"
-                >
-                  <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
-                    <path
-                      d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                    />
-                  </svg>
-                </button>
-                <button
-                  class="btn-danger btn-icon"
-                  [disabled]="pendingDeleteId() === t.id"
-                  (click)="askDelete(t.id)"
-                  title="Excluir"
-                >
-                  <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
-                    <path
-                      d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        }
-
-        <div class="tx-card-summary ledger-card">
-          <div class="tx-summary-row">
-            <span class="ledger-label" style="margin-bottom: 0">Despesas previstas</span>
-            <span class="tx-summary-value" style="color: var(--color-ledger-negative)">{{
-              totalExpected() | brlCurrency
-            }}</span>
-          </div>
-          <div class="tx-summary-row">
-            <span class="ledger-label" style="margin-bottom: 0">Despesas pagas</span>
-            <span class="tx-summary-value" style="color: var(--color-ledger-positive)">{{
-              totalPaid() | brlCurrency
-            }}</span>
-          </div>
-          <div class="tx-summary-row">
-            <span class="ledger-label" style="margin-bottom: 0">Receitas previstas</span>
-            <span class="tx-summary-value" style="color: var(--color-ledger-ink-md)">{{
-              totalIncomeExpected() | brlCurrency
-            }}</span>
-          </div>
-        </div>
+  @if (loading()) {
+    <div class="tx-skeleton" role="status" aria-label="Carregando os lançamentos">
+      @for (line of [1, 2, 3, 4, 5, 6]; track line) {
+        <div class="ledger-skeleton"></div>
       }
     </div>
+  } @else if (loadError()) {
+    <!-- Falha de carga: substitui o conteúdo do mês -->
+    <div class="ledger-card ledger-empty" role="alert">
+      <p class="ledger-empty-title">O mês não carregou</p>
+      <p class="ledger-empty-desc">Não foi possível buscar os lançamentos deste mês.</p>
+      <button class="btn-secondary" (click)="load()">Tentar de novo</button>
+    </div>
+  } @else if (transactions().length === 0) {
+    <div class="ledger-card ledger-empty">
+      <p class="ledger-empty-title">Nenhum lançamento neste mês</p>
+      <p class="ledger-empty-desc">
+        Crie o primeiro em Novo Lançamento, ou use Gerar Recorrentes para trazer os que se repetem.
+      </p>
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="ledger-card ledger-empty">
+      <p class="ledger-empty-title">Nenhum lançamento com esses filtros</p>
+      <p class="ledger-empty-desc">Mude a busca ou limpe os filtros para ver o mês inteiro.</p>
+    </div>
+  } @else {
+    <!-- os papéis são explícitos porque, em cartões, o display deixa de ser o de tabela
+         e o navegador para de anunciá-la como uma -->
+    <table
+      class="tx-table ledger-list ledger-card"
+      role="table"
+      aria-label="Lançamentos do mês"
+      [class.tx-selecting]="selecting()"
+    >
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" class="tx-check">
+            <label class="tx-check-target">
+              <input
+                type="checkbox"
+                aria-label="Selecionar todos"
+                [checked]="allSelected()"
+                [indeterminate]="selected().length > 0 && !allSelected()"
+                (change)="toggleSelectAll()"
+              />
+            </label>
+          </th>
+          @for (
+            col of [
+              { id: 'description', label: 'Descrição' },
+              { id: 'category', label: 'Categoria' },
+              { id: 'dueDate', label: 'Vencimento' },
+              { id: 'amountExpected', label: 'Previsto' },
+              { id: 'amountPaid', label: 'Pago' },
+            ];
+            track col.id
+          ) {
+            <th
+              role="columnheader"
+              [class.list-num]="col.id === 'amountExpected' || col.id === 'amountPaid'"
+              [attr.aria-sort]="ariaSort($any(col.id))"
+            >
+              <button class="list-sort" (click)="setSort($any(col.id))">
+                {{ col.label }}
+                @if (sortColumn() === col.id) {
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      [attr.d]="
+                        sortDirection() === 'asc'
+                          ? 'M12 19V5M6 11l6-6 6 6'
+                          : 'M12 5v14M6 13l6 6 6-6'
+                      "
+                    />
+                  </svg>
+                }
+              </button>
+            </th>
+          }
+          <th role="columnheader"><span class="sr-only">Pagamento</span></th>
+          <th role="columnheader"><span class="sr-only">Mais ações</span></th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @for (t of filtered(); track t.id) {
+          <tr role="row" [attr.data-row]="t.id" [class.tx-deleted]="isPendingDelete(t.id)">
+            <td role="cell" class="tx-check">
+              <label class="tx-check-target">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Selecionar: ' + t.description"
+                  [checked]="isSelected(t.id)"
+                  (change)="toggleSelect(t.id)"
+                />
+              </label>
+            </td>
+            <td role="cell" class="tx-description">
+              <span class="list-name">{{ t.description }}</span>
+              <span class="list-details" [class.tx-details-table-empty]="!detailsOf(t)">
+                <!-- a coluna da categoria não existe nos cartões -->
+                <span class="list-cell-label"
+                  >{{ t.category.name }}{{ detailsOf(t) ? ' · ' : '' }}</span
+                >{{ detailsOf(t) }}
+              </span>
+            </td>
+            <td role="cell" class="tx-category-name">{{ t.category.name }}</td>
+            <td role="cell" class="tx-due" [class.due-late]="isOverdue(t)">{{ dueLabel(t) }}</td>
+            <td role="cell" class="list-num tx-expected">
+              <span class="list-cell-label">Previsto</span> {{ t.amountExpected | brlCurrency }}
+            </td>
+            <td role="cell" class="list-num tx-paid" [class.tx-unpaid]="t.amountPaid === null">
+              <span class="list-cell-label">Pago</span>
+              {{ t.amountPaid !== null ? (t.amountPaid | brlCurrency) : '—' }}
+            </td>
+            <td role="cell" class="tx-action">
+              @if (isPendingDelete(t.id)) {
+                <button
+                  class="btn-secondary"
+                  data-row-focus
+                  [attr.aria-label]="'Desfazer a exclusão: ' + t.description"
+                  (click)="undoDelete(t.id)"
+                >
+                  Desfazer
+                </button>
+              } @else if (t.status === 'PAGO') {
+                <span class="tx-status">
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                  Pago
+                </span>
+              } @else {
+                <button
+                  class="btn-primary"
+                  [attr.aria-label]="'Marcar como pago: ' + t.description"
+                  [attr.aria-disabled]="busy()"
+                  (click)="togglePayment(t)"
+                >
+                  Marcar como pago
+                </button>
+              }
+            </td>
+            <td role="cell" class="tx-more">
+              @if (!isPendingDelete(t.id)) {
+                <app-row-menu [label]="'Mais ações: ' + t.description">
+                  <button [attr.aria-label]="'Editar: ' + t.description" (click)="goToEdit(t.id)">
+                    Editar
+                  </button>
+                  @if (t.status === 'PAGO') {
+                    <button
+                      [attr.aria-label]="'Marcar como pendente: ' + t.description"
+                      [attr.aria-disabled]="busy()"
+                      (click)="togglePayment(t)"
+                    >
+                      Marcar como pendente
+                    </button>
+                  }
+                  <button [attr.aria-label]="'Excluir: ' + t.description" (click)="askDelete(t)">
+                    Excluir
+                  </button>
+                </app-row-menu>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (selected().length > 0 || selecting()) {
+      <!-- os avisos ficam no mesmo canto da janela: a barra sobe para não ser coberta -->
+      <div
+        class="tx-bulk ledger-card"
+        role="group"
+        aria-label="Ações para os selecionados"
+        [style.bottom.rem]="toast.toasts().length * TOAST_HEIGHT_REM"
+      >
+        <span role="status">
+          {{ selected().length }} {{ selected().length === 1 ? 'selecionado' : 'selecionados' }}
+        </span>
+        <button class="btn-secondary tx-select-all" (click)="toggleSelectAll()">
+          {{ allSelected() ? 'Desmarcar todos' : 'Selecionar todos' }}
+        </button>
+        <button
+          class="btn-secondary"
+          [attr.aria-disabled]="busy()"
+          (click)="bulkUpdatePayment(true)"
+        >
+          Marcar como pago
+        </button>
+        <button
+          class="btn-secondary"
+          [attr.aria-disabled]="busy()"
+          (click)="bulkUpdatePayment(false)"
+        >
+          Marcar como pendente
+        </button>
+        <button class="btn-ghost" (click)="clearSelection()">Cancelar seleção</button>
+      </div>
+    }
+
+    <table class="tx-totals ledger-card">
+      <thead>
+        <tr>
+          <th scope="col">
+            {{ activeFilterCount() > 0 ? 'Totais do que está filtrado' : 'Totais do mês' }}
+          </th>
+          <th scope="col" class="list-num">Previsto</th>
+          <th scope="col" class="list-num">Pago</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (total of totals(); track total.label) {
+          <tr>
+            <th scope="row">{{ total.label }}</th>
+            <td class="list-num">{{ total.expected | brlCurrency }}</td>
+            <td class="list-num">{{ total.paid | brlCurrency }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
   }
 </div>
-
-<!-- FAB: Novo Lançamento (mobile) -->
-<button
-  class="fixed bottom-6 right-6 md:hidden flex items-center justify-center w-14 h-14 rounded-full border-0 bg-ledger-accent text-ledger-ink-inv z-30 cursor-pointer transition-all hover:bg-ledger-accent-hv hover:scale-105 active:scale-95"
-  style="box-shadow: 0 4px 16px rgba(44, 36, 22, 0.35)"
-  (click)="goToCreate()"
-  title="Novo Lançamento"
->
-  <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-  </svg>
-</button>

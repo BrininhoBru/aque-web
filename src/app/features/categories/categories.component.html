@@ -1,283 +1,171 @@
 <div class="page-content">
-  <!-- Header -->
-  <div class="page-header">
+  <header class="item-head">
     <div>
-      <h1 class="ledger-h1">Categorias</h1>
-      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">
-        Gerencie as categorias de receitas e despesas
-      </p>
+      <h1 #pageTitle class="ledger-h1" tabindex="-1">Categorias</h1>
+      <p class="ledger-muted">Para separar os lançamentos por assunto.</p>
     </div>
-    <button class="btn-primary" (click)="openCreate()">
-      <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-      </svg>
-      Nova Categoria
-    </button>
-  </div>
+    <button class="btn-primary" (click)="openCreate()">Nova Categoria</button>
+  </header>
 
-  <!-- Filtros -->
-  <div class="btn-row">
-    @for (
-      opt of [
-        ['TODOS', 'Todas'],
-        ['DESPESA', 'Despesas'],
-        ['RECEITA', 'Receitas'],
-      ];
-      track opt[0]
-    ) {
-      <button
-        class="btn btn-sm"
-        [class.btn-primary]="filter() === opt[0]"
-        [class.btn-secondary]="filter() !== opt[0]"
-        (click)="setFilter($any(opt[0]))"
-      >
-        {{ opt[1] }}
-      </button>
-    }
-  </div>
-
-  <!-- Loading -->
-  @if (loading()) {
-    <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0">
-      <div
-        class="w-8 h-8 rounded-full border-2 animate-spin"
-        style="border-color: var(--color-ledger-accent); border-top-color: transparent"
-      ></div>
+  @if (loadError() && categories().length > 0) {
+    <div class="ledger-card ledger-panel item-head" role="alert">
+      <p>Não foi possível atualizar a lista. Ela pode estar desatualizada.</p>
+      <button class="btn-secondary" (click)="retry()">Tentar de novo</button>
     </div>
   }
 
-  @if (!loading()) {
-    <!-- Predefinidas -->
-    @if (predefined().length > 0) {
-      <div style="display: flex; flex-direction: column; gap: 0.5rem">
-        <p class="ledger-label">Predefinidas</p>
-        <div class="ledger-card" style="overflow: hidden">
-          @for (cat of predefined(); track cat.id) {
-            <div
-              style="
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 0.75rem 1.25rem;
-                border-bottom: 1px solid var(--color-ledger-border-lt);
-              "
-            >
-              <div style="display: flex; align-items: center; gap: 0.75rem">
-                <span [class]="cat.type === 'RECEITA' ? 'badge-income' : 'badge-expense'">{{
-                  cat.type
-                }}</span>
-                <span class="font-medium" style="color: var(--color-ledger-ink)">{{
-                  cat.name
-                }}</span>
-              </div>
-              <span class="text-body-sm" style="color: var(--color-ledger-ink-lt)"
-                >predefinida</span
-              >
-            </div>
+  @if (loading()) {
+    <div class="category-columns" role="status" aria-label="Carregando as categorias">
+      <div class="ledger-skeleton category-skeleton"></div>
+      <div class="ledger-skeleton category-skeleton"></div>
+    </div>
+  } @else if (loadError() && categories().length === 0) {
+    <div class="ledger-card ledger-empty" role="alert">
+      <p class="ledger-empty-title">As categorias não carregaram</p>
+      <p class="ledger-empty-desc">Não foi possível buscar a lista.</p>
+      <button class="btn-secondary" (click)="retry()">Tentar de novo</button>
+    </div>
+  } @else {
+    <div class="category-columns">
+      @for (group of groups(); track group.type) {
+        <section class="ledger-card ledger-panel" [attr.data-type]="group.type">
+          <h2 class="ledger-h2">{{ group.title }}</h2>
+          @if (group.custom.length > 0) {
+            <ul>
+              @for (category of group.custom; track category.id) {
+                <li class="item-row">
+                  <span class="item-name">{{ category.name }}</span>
+                  <div class="item-actions">
+                    <button
+                      class="btn-secondary"
+                      [attr.data-edit]="category.id"
+                      [attr.aria-label]="'Editar: ' + category.name"
+                      (click)="openEdit(category)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      class="btn-ghost"
+                      [attr.aria-label]="'Excluir: ' + category.name"
+                      (click)="askDelete(category)"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
           }
-        </div>
-      </div>
-    }
-
-    <!-- Personalizadas -->
-    <div style="display: flex; flex-direction: column; gap: 0.5rem">
-      <p class="ledger-label">Personalizadas</p>
-      <div class="ledger-card" style="overflow: hidden">
-        @if (custom().length === 0) {
-          <div class="ledger-empty">
-            <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24">
-              <path
-                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"
-              />
-            </svg>
-            <p class="ledger-empty-title">Nenhuma categoria personalizada</p>
-            <p class="ledger-empty-desc">
-              Crie categorias personalizadas para organizar melhor seus lançamentos.
-            </p>
-            <button class="btn-secondary btn-sm" (click)="openCreate()">+ Criar primeira</button>
-          </div>
-        }
-
-        @if (custom().length > 0) {
-          <div
-            style="
-              display: grid;
-              grid-template-columns: 1fr 100px 80px;
-              gap: 0.75rem;
-              padding: 0.625rem 1.25rem;
-              border-bottom: 2px solid var(--color-ledger-border-md);
-              background: var(--color-ledger-surface);
-            "
-          >
-            <span class="ledger-label" style="margin: 0">Nome</span>
-            <span class="ledger-label" style="margin: 0">Tipo</span>
-            <span class="ledger-label" style="margin: 0; text-align: right">Ações</span>
-          </div>
-
-          @for (cat of custom(); track cat.id) {
-            <div
-              style="
-                display: grid;
-                grid-template-columns: 1fr 100px 80px;
-                align-items: center;
-                gap: 0.75rem;
-                padding: 0.75rem 1.25rem;
-                border-bottom: 1px solid var(--color-ledger-border-lt);
-              "
-            >
-              <span class="font-medium truncate" style="color: var(--color-ledger-ink)">{{
-                cat.name
-              }}</span>
-              <span [class]="cat.type === 'RECEITA' ? 'badge-income' : 'badge-expense'">{{
-                cat.type
-              }}</span>
-              <div style="display: flex; align-items: center; justify-content: flex-end; gap: 2px">
-                <button class="btn-ghost btn-icon" (click)="openEdit(cat)" title="Editar">
-                  <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                    <path
-                      d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-                    />
-                  </svg>
-                </button>
-                <button class="btn-danger btn-icon" (click)="askDelete(cat.id)" title="Excluir">
-                  <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
-                    <path
-                      d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
+          @if (group.predefined) {
+            <h3 class="category-ready ledger-muted">Já vêm no Aque</h3>
+            <p data-predefined>{{ group.predefined }}</p>
           }
-        }
-      </div>
+        </section>
+      }
     </div>
   }
 </div>
 
-<!-- Modal: Formulário -->
-@if (showForm()) {
-  <div
-    class="fixed inset-0 z-40 flex items-center justify-center p-4"
-    style="background: rgba(44, 36, 22, 0.5); backdrop-filter: blur(4px)"
-    (click)="closeForm()"
-  >
-    <div
-      class="ledger-card w-full max-w-sm"
-      style="display: flex; flex-direction: column; gap: 0"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="ledger-card-header">
-        <h3 class="ledger-h3">{{ editingId() ? 'Editar Categoria' : 'Nova Categoria' }}</h3>
-        <button class="btn-ghost btn-icon" (click)="closeForm()">✕</button>
-      </div>
-
-      <form
-        (submit)="$event.preventDefault(); save()"
-        class="ledger-card-body"
-        style="display: flex; flex-direction: column; gap: 1rem"
-      >
-        <div class="ledger-form-group">
-          <label class="ledger-label">Nome</label>
-          <input
-            class="ledger-input"
-            type="text"
-            [formField]="categoryForm.name"
-            placeholder="Ex: Academia, Freelance..."
-            autofocus
-          />
-          @if (categoryForm.name().touched() && categoryForm.name().invalid()) {
-            <p class="ledger-error">{{ categoryForm.name().errors()[0]?.message }}</p>
-          }
-        </div>
-
-        <div class="ledger-form-group" style="margin-bottom: 0">
-          <label class="ledger-label">Tipo</label>
-          <div class="btn-row">
-            @for (
-              opt of [
-                ['DESPESA', 'Despesa'],
-                ['RECEITA', 'Receita'],
-              ];
-              track opt[0]
-            ) {
-              <button
-                type="button"
-                class="btn"
-                style="flex: 1"
-                [class.btn-primary]="categoryForm.type().value() === opt[0]"
-                [class.btn-secondary]="categoryForm.type().value() !== opt[0]"
-                (click)="setType(opt[0])"
-              >
-                {{ opt[1] }}
-              </button>
-            }
-          </div>
-        </div>
-      </form>
-
-      <div class="ledger-card-footer">
-        <button class="btn-secondary" (click)="closeForm()">Cancelar</button>
-        <button class="btn-primary" (click)="save()" [disabled]="!formValid() || saving()">
-          {{ saving() ? 'Salvando...' : 'Salvar' }}
+<dialog
+  #formDialog
+  data-form-dialog
+  class="ledger-card ledger-dialog"
+  aria-labelledby="category-form-title"
+  (cancel)="keepOpenWhileSaving($event)"
+  (close)="!formDialog.open && closeForm()"
+>
+  <!-- novalidate: as mensagens são as do formulário, não as do navegador -->
+  <form class="form-card" novalidate (submit)="$event.preventDefault(); save()">
+    <h2 id="category-form-title" class="ledger-h2">
+      {{ editingId() ? 'Editar Categoria' : 'Nova Categoria' }}
+    </h2>
+    <div class="form-field">
+      <label class="form-label" for="category-name">Nome</label>
+      <input
+        #nameInput
+        id="category-name"
+        class="ledger-input"
+        type="text"
+        autocomplete="off"
+        autofocus
+        [formField]="categoryForm.name"
+        [attr.aria-invalid]="hasNameError() || null"
+        [attr.aria-describedby]="hasNameError() ? 'category-name-error' : null"
+      />
+      @if (hasNameError()) {
+        <p id="category-name-error" class="ledger-error">
+          {{ categoryForm.name().errors()[0]?.message }}
+        </p>
+      }
+    </div>
+    <div class="form-field" role="group" aria-labelledby="category-type">
+      <span id="category-type" class="form-label">Tipo</span>
+      <div class="category-types">
+        <button
+          type="button"
+          class="btn btn-toggle"
+          [attr.aria-pressed]="categoryForm.type().value() === 'DESPESA'"
+          (click)="setType('DESPESA')"
+        >
+          Despesa
+        </button>
+        <button
+          type="button"
+          class="btn btn-toggle"
+          [attr.aria-pressed]="categoryForm.type().value() === 'RECEITA'"
+          (click)="setType('RECEITA')"
+        >
+          Receita
         </button>
       </div>
     </div>
-  </div>
-}
-
-<!-- Modal: Confirmação de exclusão -->
-@if (confirmDeleteId()) {
-  <div
-    class="fixed inset-0 z-40 flex items-center justify-center p-4"
-    style="background: rgba(44, 36, 22, 0.5); backdrop-filter: blur(4px)"
-  >
-    <div
-      class="ledger-card w-full max-w-xs"
-      style="display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem"
-    >
-      <div
-        style="
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 0.75rem;
-          text-align: center;
-        "
+    @if (saveError()) {
+      <p class="ledger-error" role="alert">{{ saveError() }}</p>
+    }
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        [attr.aria-disabled]="saving()"
+        (click)="!saving() && closeForm()"
       >
-        <div
-          style="
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: var(--color-ledger-negative-bg);
-            border: 1px solid var(--color-ledger-negative-bd);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          "
+        Cancelar
+      </button>
+      <button type="submit" class="btn-primary" [attr.aria-disabled]="saving()">
+        {{ saving() ? 'Salvando...' : editingId() ? 'Salvar alterações' : 'Criar categoria' }}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog
+  #deleteDialog
+  data-delete-dialog
+  class="ledger-card ledger-dialog"
+  aria-labelledby="category-delete-title"
+  aria-describedby="category-delete-text"
+  (cancel)="keepOpenWhileSaving($event)"
+  (close)="!deleteDialog.open && closeDelete()"
+>
+  @if (deleting(); as category) {
+    <div class="form-card">
+      <h2 id="category-delete-title" class="ledger-h2">Excluir “{{ category.name }}”?</h2>
+      <p id="category-delete-text">Não dá para desfazer.</p>
+      @if (deleteError()) {
+        <p class="ledger-error" role="alert">{{ deleteError() }}</p>
+      }
+      <div class="form-actions">
+        <button
+          class="btn-secondary"
+          [attr.aria-disabled]="saving()"
+          (click)="!saving() && closeDelete()"
         >
-          <svg
-            width="22"
-            height="22"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-            style="color: var(--color-ledger-negative)"
-          >
-            <path d="M6 19c0 1.1.9 2 2 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
-          </svg>
-        </div>
-        <div>
-          <p class="ledger-h3">Excluir categoria?</p>
-          <p class="text-body-sm mt-1" style="color: var(--color-ledger-ink-lt)">
-            Esta ação não pode ser desfeita.
-          </p>
-        </div>
-      </div>
-      <div style="display: flex; gap: 0.5rem">
-        <button class="btn-secondary" style="flex: 1" (click)="cancelDelete()">Cancelar</button>
-        <button class="btn-danger" style="flex: 1" (click)="confirmDelete()">Excluir</button>
+          Cancelar
+        </button>
+        <button class="btn-primary" [attr.aria-disabled]="saving()" (click)="confirmDelete()">
+          {{ saving() ? 'Excluindo...' : 'Excluir' }}
+        </button>
       </div>
     </div>
-  </div>
-}
+  }
+</dialog>

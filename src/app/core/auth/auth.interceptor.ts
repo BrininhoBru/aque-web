@@ -15,12 +15,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       // token ausente/inválido/expirado nas rotas protegidas vem como 403 (Spring Security)
       //
       // 401/403 vindo do próprio /auth/login não é sessão expirada — é falha de login
-      // (credencial errada, ou até um 403 de infra como rejeição de CORS). Chamar
-      // logout() aqui navega pra /login e recria o LoginComponent antes de ele
+      // (credencial errada, ou até um 403 de infra como rejeição de CORS). Encerrar
+      // a sessão aqui navega pra /login e recria o LoginComponent antes de ele
       // conseguir mostrar a mensagem de erro pro usuário.
       const isLoginRequest = req.url.includes('/auth/login');
       if (!isLoginRequest && (error.status === 401 || error.status === 403)) {
-        auth.logout();
+        // vários pedidos falham juntos: só o primeiro ainda encontra a sessão
+        if (auth.getToken()) auth.expireSession();
       }
       return throwError(() => error);
     }),

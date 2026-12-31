@@ -6,9 +6,11 @@ import {
   TestRequest,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { GoalsComponent } from './goals.component';
 import { Asset, Goal } from '../../core/models';
 import { errorInterceptor } from '../../core/http/error.interceptor';
+import { MonthYearService } from '../../core/services/month-year.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { SECONDARY_NAV } from '../../layout/nav-items';
 
@@ -55,6 +57,9 @@ const paint = goal({ id: 'p', name: 'Pintar' });
 const videogame = goal({ id: 'c', name: 'Videogame' });
 
 describe('GoalsComponent', () => {
+  // o mês escolhido fica na sessão do navegador e passaria para o teste seguinte
+  afterEach(() => sessionStorage.clear());
+
   let fixture: ComponentFixture<GoalsComponent>;
   let http: HttpTestingController;
   /** pedido de ativos que o aviso faz ao abrir a tela */
@@ -70,8 +75,16 @@ describe('GoalsComponent', () => {
     return fixture.nativeElement.querySelector(selector) as T;
   }
 
+  function menu(name: string): HTMLButtonElement {
+    return query<HTMLButtonElement>(`button[aria-label="Mais ações de ${name}"]`);
+  }
+
+  /** o que não está à vista na caixinha é procurado em "Mais ações" */
   function button(label: string): HTMLButtonElement {
-    return query<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    const selector = `button[aria-label="${label}"]`;
+    const trigger = menu(label.slice(label.indexOf(' ') + 1));
+    if (!query(selector) && trigger?.getAttribute('aria-expanded') === 'false') trigger.click();
+    return query<HTMLButtonElement>(selector);
   }
 
   function cards(): string[] {
@@ -102,6 +115,7 @@ describe('GoalsComponent', () => {
       providers: [
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
+        provideRouter([]),
       ],
     }).compileComponents();
 
@@ -149,7 +163,7 @@ describe('GoalsComponent', () => {
     const fail = () => http.expectOne('/api/goals').flush({}, { status: 500, statusText: 'Erro' });
     fail();
 
-    expect(query('[role="alert"]').textContent).toContain('Não foi possível carregar as caixinhas');
+    expect(query('[role="alert"]').textContent).toContain('As caixinhas não carregaram');
     const retry = query<HTMLButtonElement>('[data-retry]');
     retry.focus();
     retry.click();
@@ -180,44 +194,103 @@ describe('GoalsComponent', () => {
     expect(query('[data-stale]')).toBeNull();
   });
 
-  it('deve mostrar alvo, quanto falta e valor por mês', () => {
-    load([goal({ name: 'Pintar', targetDate: '2999-06-30', monthlyAmount: 416.67 })]);
+  for (const [description, overrides, sentence] of [
+    ['quanto falta', {}, '37%. Faltam R$ 2.500,00.'],
+    [
+      'quanto guardar por mês até a data',
+      { targetDate: '2999-06-30', monthlyAmount: 416.67 },
+      '37%. Faltam R$ 2.500,00. Guardando R$ 416,67 por mês, chega lá até 30/06/2999.',
+    ],
+    [
+      'que o prazo venceu',
+      { targetDate: '2000-01-31' },
+      '37%. Faltam R$ 2.500,00. O prazo venceu em 31/01/2000.',
+    ],
+    ['que alcançou', { savedAmount: 4000, remainingAmount: 0 }, 'Valor alcançado.'],
+    [
+      'quanto passou do valor',
+      { savedAmount: 4100.1, remainingAmount: 0 },
+      'Valor alcançado, com R$ 100,10 a mais.',
+    ],
+    ['que não tem valor alvo', { targetAmount: null, remainingAmount: null }, 'Sem valor alvo.'],
+    [
+      'a data de quem não tem valor alvo',
+      { targetAmount: null, remainingAmount: null, targetDate: '2999-06-30' },
+      'Sem valor alvo. A data é 30/06/2999.',
+    ],
+  ] as [string, Partial<Goal>, string][]) {
+    it(`deve dizer em frase ${description}`, () => {
+      load([goal(overrides)]);
+      expect(query('[data-sentence]').textContent!.replace(/\s+/g, ' ').trim()).toBe(sentence);
+    });
+  }
 
-    const [card] = cards();
-    expect(card).toContain('Pintar');
-    expect(card).toContain('4.000,00');
-    expect(card).toContain('2.500,00');
-    expect(card).toContain('416,67');
-    expect(card).toContain('30/06/2999');
-    expect(card).not.toContain('Prazo vencido');
+  it('deve mostrar quanto tem e o valor alvo', () => {
+    load([paint, untargeted]);
+
+    expect(cards()[1]).toContain('R$ 1.500,00 de R$ 4.000,00');
+    expect(cards()[0]).toContain('R$ 1.500,00');
+    expect(cards()[0]).not.toContain('de R$');
   });
 
-  it('deve sinalizar prazo vencido', () => {
-    load([goal({ targetDate: '2000-01-31' })]);
+  it('deve pintar de vermelho só o prazo vencido', () => {
+    load([goal({ targetDate: '2000-01-31' }), videogame]);
 
-    expect(cards()[0]).toContain('Prazo vencido');
+    expect(query('[data-goal="g-1"] .due-late').textContent!.trim()).toBe(
+      'O prazo venceu em 31/01/2000.',
+    );
+    expect(query('[data-goal="c"] .due-late')).toBeNull();
+  });
+
+  it('deve deixar à vista só escolher investimentos, ou concluir quando alcançou', () => {
+    const reached = goal({ id: 'p', name: 'Pintar', savedAmount: 4000, remainingAmount: 0 });
+    load([reached, videogame]);
+    const visible = (id: string) =>
+      [...query(`[data-goal="${id}"]`).querySelectorAll('button')].map((b) =>
+        b.getAttribute('aria-label'),
+      );
+    expect(visible('p')).toEqual(['Concluir Pintar', 'Mais ações de Pintar']);
+    expect(visible('c')).toEqual([
+      'Escolher investimentos de Videogame',
+      'Mais ações de Videogame',
+    ]);
+
+    menu('Pintar').click();
+    expect(visible('p').slice(2)).toEqual([
+      'Editar Pintar',
+      'Descer Pintar',
+      'Escolher investimentos de Pintar',
+      'Excluir Pintar',
+    ]);
+    menu('Videogame').click();
+    expect(visible('c').slice(2)).toEqual([
+      'Editar Videogame',
+      'Subir Videogame',
+      'Concluir Videogame',
+      'Excluir Videogame',
+    ]);
   });
 
   it('não deve sinalizar prazo vencido em meta já alcançada', () => {
     load([goal({ targetDate: '2000-01-31', remainingAmount: 0 })]);
 
-    expect(cards()[0]).not.toContain('Prazo vencido');
+    expect(cards()[0]).not.toContain('prazo venceu');
   });
 
   it('não deve tratar como vencido o prazo que vence hoje', () => {
     load([goal({ targetDate: formatDate(new Date(), 'yyyy-MM-dd', 'en-US') })]);
 
-    expect(cards()[0]).not.toContain('Prazo vencido');
+    expect(cards()[0]).not.toContain('prazo venceu');
   });
 
-  it('deve listar as sem valor alvo primeiro, sem número de prioridade e sem barra', () => {
+  it('deve listar as sem valor alvo primeiro, sem barra, e as outras na ordem de prioridade', () => {
     load([paint, untargeted, videogame, goal({ id: 'x', completedAt: '2026-10-15' })]);
 
     const list = cards();
     expect(list.length).toBe(3);
     expect(list[0]).toMatch(/^Reserva/);
-    expect(list[1]).toMatch(/^1\. Pintar/);
-    expect(list[2]).toMatch(/^2\. Videogame/);
+    expect(list[1]).toMatch(/^Pintar/);
+    expect(list[2]).toMatch(/^Videogame/);
     expect(fixture.nativeElement.querySelectorAll('[data-goal] progress').length).toBe(2);
     expect(query('[data-goal]:first-child progress')).toBeNull();
   });
@@ -242,15 +315,21 @@ describe('GoalsComponent', () => {
     load([goal({ targetAmount: 1000, savedAmount: 2500, remainingAmount: 0 })]);
 
     expect(query<HTMLProgressElement>('progress').value).toBe(100);
-    expect(cards()[0]).toContain('100%');
   });
 
   it('não deve salvar sem nome', () => {
     load([]);
     query<HTMLButtonElement>('[data-new]').click();
 
+    expect(query('#goal-name-error')).toBeNull();
     type('#goal-name', '   ');
-    expect(query<HTMLButtonElement>('[data-save]').disabled).toBeTrue();
+    query<HTMLButtonElement>('[data-save]').click();
+    fixture.detectChanges();
+    TestBed.tick(); // o foco vem depois do desenho da tela
+
+    http.expectNone((r) => r.method === 'POST');
+    expect(query('#goal-name-error').textContent).toContain('Nome obrigatório');
+    expect(document.activeElement).toBe(query('#goal-name'));
   });
 
   it('deve tratar valor alvo 0,00 como sem valor alvo', () => {
@@ -263,7 +342,6 @@ describe('GoalsComponent', () => {
     expect(query<HTMLInputElement>('[data-form-dialog] app-currency-input input').value).toBe(
       '0,00',
     );
-    expect(save.disabled).toBeFalse();
     save.click();
     const req = http.expectOne('/api/goals/p');
     expect(req.request.body.targetAmount).toBeNull();
@@ -333,9 +411,8 @@ describe('GoalsComponent', () => {
 
   it('deve salvar a nova prioridade com todas as ativas e manter o foco', async () => {
     load([untargeted, paint, videogame]);
-    const up = button('Subir Videogame');
-    up.focus();
-    up.click();
+    button('Subir Videogame').focus();
+    button('Subir Videogame').click();
 
     const req = http.expectOne('/api/goals/order');
     expect(req.request.method).toBe('PUT');
@@ -344,8 +421,8 @@ describe('GoalsComponent', () => {
     load([untargeted, videogame, paint]);
     await fixture.whenStable();
 
-    expect(cards()[1]).toMatch(/^1\. Videogame/);
-    expect(document.activeElement).toBe(button('Subir Videogame'));
+    expect(cards()[1]).toMatch(/^Videogame/);
+    expect(document.activeElement).toBe(menu('Videogame'));
   });
 
   it('não deve puxar o foco de quem foi para outro lugar enquanto movia', async () => {
@@ -372,10 +449,11 @@ describe('GoalsComponent', () => {
     load([videogame, paint]);
   });
 
-  it('deve enviar uma ordem só com clique duplo na seta', () => {
+  it('deve enviar uma ordem só com clique duplo em Descer', () => {
     load([paint, videogame]);
-    button('Descer Pintar').click();
-    button('Descer Pintar').click();
+    const down = button('Descer Pintar');
+    down.click();
+    down.click();
 
     http.expectOne('/api/goals/order').flush(null);
     load([videogame, paint]);
@@ -399,10 +477,8 @@ describe('GoalsComponent', () => {
     load([untargeted, paint]);
 
     for (const label of ['Subir Reserva', 'Descer Reserva', 'Subir Pintar', 'Descer Pintar']) {
-      expect(button(label).getAttribute('aria-disabled')).withContext(label).toBe('true');
-      button(label).click();
+      expect(button(label)).withContext(label).toBeNull();
     }
-    http.expectNone('/api/goals/order');
   });
 
   it('deve buscar de novo quando o backend recusa a nova ordem', () => {
@@ -411,7 +487,7 @@ describe('GoalsComponent', () => {
     http.expectOne('/api/goals/order').flush({}, { status: 400, statusText: 'Erro' });
     load([paint, videogame]);
 
-    expect(cards()[0]).toMatch(/^1\. Pintar/);
+    expect(cards()[0]).toMatch(/^Pintar/);
   });
 
   it('deve cancelar a carga anterior para a resposta velha não sobrescrever a nova', () => {
@@ -445,7 +521,7 @@ describe('GoalsComponent', () => {
 
       expect(formDialog().open).toBeTrue();
       expect(query<HTMLInputElement>('#goal-name').value).toBe('Viagem');
-      expect(query<HTMLButtonElement>('[data-save]').disabled).toBeFalse();
+      expect(query('[data-save]').getAttribute('aria-disabled')).toBe('false');
     });
   }
 
@@ -464,7 +540,7 @@ describe('GoalsComponent', () => {
     http.expectOne('/api/assets').flush([]);
 
     expect(dialog.open).toBeTrue();
-    expect(text()).toContain('Excluir Videogame?');
+    expect(text()).toContain('Excluir “Videogame”?');
   });
 
   it('deve levar o foco para Nova caixinha depois de criar a primeira', async () => {
@@ -481,7 +557,7 @@ describe('GoalsComponent', () => {
     expect(document.activeElement).toBe(query('[data-new]'));
   });
 
-  it('deve manter o foco em Editar quando o cartão muda de grupo', async () => {
+  it('deve manter o foco na caixinha quando ela muda de grupo', async () => {
     load([videogame, paint]);
     const edit = button('Editar Pintar');
     edit.focus();
@@ -492,7 +568,7 @@ describe('GoalsComponent', () => {
     load([{ ...paint, targetAmount: null, remainingAmount: null }, videogame]);
     await fixture.whenStable();
 
-    expect(document.activeElement).toBe(button('Editar Pintar'));
+    expect(document.activeElement).toBe(menu('Pintar'));
   });
 
   it('não deve puxar o foco de quem foi para outro lugar enquanto salvava', async () => {
@@ -500,7 +576,7 @@ describe('GoalsComponent', () => {
     button('Editar Pintar').click();
     query<HTMLButtonElement>('[data-save]').click();
     http.expectOne('/api/goals/p').flush(paint);
-    const elsewhere = button('Excluir Videogame');
+    const elsewhere = menu('Videogame');
     elsewhere.focus();
     load([paint, videogame]);
     await fixture.whenStable();
@@ -517,7 +593,14 @@ describe('GoalsComponent', () => {
 
     expect(formDialog().open).toBeTrue();
     expect(query<HTMLInputElement>('#goal-name').value).toBe('Viagem');
-    expect(query<HTMLButtonElement>('[data-save]').disabled).toBeFalse();
+    expect(query('[data-save]').getAttribute('aria-disabled')).toBe('false');
+    expect(query('[data-form-dialog] [role="alert"]').textContent).toContain(
+      'Não foi possível salvar',
+    );
+    // reabrir não pode trazer o aviso da vez anterior
+    formDialog().close();
+    query<HTMLButtonElement>('[data-new]').click();
+    expect(query('[data-form-dialog] [role="alert"]')).toBeNull();
   });
 
   for (const status of [404, 409]) {
@@ -549,7 +632,7 @@ describe('GoalsComponent', () => {
     button('Excluir Pintar').click();
     query<HTMLButtonElement>('[data-confirm-delete]').click();
     query<HTMLDialogElement>('[data-delete-dialog]').close();
-    const elsewhere = button('Editar Videogame');
+    const elsewhere = menu('Videogame');
     elsewhere.focus();
     http.expectOne('/api/goals/p').flush(null);
     load([videogame]);
@@ -559,27 +642,31 @@ describe('GoalsComponent', () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
-  it('deve liberar a exclusão de novo quando excluir falha', async () => {
+  it('deve continuar na janela e dizer que não excluiu quando falha', () => {
     load([paint]);
     button('Excluir Pintar').click();
     query<HTMLButtonElement>('[data-confirm-delete]').click();
     http.expectOne('/api/goals/p').flush({}, { status: 500, statusText: 'Erro' });
-    load([paint]);
-    http.expectOne('/api/assets').flush([]);
-    await new Promise((resolve) => setTimeout(resolve));
-    button('Excluir Pintar').click();
 
-    expect(query<HTMLButtonElement>('[data-confirm-delete]').disabled).toBeFalse();
+    const dialog = query<HTMLDialogElement>('[data-delete-dialog]');
+    expect(dialog.open).toBeTrue();
+    expect(query('[data-delete-dialog] [role="alert"]').textContent!.trim()).toBe(
+      'Não foi possível excluir. Tente de novo.',
+    );
+    expect(query('[data-confirm-delete]').getAttribute('aria-disabled')).toBe('false');
+
+    dialog.close();
+    button('Excluir Pintar').click();
+    expect(query('[data-delete-dialog] [role="alert"]')).toBeNull();
   });
 
-  it('deve aplicar os estilos de diálogo, barra, select e botão indisponível', () => {
+  it('deve aplicar os estilos de diálogo, barra e select', () => {
     load([paint]);
     notice.flush([asset({})]);
     const style = (selector: string) => getComputedStyle(query(selector));
 
     expect(style('[data-goal] progress').appearance).toBe('none');
-    expect(style('[data-goal] progress').height).toBe('7.5px');
-    expect(style('button[aria-label="Subir Pintar"]').opacity).toBe('0.4');
+    expect(style('[data-goal] progress').height).toBe('10px');
     expect(style('[data-notice] select').cursor).toBe('pointer');
     button('Concluir Pintar').click();
     expect(style('[data-complete-dialog]').paddingTop).toBe('0px');
@@ -706,11 +793,11 @@ describe('GoalsComponent', () => {
       expect(row('aqui')).toContain('BANCO FICTICIO');
       expect(row('aqui')).toContain('10/03/2026');
       expect(row('aqui')).toContain('1.000,00');
-      expect(row('aqui')).toContain('Em Pintar');
-      expect(row('outra')).toContain('Em Videogame');
+      expect(row('aqui')).toContain('nesta caixinha');
+      expect(row('outra')).toContain('em Videogame');
       expect(row('novo')).toContain('1.234,50');
-      expect(row('novo')).toContain('Sem caixinha');
-      expect(row('manual')).toContain('Não é de caixinha');
+      expect(row('novo')).toContain('sem caixinha');
+      expect(row('manual')).toContain('não é de caixinha');
       expect(all.map((a) => checkbox(a.id).checked)).toEqual([true, false, false, false]);
     });
 
@@ -718,7 +805,36 @@ describe('GoalsComponent', () => {
       open();
 
       expect(checkbox('outra').labels![0].textContent).toContain('CDB B');
-      expect(checkbox('outra').labels![0].textContent).toContain('Em Videogame');
+      expect(checkbox('outra').labels![0].textContent).toContain('em Videogame');
+    });
+
+    it('deve dizer com quanto a caixinha fica conforme as escolhas', () => {
+      open();
+      const total = () => query('[data-total]').textContent!.replace(/\s+/g, ' ').trim();
+      expect(query('[data-total]').getAttribute('role')).toBe('status');
+      expect(total()).toBe('Com estas escolhas, a caixinha fica com R$ 1.000,00.');
+      checkbox('novo').click();
+      expect(total()).toContain('R$ 2.234,50');
+      checkbox('aqui').click();
+      expect(total()).toContain('R$ 1.234,50');
+      checkbox('novo').click();
+      expect(total()).toContain('R$ 0,00');
+    });
+
+    it('deve avisar dentro da janela que não salvou e que a lista mostra como está', () => {
+      open();
+      checkbox('novo').click();
+      save().click();
+      expectLink().flush({}, { status: 500, statusText: 'Erro' });
+      reload([paint, videogame]);
+      flushAssets();
+
+      expect(query('[data-picker-dialog] [role="alert"]').textContent).toContain(
+        'Não foi possível salvar',
+      );
+      picker().close();
+      open();
+      expect(query('[data-picker-dialog] [role="alert"]')).toBeNull();
     });
 
     it('deve buscar a lista de novo a cada abertura', () => {
@@ -778,7 +894,13 @@ describe('GoalsComponent', () => {
       expect(remove.request.body).toEqual({ assetIds: ['aqui'], goalId: null });
       remove.flush(null);
       reload([
-        { ...paint, savedAmount: 2234.5, remainingAmount: 1765.5, monthlyAmount: 294.25 },
+        {
+          ...paint,
+          savedAmount: 2234.5,
+          remainingAmount: 1765.5,
+          monthlyAmount: 294.25,
+          targetDate: '2999-06-30',
+        },
         videogame,
       ]);
 
@@ -870,7 +992,7 @@ describe('GoalsComponent', () => {
           reload([paint, videogame]);
           // a lista nova pode ter sido lida antes da gravação: busca outra vez
           flushAssets([here, elsewhere, { ...fresh, goalStatus: 'LINKED', goalId: 'p' }, manual]);
-          expect(row('novo')).toContain('Em Pintar');
+          expect(row('novo')).toContain('em Pintar');
         } else {
           old.flush({}, { status: 500, statusText: 'Erro' });
           reload([paint, videogame]);
@@ -930,8 +1052,8 @@ describe('GoalsComponent', () => {
     it('deve dizer que está em outra caixinha quando ela não está na lista da tela', () => {
       open('Pintar', [asset({ id: 'x', goalStatus: 'LINKED', goalId: 'desconhecida' })]);
 
-      expect(row('x')).toContain('Em outra caixinha');
-      expect(row('x')).not.toContain('Sem caixinha');
+      expect(row('x')).toContain('em outra caixinha');
+      expect(row('x')).not.toContain('sem caixinha');
     });
 
     it('deve voltar a carregar depois de uma falha ao salvar, sem perder o foco', () => {
@@ -993,7 +1115,11 @@ describe('GoalsComponent', () => {
     }
 
     function confirm(id: string): HTMLButtonElement {
-      return query<HTMLButtonElement>(`[data-pending="${id}"] button`);
+      return query<HTMLButtonElement>(`[data-pending="${id}"] [data-confirm]`);
+    }
+
+    function notGoal(id: string): HTMLButtonElement {
+      return query<HTMLButtonElement>(`[data-pending="${id}"] [data-not-goal]`);
     }
 
     function choose(id: string, value: string): void {
@@ -1041,20 +1167,17 @@ describe('GoalsComponent', () => {
       start([first, linked, dismissed]);
 
       expect(status()).toBe(region);
-      expect(announced()).toBe('1 investimento novo sem caixinha');
+      expect(announced()).toBe('1 investimento sem caixinha');
       button('Editar Pintar').click();
       formDialog().close();
-      choose('n1', 'none');
-      confirm('n1').click();
+      notGoal('n1').click();
       expectLink().flush(null);
       reload([first, second]);
-      expect(announced()).toBe('2 investimentos novos sem caixinha');
-      expect(query('[data-notice] h2').textContent!.trim()).toBe(
-        '2 investimentos novos sem caixinha',
-      );
+      expect(announced()).toBe('2 investimentos sem caixinha');
+      expect(query('[data-notice] h2').textContent!.trim()).toBe('2 investimentos sem caixinha');
     });
 
-    it('deve mostrar os dados de cada item, ou um traço quando não houver', () => {
+    it('deve mostrar os dados de cada item, sem os que não existem', () => {
       start();
       const row = (id: string) =>
         query(`[data-pending="${id}"] p`).textContent!.replace(/\s+/g, ' ').trim();
@@ -1062,8 +1185,8 @@ describe('GoalsComponent', () => {
       expect(rows()).toEqual(['n1', 'n2']);
       expect(query('[data-pending="n1"]').textContent).toContain('CDB NOVO A');
       expect(query('[data-pending="n1"]').textContent).toContain('1.234,50');
-      expect(row('n1')).toBe('BANCO FICTICIO · Compra em 10/03/2026');
-      expect(row('n2')).toBe('— · Compra em —');
+      expect(row('n1')).toBe('R$ 1.234,50 · BANCO FICTICIO · compra em 10/03/2026');
+      expect(row('n2')).toBe('R$ 1.000,00');
     });
 
     it('deve nomear e descrever cada escolha, mesmo com nomes iguais', () => {
@@ -1078,18 +1201,16 @@ describe('GoalsComponent', () => {
       }
     });
 
-    it('deve oferecer as caixinhas ativas na ordem da tela e Não é de caixinha', () => {
+    it('deve oferecer as caixinhas ativas na ordem da tela', () => {
       start([first], [paint, untargeted, goal({ id: 'x', completedAt: '2026-10-15' })]);
 
       const options = [...select('n1').options].map((o) => o.textContent!.trim());
-      expect(options).toEqual(['Escolher...', 'Reserva', 'Pintar', 'Não é de caixinha']);
+      expect(options).toEqual(['Escolha a caixinha', 'Reserva', 'Pintar']);
       expect(select('n1').value).toBe('');
     });
 
     it('não deve gravar ao mudar o select, só ao confirmar', () => {
       start();
-      expect(confirm('n1').getAttribute('aria-disabled')).toBe('true');
-      confirm('n1').click();
       choose('n1', 'p');
       choose('n1', 'c');
       http.expectNone('/api/assets/goal');
@@ -1101,6 +1222,22 @@ describe('GoalsComponent', () => {
       expect(req.request.body).toEqual({ assetIds: ['n1'], goalId: 'c' });
       req.flush(null);
       reload([second]);
+    });
+
+    it('deve pedir a escolha no próprio item quando confirma sem escolher', () => {
+      start();
+      confirm('n1').click();
+      fixture.detectChanges();
+
+      http.expectNone('/api/assets/goal');
+      expect(query('[data-pending="n1"] .ledger-error').textContent).toContain(
+        'Escolha uma caixinha',
+      );
+      expect(select('n1').getAttribute('aria-invalid')).toBe('true');
+      expect(select('n2').getAttribute('aria-invalid')).toBeNull();
+      expect(document.activeElement).toBe(select('n1'));
+      choose('n1', 'p');
+      expect(query('[data-pending="n1"] .ledger-error')).toBeNull();
     });
 
     it('deve atualizar o saldo da caixinha e tirar o item ao escolher', () => {
@@ -1115,14 +1252,13 @@ describe('GoalsComponent', () => {
 
       expect(rows()).toEqual(['n2']);
       expect(cards()[0]).toContain('2.734,50');
-      expect(announced()).toBe('1 investimento novo sem caixinha');
+      expect(announced()).toBe('1 investimento sem caixinha');
     });
 
     it('deve tirar o item com Não é de caixinha sem mudar saldo', () => {
       start();
       const before = cards();
-      choose('n1', 'none');
-      confirm('n1').click();
+      notGoal('n1').click();
       const req = expectLink();
       expect(req.request.body).toEqual({ assetIds: ['n1'], goalId: null });
       req.flush(null);
@@ -1134,8 +1270,7 @@ describe('GoalsComponent', () => {
 
     it('deve sumir e ainda anunciar quando o último pendente sai', () => {
       start([first]);
-      choose('n1', 'none');
-      confirm('n1').click();
+      notGoal('n1').click();
       expectLink().flush(null);
       reload([{ ...first, goalStatus: 'DISMISSED' }]);
 
@@ -1185,7 +1320,7 @@ describe('GoalsComponent', () => {
       load([paint]);
       notice.flush({}, { status: 500, statusText: 'Erro' });
 
-      expect(text()).toContain('Não foi possível verificar se há investimentos novos');
+      expect(text()).toContain('Não foi possível verificar se há investimentos sem caixinha');
       expect(announced()).toBe('');
       expect(cards().length).toBe(1);
       const retry = query<HTMLButtonElement>('[data-retry-notice]');
@@ -1206,7 +1341,7 @@ describe('GoalsComponent', () => {
       load([paint, videogame]);
       http.expectOne('/api/assets').flush({}, { status: 500, statusText: 'Erro' });
 
-      expect(text()).toContain('Não foi possível verificar se há investimentos novos');
+      expect(text()).toContain('Não foi possível verificar se há investimentos sem caixinha');
       expect(announced()).toBe('');
       expect(query('[data-pending]')).toBeNull();
     });
@@ -1258,13 +1393,11 @@ describe('GoalsComponent', () => {
       expect(query('[data-notice]')).toBeNull();
     });
 
-    it('deve usar o singular ao dispensar um só', () => {
+    it('não deve oferecer dispensar todos quando há um só', () => {
       start([first]);
-      dismissAll().click();
 
-      expect(dismissDialog().textContent!.replace(/\s+/g, ' ')).toContain(
-        '1 investimento não aparecerá mais neste aviso',
-      );
+      expect(dismissAll()).toBeNull();
+      expect(notGoal('n1')).not.toBeNull();
     });
 
     it('não deve anunciar pendentes enquanto as caixinhas não carregaram', () => {
@@ -1273,7 +1406,7 @@ describe('GoalsComponent', () => {
 
       expect(announced()).toBe('');
       goalsRequest.flush([]);
-      expect(announced()).toBe('1 investimento novo sem caixinha');
+      expect(announced()).toBe('1 investimento sem caixinha');
     });
 
     it('deve dispensar só os itens que a pessoa viu ao pedir', () => {
@@ -1296,11 +1429,12 @@ describe('GoalsComponent', () => {
     });
 
     it('deve permitir dispensar sem nenhuma caixinha criada', () => {
-      start([first, second], []);
-      choose('n1', 'none');
-      confirm('n1').click();
+      start([first, second, third], []);
+      expect(query('[data-pending] select')).toBeNull();
+      expect(query('[data-pending] [data-confirm]')).toBeNull();
+      notGoal('n1').click();
       expectLink().flush(null);
-      reload([second], []);
+      reload([second, third], []);
       dismissAll().click();
       confirmDismiss();
       expectLink().flush(null);
@@ -1322,12 +1456,11 @@ describe('GoalsComponent', () => {
     });
 
     async function chooseWithFocus(id: string, after: Asset[]): Promise<void> {
-      choose(id, 'none');
-      confirm(id).focus();
-      confirm(id).click();
+      notGoal(id).focus();
+      notGoal(id).click();
       // desabilitar o botão focado jogaria o foco no body
       fixture.detectChanges();
-      expect(document.activeElement).toBe(confirm(id));
+      expect(document.activeElement).toBe(notGoal(id));
       expectLink().flush(null);
       reload(after);
       await fixture.whenStable();
@@ -1357,9 +1490,8 @@ describe('GoalsComponent', () => {
 
     it('deve levar o foco a Tentar de novo quando a recarga falha depois de gravar', async () => {
       start([first]);
-      choose('n1', 'none');
-      confirm('n1').focus();
-      confirm('n1').click();
+      notGoal('n1').focus();
+      notGoal('n1').click();
       expectLink().flush(null);
       load([paint, videogame]);
       http.expectOne('/api/assets').flush({}, { status: 500, statusText: 'Erro' });
@@ -1373,16 +1505,16 @@ describe('GoalsComponent', () => {
       it(`não deve oferecer escolhas enquanto a lista de caixinhas ${outcome}`, () => {
         const goalsRequest = http.expectOne('/api/goals');
         if (outcome === 'falhou') goalsRequest.flush({}, { status: 500, statusText: 'Erro' });
-        notice.flush([first]);
+        notice.flush([first, second]);
 
-        expect(query('[data-pending] select')).toBeNull();
+        expect(query('[data-pending]')).toBeNull();
         expect(dismissAll()).toBeNull();
         if (outcome === 'não chegou') goalsRequest.flush([]);
         else query<HTMLButtonElement>('[data-retry]').click();
         if (outcome === 'falhou') load([]);
 
         // lista vazia de verdade: dá para dispensar
-        expect(select('n1')).not.toBeNull();
+        expect(notGoal('n1')).not.toBeNull();
         expect(dismissAll()).not.toBeNull();
       });
     }
@@ -1426,8 +1558,7 @@ describe('GoalsComponent', () => {
 
     it('não deve puxar o foco de quem já saiu do aviso', async () => {
       start();
-      choose('n1', 'none');
-      confirm('n1').click();
+      notGoal('n1').click();
       const elsewhere = query<HTMLButtonElement>('[data-new]');
       elsewhere.focus();
       expectLink().flush(null);
@@ -1472,38 +1603,61 @@ describe('GoalsComponent', () => {
       fixture.detectChanges();
     }
 
-    it('deve mostrar o mês e os quatro valores do backend', () => {
+    it('deve mostrar o mês e o valor do backend, sem recalcular', () => {
       start();
 
-      expect(cardText()).toContain('Livre para guardar em Dezembro 2026');
+      expect(query('[data-availability] h2').textContent!.trim()).toBe(
+        'Livre para guardar em dezembro',
+      );
       expect(value('available').textContent).toContain('999,99');
-      expect(value('leftover').textContent).toContain('1.600,00');
-      expect(value('saved').textContent).toContain('700,00');
-      expect(value('pendingExpenses').textContent).toContain('500,00');
-      expect(value('available').style.color).toBe('');
-      expect(cardText()).not.toContain('negativo');
     });
 
-    it('deve mostrar valor negativo com sinal, cor de alerta e texto', () => {
-      load([paint]);
-      availability().flush({ ...month, leftover: -20, available: -100 });
+    for (const [overrides, sentence] of [
+      [
+        {},
+        'Do que entrou, sobraram R$ 1.600,00, mas ainda há R$ 500,00 em contas a pagar. Já foram guardados R$ 700,00 neste mês.',
+      ],
+      [
+        { pendingExpenses: 0, saved: 0 },
+        'Do que entrou, sobraram R$ 1.600,00. Nada foi guardado neste mês.',
+      ],
+      [
+        { leftover: 0, saved: 0 },
+        'Do que entrou, não sobrou nada, e ainda há R$ 500,00 em contas a pagar. Nada foi guardado neste mês.',
+      ],
+      [
+        { leftover: -20, saved: 0, pendingExpenses: 0 },
+        'Saíram R$ 20,00 a mais do que entrou. Nada foi guardado neste mês.',
+      ],
+    ] as const) {
+      it(`deve explicar a conta em frase: ${sentence}`, () => {
+        load([paint]);
+        notice.flush([]);
+        availability().flush({ ...month, ...overrides });
 
-      for (const name of ['available', 'leftover']) {
-        expect(value(name).textContent).withContext(name).toContain('-');
-        expect(value(name).style.color).withContext(name).toBe('var(--color-ledger-negative)');
-      }
-      expect(cardText()).toContain('Valor negativo');
+        expect(query('[data-explanation]').textContent!.replace(/\s+/g, ' ').trim()).toBe(sentence);
+      });
+    }
+
+    it('deve manter o valor negativo à vista, com sinal e sem vermelho', () => {
+      load([paint]);
       notice.flush([]);
+      availability().flush({ ...month, available: -100 });
+
+      expect(value('available').textContent).toMatch(/^\s*-R\$\s100,00/);
+      expect(getComputedStyle(value('available')).color).toBe(getComputedStyle(query('h1')).color);
     });
 
-    it('não deve tratar zero como negativo', () => {
-      load([paint]);
-      availability().flush({ ...month, available: 0 });
+    it('deve levar às contas a pagar do mês do cálculo, e não do mês escolhido antes', () => {
+      const monthYear = TestBed.inject(MonthYearService);
+      monthYear.setMonthYear(3, 2020);
+      start();
+      const link = query<HTMLAnchorElement>('[data-explanation] a');
+      expect(link.getAttribute('href')).toBe('/transactions?type=DESPESA&status=PENDENTE');
 
-      expect(value('available').textContent).toContain('0,00');
-      expect(value('available').style.color).toBe('');
-      expect(cardText()).not.toContain('negativo');
-      notice.flush([]);
+      link.addEventListener('click', (event) => event.preventDefault());
+      link.click();
+      expect(monthYear.selected()).toEqual({ month: 12, year: 2026 });
     });
 
     it('não deve derrubar a tela quando falha e deve permitir tentar de novo', async () => {
@@ -1535,10 +1689,7 @@ describe('GoalsComponent', () => {
     for (const outcome of ['sucesso', 'erro']) {
       it(`deve atualizar depois de escolher no aviso, com ${outcome}`, () => {
         start([fresh]);
-        const select = query<HTMLSelectElement>('[data-pending="n1"] select');
-        select.value = 'none';
-        select.dispatchEvent(new Event('change'));
-        query<HTMLButtonElement>('[data-pending="n1"] button').click();
+        query<HTMLButtonElement>('[data-pending="n1"] [data-not-goal]').click();
         const link = http.expectOne('/api/assets/goal');
         if (outcome === 'sucesso') link.flush(null);
         else link.flush({}, { status: 500, statusText: 'Erro' });
@@ -1550,7 +1701,7 @@ describe('GoalsComponent', () => {
     }
 
     it('deve atualizar depois de dispensar todos', () => {
-      start([fresh]);
+      start([fresh, asset({ id: 'n2' })]);
       query<HTMLButtonElement>('[data-dismiss-all]').click();
       query<HTMLButtonElement>('[data-confirm-dismiss]').click();
       http.expectOne('/api/assets/goal').flush(null);
@@ -1661,7 +1812,7 @@ describe('GoalsComponent', () => {
 
       expect(dialog().matches(':modal')).toBeTrue();
       const message = dialog().textContent!.replace(/\s+/g, ' ');
-      expect(message).toContain('Concluir Pintar?');
+      expect(message).toContain('Concluir “Pintar”?');
       expect(message).toContain('O dinheiro reservado é liberado');
       expect(message).toContain('voltam a ficar sem caixinha e reaparecem no aviso');
       expect(message).toContain('Nenhuma despesa é lançada');
@@ -1707,7 +1858,7 @@ describe('GoalsComponent', () => {
       load([paint, videogame, older]);
       notice.flush([asset({ id: 'n1' })]);
       const options = [...query<HTMLSelectElement>('[data-pending="n1"] select').options];
-      expect(options.map((o) => o.value)).toEqual(['', 'p', 'c', 'none']);
+      expect(options.map((o) => o.value)).toEqual(['', 'p', 'c']);
 
       button('Descer Pintar').click();
       const req = http.expectOne('/api/goals/order');
@@ -1743,9 +1894,8 @@ describe('GoalsComponent', () => {
 
     it('deve manter a caixinha ativa e o foco quando falha', async () => {
       start();
-      const opener = button('Concluir Pintar');
-      opener.focus();
-      opener.click();
+      button('Concluir Pintar').focus();
+      button('Concluir Pintar').click();
       confirmButton().click();
       expectComplete().flush({}, { status: 500, statusText: 'Erro' });
       reload([paint, videogame]);
@@ -1754,7 +1904,7 @@ describe('GoalsComponent', () => {
       expect(dialog().open).toBeFalse();
       expect(cards().length).toBe(2);
       expect(completed()).toEqual([]);
-      expect(document.activeElement).toBe(opener);
+      expect(document.activeElement).toBe(menu('Pintar'));
       button('Concluir Pintar').click();
       expect(confirmButton().getAttribute('aria-disabled')).toBe('false');
     });
@@ -1764,7 +1914,7 @@ describe('GoalsComponent', () => {
       button('Concluir Pintar').click();
       confirmButton().click();
       expectComplete().flush(done);
-      const elsewhere = button('Excluir Videogame');
+      const elsewhere = menu('Videogame');
       elsewhere.focus();
       reload([videogame, done]);
       await fixture.whenStable();
@@ -1797,7 +1947,7 @@ describe('GoalsComponent', () => {
       reload([videogame, done]);
 
       expect(dialog().open).toBeTrue();
-      expect(dialog().textContent).toContain('Concluir Videogame?');
+      expect(dialog().textContent).toContain('Concluir “Videogame”?');
     });
 
     it('deve excluir uma concluída sem falar de investimentos', () => {

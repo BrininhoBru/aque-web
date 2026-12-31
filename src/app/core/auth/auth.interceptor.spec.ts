@@ -114,6 +114,16 @@ describe('authInterceptor', () => {
     expect(authService.logout).toHaveBeenCalled();
   });
 
+  it('deve marcar a sessão como vencida mesmo quando vários pedidos falham juntos', () => {
+    authService['_token'].set('token-invalido');
+    http.get('/api/transactions').subscribe({ error: () => {} });
+    http.get('/api/categories').subscribe({ error: () => {} });
+    for (const url of ['/api/transactions', '/api/categories']) {
+      httpMock.expectOne(url).flush({}, { status: 403, statusText: 'Forbidden' });
+    }
+    expect(authService.sessionEnded()).toBeTrue();
+  });
+
   it('não deve chamar logout quando /auth/login retorna 401 (credencial errada, não sessão expirada)', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({

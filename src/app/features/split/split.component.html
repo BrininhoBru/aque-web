@@ -1,260 +1,118 @@
-<div class="page-content" style="max-width: 42rem; margin-inline: auto">
-  <!-- Header -->
-  <div class="page-header">
-    <div>
-      <h1 class="ledger-h1">Regra de Divisão</h1>
-      <p class="text-body-sm mt-0.5" style="color: var(--color-ledger-ink-lt)">
-        Configurando para {{ monthYear.selected() | monthYear }}
-      </p>
-    </div>
-    <a routerLink="/dashboard" class="btn-secondary btn-sm">← Ver dashboard</a>
-  </div>
+<div class="page-content form-page">
+  <header>
+    <h1 class="ledger-h1">Divisão</h1>
+    <p class="ledger-muted">Quanto cabe a cada um nas despesas da casa.</p>
+  </header>
 
-  <!-- Aviso informativo -->
-  <div
-    style="
-      display: flex;
-      align-items: flex-start;
-      gap: 0.75rem;
-      padding: 0.75rem 1rem;
-      border-radius: var(--radius-ledger-md);
-      background: var(--color-ledger-pending-bg);
-      border: 1px solid var(--color-ledger-pending-bd);
-    "
-  >
-    <svg
-      width="16"
-      height="16"
-      fill="currentColor"
-      viewBox="0 0 24 24"
-      style="color: var(--color-ledger-pending); flex-shrink: 0; margin-top: 2px"
-    >
-      <path
-        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"
-      />
-    </svg>
-    <p class="text-body-sm" style="color: var(--color-ledger-pending)">
-      Esta regra se aplica sobre o <strong>total de despesas previstas</strong> de cada mês. Alterar
-      os percentuais vale a partir do mês atual em diante — não reescreve meses já fechados.
-      @if (isViewingPastMonth()) {
-        Você está visualizando um mês passado: salvar não altera o split
-        <strong>daquele</strong> mês, só a partir de agora.
-      }
-    </p>
-  </div>
-
-  <!-- Loading -->
   @if (loading()) {
-    <div style="display: flex; align-items: center; justify-content: center; padding: 4rem 0">
-      <div
-        class="w-8 h-8 rounded-full border-2 animate-spin"
-        style="border-color: var(--color-ledger-accent); border-top-color: transparent"
-      ></div>
+    <div
+      class="ledger-skeleton split-skeleton"
+      role="status"
+      aria-label="Carregando a divisão"
+    ></div>
+  } @else if (loadError()) {
+    <div class="ledger-card ledger-empty" role="alert">
+      <p class="ledger-empty-title">A divisão não carregou</p>
+      <p class="ledger-empty-desc">Não foi possível buscar as pessoas e os percentuais.</p>
+      <button class="btn-secondary" (click)="loadSplit()">Tentar de novo</button>
     </div>
-  }
-
-  @if (!loading()) {
-    <!-- Sem pessoas cadastradas -->
-    @if (items().length === 0) {
-      <div class="ledger-card">
-        <div class="ledger-empty">
-          <svg class="ledger-empty-icon" fill="currentColor" viewBox="0 0 24 24">
-            <path
-              d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
-            />
-          </svg>
-          <p class="ledger-empty-title">Nenhuma pessoa cadastrada</p>
-          <p class="ledger-empty-desc">Cadastre pessoas antes de configurar a divisão.</p>
-          <a routerLink="/persons" class="btn-primary btn-sm">Cadastrar pessoas</a>
-        </div>
+  } @else if (items().length === 0) {
+    <div class="ledger-card ledger-empty">
+      <p class="ledger-empty-title">Nenhuma pessoa cadastrada</p>
+      <p class="ledger-empty-desc">Cadastre pessoas antes de configurar a divisão.</p>
+      <a routerLink="/persons" class="btn-primary">Cadastrar pessoas</a>
+    </div>
+  } @else {
+    <!-- novalidate: as mensagens são as do formulário, não as do navegador -->
+    <form
+      class="ledger-card form-card split-card"
+      novalidate
+      (submit)="$event.preventDefault(); save()"
+    >
+      <div>
+        <a
+          class="ledger-link split-link"
+          routerLink="/transactions"
+          [queryParams]="{ type: 'DESPESA' }"
+        >
+          Despesas previstas em {{ selectedMonthName() }}
+        </a>
+        @if (expensesError()) {
+          <div class="btn-row" role="alert">
+            <p>Indisponível</p>
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="loadExpenses(monthYear.year(), monthYear.month())"
+            >
+              Tentar de novo
+            </button>
+          </div>
+        } @else {
+          <p class="split-total">
+            {{ totalExpenseExpected() === null ? '—' : (totalExpenseExpected() | brlCurrency) }}
+          </p>
+        }
+        @if (isViewingPastMonth()) {
+          <p class="ledger-muted">
+            Os valores abaixo usam os percentuais de hoje, que podem não ser os daquele mês.
+          </p>
+        }
       </div>
-    }
 
-    @if (items().length > 0) {
-      <div class="ledger-card" style="display: flex; flex-direction: column; gap: 0">
-        <!-- Total de despesas do mês -->
-        <div class="ledger-card-header">
-          <div>
-            <p class="ledger-label" style="margin-bottom: 2px">Total de despesas previstas</p>
-            <p class="ledger-num-lg" style="color: var(--color-ledger-ink)">
-              {{ totalExpenseExpected() | brlCurrency }}
+      @for (item of calculatedItems(); track item.person.id) {
+        <div class="split-person">
+          <div class="split-person-text">
+            <label class="split-name" [for]="'percentage-' + item.person.id">
+              {{ item.person.name }}
+            </label>
+            <p class="split-amount">
+              @if (item.amount === null) {
+                {{ expensesError() ? 'Indisponível' : '—' }}
+              } @else {
+                {{ item.amount | brlCurrency }}
+              }
             </p>
           </div>
-          <button class="btn-secondary btn-sm" (click)="distributeEqually()">
-            Dividir igualmente
-          </button>
-        </div>
-
-        <!-- Inputs de percentual por pessoa -->
-        <div class="ledger-card-body" style="display: flex; flex-direction: column; gap: 1rem">
-          @for (item of calculatedItems(); track item.person.id) {
-            <div style="display: flex; flex-direction: column; gap: 0.5rem">
-              <div
-                style="
-                  display: flex;
-                  align-items: center;
-                  justify-content: space-between;
-                  gap: 1rem;
-                "
-              >
-                <!-- Avatar + nome -->
-                <div
-                  style="display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0"
-                >
-                  <div
-                    style="
-                      width: 36px;
-                      height: 36px;
-                      border-radius: 50%;
-                      background: var(--color-ledger-stripe);
-                      border: 1px solid var(--color-ledger-border-md);
-                      display: flex;
-                      align-items: center;
-                      justify-content: center;
-                      font-family: var(--font-serif);
-                      font-size: 15px;
-                      font-weight: 700;
-                      color: var(--color-ledger-ink-md);
-                      flex-shrink: 0;
-                    "
-                  >
-                    {{ item.person.name.charAt(0).toUpperCase() }}
-                  </div>
-                  <div style="min-width: 0">
-                    <p class="font-medium truncate" style="color: var(--color-ledger-ink)">
-                      {{ item.person.name }}
-                    </p>
-                    <p
-                      class="ledger-num"
-                      style="color: var(--color-ledger-ink-lt); font-size: 13px"
-                    >
-                      {{ item.amount | brlCurrency }}
-                    </p>
-                  </div>
-                </div>
-
-                <!-- Input de percentual -->
-                <div class="ledger-input-group" style="width: 90px; flex-shrink: 0">
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="1"
-                    style="text-align: right; padding-right: 0.25rem"
-                    [value]="item.percentage"
-                    (input)="updatePercentage(item.person.id, $any($event.target).value)"
-                  />
-                  <span
-                    class="ledger-input-group-prefix"
-                    style="
-                      border-left: 1px solid var(--color-ledger-border-lt);
-                      border-right: none;
-                      padding: 0 0.5rem;
-                    "
-                    >%</span
-                  >
-                </div>
-              </div>
-
-              <!-- Barra de progresso -->
-              <div
-                style="
-                  height: 5px;
-                  background: var(--color-ledger-border-lt);
-                  border-radius: 99px;
-                  overflow: hidden;
-                "
-              >
-                <div
-                  style="
-                    height: 100%;
-                    border-radius: 99px;
-                    transition:
-                      width 0.3s ease,
-                      background 0.15s ease;
-                  "
-                  [style.width.%]="item.percentage > 100 ? 100 : item.percentage"
-                  [style.background]="
-                    totalValid() ? 'var(--color-ledger-accent)' : 'var(--color-ledger-pending)'
-                  "
-                ></div>
-              </div>
-            </div>
-          }
-        </div>
-
-        <!-- Indicador de soma -->
-        <div
-          class="split-indicator"
-          [style.background]="
-            totalValid()
-              ? 'var(--color-ledger-positive-bg)'
-              : totalPercentage() > 100
-                ? 'var(--color-ledger-negative-bg)'
-                : 'var(--color-ledger-pending-bg)'
-          "
-        >
-          <div style="display: flex; align-items: center; gap: 0.5rem">
-            @if (totalValid()) {
-              <svg
-                width="16"
-                height="16"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-                style="color: var(--color-ledger-positive)"
-              >
-                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-              </svg>
-              <span class="text-body-sm font-medium" style="color: var(--color-ledger-positive)"
-                >Total: 100% — pronto para salvar!</span
-              >
-            } @else if (totalPercentage() > 100) {
-              <svg
-                width="16"
-                height="16"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-                style="color: var(--color-ledger-negative)"
-              >
-                <path
-                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
-                />
-              </svg>
-              <span class="text-body-sm font-medium" style="color: var(--color-ledger-negative)"
-                >Total: {{ totalPercentage() }}% — excedendo em {{ -totalDiff() }}%</span
-              >
-            } @else {
-              <svg
-                width="16"
-                height="16"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-                style="color: var(--color-ledger-pending)"
-              >
-                <path
-                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
-                />
-              </svg>
-              <span class="text-body-sm font-medium" style="color: var(--color-ledger-pending)"
-                >Total: {{ totalPercentage() }}% — faltam {{ totalDiff() }}%</span
-              >
-            }
+          <div class="ledger-input-group split-percentage">
+            <input
+              type="number"
+              inputmode="decimal"
+              min="0"
+              max="100"
+              step="any"
+              [id]="'percentage-' + item.person.id"
+              [value]="item.percentage"
+              [attr.aria-invalid]="item.hasError || null"
+              [attr.aria-describedby]="'split-sum'"
+              (input)="updatePercentage(item.person.id, $any($event.target).value)"
+              (change)="showRounded($any($event.target), item.percentage)"
+            />
+            <span class="split-percent-sign">%</span>
           </div>
-          <span class="split-indicator-hint">deve somar 100%</span>
+          <span class="share-bar"><span [style.width.%]="item.barWidth"></span></span>
         </div>
+      }
 
-        <!-- Ações -->
-        <div class="ledger-card-footer">
-          <a routerLink="/dashboard" class="btn-secondary">Cancelar</a>
-          <button class="btn-primary" [disabled]="!totalValid() || saving()" (click)="save()">
-            @if (saving()) {
-              <span class="loader"></span> Salvando...
-            } @else {
-              Salvar regra
-            }
-          </button>
-        </div>
+      <div class="split-sum">
+        <p id="split-sum" role="status" [class.split-sum-error]="showsError()">
+          {{ totalMessage() }}
+        </p>
+        <button type="button" class="btn-secondary" (click)="distributeEqually()">
+          Dividir igualmente
+        </button>
       </div>
-    }
+
+      <p class="ledger-muted">
+        Vale de {{ currentMonthName }} em diante. Os meses anteriores não mudam.
+      </p>
+
+      <div class="form-actions">
+        <a routerLink="/dashboard" class="btn-secondary">Cancelar</a>
+        <button type="submit" class="btn-primary" [attr.aria-disabled]="saving()">
+          {{ saving() ? 'Salvando...' : 'Salvar divisão' }}
+        </button>
+      </div>
+    </form>
   }
 </div>

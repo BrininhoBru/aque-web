@@ -1,0 +1,37 @@
+.pending {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+  padding-block: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.pending + .pending {
+  border-top: 1px solid var(--color-ledger-border-lt);
+}
+.pending:first-child {
+  padding-top: 0.75rem;
+}
+.pending:last-child {
+  padding-bottom: 0;
+}
+.pending-name {
+  font-weight: 600;
+}
+.pending-details {
+  font-size: 0.875rem;
+}
+.pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.pending-actions > .btn-primary {
+  flex: 1;
+}
+.pending-retry {
+  margin-top: 0.75rem;
+}
+.pending-all {
+  width: 100%;
+  margin-top: 1.25rem;
+}

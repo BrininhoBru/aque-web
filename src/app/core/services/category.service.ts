@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Category } from '../models';
+import { EXPECTED_STATUS } from '../http/error.interceptor';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -23,6 +24,9 @@ export class CategoryService {
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+    return this.http.delete<void>(`${this.base}/${id}`, {
+      // o backend responde 500 quando a categoria está em uso, e a tela explica
+      context: new HttpContext().set(EXPECTED_STATUS, 500),
+    });
   }
 }

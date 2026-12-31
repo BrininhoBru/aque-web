@@ -39,7 +39,7 @@
 ## Configuration
 
 **Environment:**
-- No `src/environments/` folder — no Angular environment file pattern in use
+- `src/environments/` holds `apiBaseUrl` only (`environment.ts` for dev, `environment.prod.ts` for the build)
 - API base path is hardcoded as relative `/api/...` in each service (e.g. `src/app/core/services/transaction.service.ts:28`), resolved via dev proxy or production nginx reverse proxy
 - No `.env` files
 

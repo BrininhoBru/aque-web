@@ -215,6 +215,15 @@ describe('CommandPaletteComponent', () => {
       expect(component.open()).toBeFalse();
     });
 
+    it('diz ao leitor de tela qual item está ativo', () => {
+      press('ArrowDown');
+      fixture.detectChanges();
+      const input = fixture.nativeElement.querySelector('[role="combobox"]');
+      const active = fixture.nativeElement.querySelector('[role="option"][aria-selected="true"]');
+      expect(input.getAttribute('aria-activedescendant')).toBe(active.id);
+      expect(active.textContent.trim()).toBe('Lançamentos');
+    });
+
     it('clicar num item navega e fecha a paleta', () => {
       const target = component.items()[2];
       component.selectItem(target);

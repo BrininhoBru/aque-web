@@ -1,0 +1,56 @@
+.split-skeleton {
+  height: 26rem;
+  border-radius: var(--radius-ledger-lg);
+}
+.split-card {
+  gap: 1.375rem;
+}
+.split-link {
+  display: inline-block;
+  min-height: 1.5rem;
+}
+.split-total {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.split-person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem 1rem;
+}
+.split-person-text {
+  overflow-wrap: anywhere;
+}
+.split-name {
+  font-weight: 600;
+}
+.split-amount {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.split-percentage {
+  width: 6.5rem;
+}
+.split-percentage input {
+  padding-right: 0.25rem;
+}
+.split-percent-sign {
+  align-self: center;
+  padding-right: 0.75rem;
+  color: var(--color-ledger-ink-lt);
+}
+.split-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-ledger-border-lt);
+  font-weight: 600;
+}
+.split-sum-error {
+  color: var(--color-ledger-negative);
+}

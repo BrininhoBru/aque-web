@@ -1,7 +1,7 @@
 # Redesign completo do visual com a skill impeccable
 
 - **Issue:** #91 — https://github.com/BrininhoBru/aque-web/issues/91
-- **Status:** Draft
+- **Status:** Implementada; falta só o PR que renomeia `ledger-*`
 - **Repo:** BrininhoBru/aque-web
 - **Branch de integração:** `feat/visual-redesign`, a partir de `dev`
 
@@ -229,17 +229,18 @@ tokens e classes `ledger-*` (cerca de 590 ocorrências em `src/app`).
 
 ## Critério de aceite
 
-- [ ] Cada PR do redesign diz na descrição qual comando `/impeccable` foi usado
-- [ ] A direção visual foi escolhida pelo dono do produto antes do primeiro código de interface
-- [ ] `DESIGN.md` existe na raiz e descreve o visual novo, não o Ledger
-- [ ] As 9 rotas de tela e o login usam o visual novo em claro e escuro
-- [ ] `src/styles.css` não importa mais a Crimson Pro nem os valores antigos da paleta Ledger
-- [ ] As cores de `chart-theme.ts` correspondem aos tokens nos dois temas
-- [ ] `/impeccable audit` final sem achado P0 ou P1 e com contraste AA nos dois temas
-- [ ] Todas as ações podem ser feitas só com o teclado, com foco visível
-- [ ] Nenhuma tela tem rolagem horizontal da página em 390 px e 1440 px de largura
-- [ ] Previsto, pago e pendente se distinguem sem depender só da cor
-- [ ] `npm run typecheck`, `npm run format:check`, `npm test` e `npm run build` passam em cada PR
-- [ ] Nenhuma captura de tela publicada contém dado real
-- [ ] Nenhum PR inclui `.claude/skills/impeccable/` nem `.claude/agents/impeccable-*`
-- [ ] Nada do redesign chega a `dev` antes de a etapa 6 terminar
+- [ ] Cada PR do redesign diz na descrição qual comando `/impeccable` foi usado (faltou no #102, #103 e
+  #104; os comandos estão em Etapas)
+- [x] A direção visual foi escolhida pelo dono do produto antes do primeiro código de interface
+- [x] `DESIGN.md` existe na raiz e descreve o visual novo, não o Ledger
+- [x] As 9 rotas de tela e o login usam o visual novo em claro e escuro
+- [x] `src/styles.css` não importa mais a Crimson Pro nem os valores antigos da paleta Ledger
+- [x] As cores de `chart-theme.ts` correspondem aos tokens nos dois temas
+- [x] `/impeccable audit` final sem achado P0 ou P1 e com contraste AA nos dois temas
+- [x] Todas as ações podem ser feitas só com o teclado, com foco visível
+- [x] Nenhuma tela tem rolagem horizontal da página em 390 px e 1440 px de largura
+- [x] Previsto, pago e pendente se distinguem sem depender só da cor
+- [x] `npm run typecheck`, `npm run format:check`, `npm test` e `npm run build` passam em cada PR
+- [x] Nenhuma captura de tela publicada contém dado real
+- [x] Nenhum PR inclui `.claude/skills/impeccable/` nem `.claude/agents/impeccable-*`
+- [x] Nada do redesign chega a `dev` antes de a etapa 6 terminar

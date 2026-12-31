@@ -1,79 +1,82 @@
 <dialog
   #dialog
   data-picker-dialog
-  class="ledger-card ledger-dialog"
+  class="ledger-card ledger-dialog picker"
   aria-labelledby="asset-picker-title"
 >
-  <div class="ledger-card-header">
-    <h2 class="ledger-h3" id="asset-picker-title">Investimentos de {{ goal()?.name }}</h2>
-    <button
-      #closeButton
-      type="button"
-      class="btn-ghost btn-icon"
-      aria-label="Fechar"
-      (click)="close()"
-    >
-      ✕
-    </button>
-  </div>
-  <div class="ledger-card-body">
+  <div class="form-card">
+    <h2 class="ledger-h2" id="asset-picker-title">Investimentos de {{ goal()?.name }}</h2>
+
+    @if (saveError()) {
+      <p class="ledger-error" role="alert">
+        Não foi possível salvar. A lista mostra como cada um está agora.
+      </p>
+    }
+
     @if (failed()) {
-      <p class="ledger-empty-desc" role="alert">Não foi possível carregar os investimentos.</p>
-      <!-- o botão some ao tentar: o foco vai antes para Fechar -->
-      <button data-retry-assets class="btn-secondary btn-sm" (click)="closeButton.focus(); load()">
+      <p role="alert">Não foi possível carregar os investimentos.</p>
+      <!-- o botão some ao tentar: o foco vai antes para Cancelar -->
+      <button data-retry-assets class="btn-secondary" (click)="closeButton.focus(); load()">
         Tentar de novo
       </button>
     } @else if (assets() === null) {
-      <p class="ledger-empty-desc" role="status">Carregando investimentos...</p>
+      <p class="ledger-muted" role="status">Carregando investimentos...</p>
     } @else if (assets()!.length === 0) {
-      <p class="ledger-empty-desc">Nenhum investimento cadastrado.</p>
+      <p>Nenhum investimento cadastrado. Eles são cadastrados em Patrimônio.</p>
     } @else {
       <fieldset>
-        <legend class="text-body-sm" style="color: var(--color-ledger-ink-md)">
+        <legend class="ledger-muted">
           Marque o que pertence a esta caixinha. O que estiver em outra muda para cá.
         </legend>
-        <ul style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.75rem">
+        <ul class="picker-list">
           @for (asset of assets(); track asset.id) {
             <li [attr.data-asset]="asset.id">
-              <label style="display: flex; align-items: baseline; gap: 0.75rem; min-height: 44px">
+              <label class="picker-row">
                 <input
                   type="checkbox"
                   [checked]="isChecked(asset)"
                   (change)="toggle(asset, $any($event.target).checked)"
                 />
-                <span style="flex: 1; min-width: 0">
-                  <span style="display: block">{{ asset.name }}</span>
-                  <span
-                    class="text-body-sm"
-                    style="display: block; color: var(--color-ledger-ink-md)"
-                  >
+                <span class="picker-text">
+                  <span class="picker-name">{{ asset.name }}</span>
+                  <span class="picker-details ledger-muted">
                     @if (asset.institution) {
                       {{ asset.institution }} ·
                     }
                     @if (asset.purchaseDate) {
-                      Compra em {{ asset.purchaseDate | date: 'dd/MM/yyyy' }} ·
+                      compra em {{ asset.purchaseDate | date: 'dd/MM/yyyy' }} ·
                     }
                     {{ currentGoal(asset) }}
                   </span>
                 </span>
-                <span class="ledger-num">{{ asset.currentValue | brlCurrency }}</span>
+                <span class="picker-value">{{ asset.currentValue | brlCurrency }}</span>
               </label>
             </li>
           }
         </ul>
       </fieldset>
     }
-  </div>
-  <div class="ledger-card-footer">
-    <button type="button" class="btn-secondary" (click)="close()">Cancelar</button>
-    <button
-      type="button"
-      data-save-assets
-      class="btn-primary"
-      [attr.aria-disabled]="saving() || assets() === null"
-      (click)="save()"
-    >
-      {{ saving() ? 'Salvando...' : 'Salvar' }}
-    </button>
+
+    <!-- preso embaixo: numa lista longa, o total e o botão continuam à vista durante a escolha -->
+    <div class="picker-footer">
+      @if (!failed() && assets()?.length) {
+        <p data-total role="status">
+          Com estas escolhas, a caixinha fica com
+          <strong class="picker-value">{{ chosenTotal() | brlCurrency }}</strong>.
+        </p>
+      }
+      <div class="form-actions">
+        <button #closeButton type="button" class="btn-secondary" (click)="close()">Cancelar</button>
+        <button
+          type="button"
+          data-save-assets
+          class="btn-primary"
+          [attr.aria-disabled]="saving() || assets() === null"
+          (click)="save()"
+        >
+          {{ saving() ? 'Salvando...' : 'Salvar escolhas' }}
+        </button>
+      </div>
+    </div>
   </div>
 </dialog>

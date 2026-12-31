@@ -29,7 +29,7 @@ paths:
 - Tipagem explícita em props e retornos; evitar `any` (ver débitos conhecidos em
   `.claude/docs/CONCERNS.md`)
 - Tailwind v4 via utilitários já definidos em `src/styles.css` (`.ledger-*`, `.btn-*`,
-  `.badge-*`) — reutilize antes de criar classe nova; estilo local pequeno via `styles: [...]`
+  `.form-*`, `.item-*`) — reutilize antes de criar classe nova; estilo local pequeno via `styles: [...]`
   inline no componente, não arquivo `.css` separado
 - Sem ESLint neste projeto — formatação garantida só por Prettier (config em `package.json`)
 

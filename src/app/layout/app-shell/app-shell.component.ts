@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
@@ -17,6 +17,7 @@ import { LayoutService } from '../layout.service';
     CommandPaletteComponent,
   ],
   templateUrl: './app-shell.component.html',
+  host: { '(window:keydown.escape)': 'closeDrawer()' },
   styles: [
     `
       .app-shell-layout {
@@ -36,27 +37,27 @@ import { LayoutService } from '../layout.service';
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 1.5rem;
-        height: 3.5rem;
+        gap: 0.5rem;
+        padding: 0 2rem;
+        height: 4.5rem;
         flex-shrink: 0;
-        background: var(--color-ledger-surface);
-        border-bottom: 1px solid var(--color-ledger-border-lt);
       }
       .app-shell-main {
         flex: 1;
         overflow-y: auto;
-        padding: 2rem;
-        background: var(--color-ledger-page);
+        padding: 0.5rem 2rem 2rem;
       }
       .sidebar-backdrop {
         display: none;
       }
-      @media (max-width: 767px) {
+      @media (max-width: 47.9375rem) {
         .app-shell-header {
-          padding: 0 1rem;
+          flex-wrap: wrap;
+          height: auto;
+          padding: 0.75rem 1rem;
         }
         .app-shell-main {
-          padding: 1rem;
+          padding: 0.5rem 1rem 1.5rem;
         }
         .sidebar-backdrop {
           display: block;
@@ -69,4 +70,26 @@ import { LayoutService } from '../layout.service';
 })
 export class AppShellComponent {
   readonly layout = inject(LayoutService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Aberta, a gaveta cobre a página: o teclado e o leitor de tela ficam só nela. */
+  readonly isDrawerOpen = computed(() => this.layout.isNarrow() && this.layout.sidebarOpen());
+
+  constructor() {
+    let wasOpen = false;
+    afterRenderEffect(() => {
+      const isOpen = this.isDrawerOpen();
+      if (isOpen === wasOpen) return;
+      wasOpen = isOpen;
+      this.focus(isOpen ? 'app-sidebar a' : '[data-menu-toggle]');
+    });
+  }
+
+  private focus(selector: string): void {
+    this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
+  }
+
+  closeDrawer(): void {
+    if (this.isDrawerOpen()) this.layout.close();
+  }
 }

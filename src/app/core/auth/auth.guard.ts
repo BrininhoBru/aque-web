@@ -10,6 +10,7 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
-  router.navigate(['/login']);
+  if (auth.getToken()) auth.expireSession();
+  else router.navigate(['/login']);
   return false;
 };

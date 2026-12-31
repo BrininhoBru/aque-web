@@ -69,4 +69,13 @@ describe('authGuard', () => {
     expect(result).toBeTrue();
     expect(router.navigate).not.toHaveBeenCalled();
   });
+
+  it('deve explicar a volta ao login só quando havia uma sessão', () => {
+    TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
+    expect(authService.sessionEnded()).toBeFalse();
+
+    authService['_token'].set(fakeJwt(Date.now() / 1000 - 60));
+    TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
+    expect(authService.sessionEnded()).toBeTrue();
+  });
 });

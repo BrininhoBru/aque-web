@@ -1,13 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import {
-  Asset,
-  AssetSyncResult,
-  AssetType,
-  NetWorthSummary,
-  PluggyConnectionStatus,
-} from '../models';
+import { Asset, AssetSyncResult, AssetType, PluggyConnectionStatus } from '../models';
+import { EXPECTED_STATUS } from '../http/error.interceptor';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -18,10 +13,6 @@ export class AssetService {
   getAll(personId?: string): Observable<Asset[]> {
     const params = personId ? new HttpParams().set('personId', personId) : undefined;
     return this.http.get<Asset[]>(this.base, { params });
-  }
-
-  getNetWorth(): Observable<NetWorthSummary> {
-    return this.http.get<NetWorthSummary>(`${this.base}/net-worth`);
   }
 
   create(data: {
@@ -41,7 +32,10 @@ export class AssetService {
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+    return this.http.delete<void>(`${this.base}/${id}`, {
+      // a janela de exclusão explica qualquer falha
+      context: new HttpContext().set(EXPECTED_STATUS, 'any'),
+    });
   }
 
   /** goalId nulo marca os ativos como "não é de caixinha" */

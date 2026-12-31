@@ -1,0 +1,121 @@
+/* a lista compartilhada decide entre tabela e cartões pela largura desta coluna */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.rec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.rec-sentence {
+  min-height: 1.5rem;
+}
+.rec-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+.rec-search {
+  width: 15.5rem;
+}
+.rec-segment {
+  display: flex;
+  gap: 2px;
+}
+.rec-segment .btn {
+  padding-inline: 0.8125rem;
+}
+.rec-sort {
+  display: none;
+  width: auto;
+}
+/* vazia, só anula o espaço: com display none o leitor de tela perderia o primeiro aviso */
+.rec-result:empty {
+  margin-top: -1.5rem;
+}
+.rec-skeleton {
+  display: grid;
+  gap: 0.5rem;
+}
+.rec-skeleton > div {
+  height: 3.5rem;
+  border-radius: var(--radius-ledger-md);
+}
+
+.rec-description {
+  overflow-wrap: anywhere;
+}
+.rec-column {
+  color: var(--color-ledger-ink-lt);
+  overflow-wrap: break-word;
+}
+.rec-amount {
+  font-weight: 600;
+}
+.rec-actions > div {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.rec-dialog {
+  width: min(30rem, calc(100% - 2rem));
+}
+.rec-note {
+  font-size: 0.875rem;
+}
+.rec-warning {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@container (width > 60rem) {
+  .rec-description {
+    width: 34%;
+  }
+  :is(.rec-description, .ledger-list th:first-child) {
+    padding-left: 1.25rem;
+  }
+  .rec-actions {
+    width: 13.5rem;
+    padding-right: 0.75rem;
+    padding-left: 1.5rem;
+  }
+}
+
+@container (max-width: 60rem) {
+  .rec-sort {
+    display: block;
+  }
+  .rec-column {
+    display: none;
+  }
+  .rec-description {
+    flex: 1 1 0;
+    min-width: 0;
+    align-self: flex-start;
+  }
+  .rec-amount {
+    align-self: flex-start;
+    font-size: 1.125rem;
+  }
+  .rec-actions {
+    flex-basis: 100%;
+    margin-top: 0.5rem;
+  }
+  .rec-actions button {
+    flex: 1;
+  }
+}
+
+@container (max-width: 40rem) {
+  .rec-head > button,
+  .rec-search,
+  .rec-sort {
+    width: 100%;
+  }
+}

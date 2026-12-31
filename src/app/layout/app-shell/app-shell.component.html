@@ -5,7 +5,7 @@
     <div class="overlay-backdrop sidebar-backdrop" (click)="layout.close()"></div>
   }
 
-  <div class="app-shell-content">
+  <div class="app-shell-content" [inert]="isDrawerOpen()">
     <header class="app-shell-header">
       <app-header />
     </header>

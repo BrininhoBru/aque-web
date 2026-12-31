@@ -9,17 +9,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CommonModule, formatDate } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
-import { form, FormField, required } from '@angular/forms/signals';
+import { form, FormField, validate } from '@angular/forms/signals';
 import { GoalService } from '../../core/services/goal.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { Goal } from '../../core/models';
 import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
-import { notBlank } from '../../shared/validators/not-blank.validator';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
 import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
+import { RowMenuComponent } from '../../shared/components/row-menu/row-menu.component';
 import { AssetPickerComponent } from './asset-picker/asset-picker.component';
 import { PendingAssetsComponent } from './pending-assets/pending-assets.component';
 import { MonthlyAvailabilityComponent } from './monthly-availability/monthly-availability.component';
@@ -32,6 +32,10 @@ interface GoalModel {
 
 const EMPTY_MODEL: GoalModel = { name: '', targetAmount: null, targetDate: '' };
 
+function formatDay(isoDate: string): string {
+  return formatDate(isoDate, 'dd/MM/yyyy', 'en-US');
+}
+
 // em centavos: 57 / 100 * 100 daria 56,999… e o floor tiraria um ponto
 function progressPercent(goal: Goal, targetAmount: number): number {
   const saved = Math.round(goal.savedAmount * 100);
@@ -42,24 +46,28 @@ function progressPercent(goal: Goal, targetAmount: number): number {
   selector: 'app-goals',
   standalone: true,
   imports: [
-    CommonModule,
+    DatePipe,
     FormField,
     BrlCurrencyPipe,
     CurrencyInputComponent,
+    RowMenuComponent,
     AssetPickerComponent,
     PendingAssetsComponent,
     MonthlyAvailabilityComponent,
   ],
   templateUrl: './goals.component.html',
+  styleUrl: './goals.component.css',
 })
 export class GoalsComponent implements OnInit {
   private readonly goalService = inject(GoalService);
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
+  private readonly brl = new BrlCurrencyPipe();
   private readonly formDialog = viewChild.required<ElementRef<HTMLDialogElement>>('formDialog');
   private readonly deleteDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteDialog');
   private readonly completeDialog =
     viewChild.required<ElementRef<HTMLDialogElement>>('completeDialog');
+  private readonly nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
   private readonly newButton = viewChild.required<ElementRef<HTMLButtonElement>>('newButton');
 
   private readonly pendingAssets = viewChild.required(PendingAssetsComponent);
@@ -77,8 +85,11 @@ export class GoalsComponent implements OnInit {
   /** a última busca falhou: com lista na tela, ela pode estar velha */
   protected readonly loadFailed = signal(false);
   readonly saving = signal(false);
+  // dentro da janela: o aviso comum fica atrás dela, desfocado e fora do alcance
+  readonly saveError = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly deleting = signal<Goal | null>(null);
+  readonly deleteError = signal(false);
   readonly completing = signal<Goal | null>(null);
 
   private readonly activeGoals = computed(() =>
@@ -99,17 +110,21 @@ export class GoalsComponent implements OnInit {
     this._goals() === null ? null : [...this.untargeted(), ...this.targeted()],
   );
 
-  // sem valor alvo vêm primeiro e não têm prioridade numerada; subir e descer ficam no grupo
+  // sem valor alvo vêm primeiro; subir e descer ficam no grupo
   readonly cards = computed(() => {
     const today = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
     return [this.untargeted(), this.targeted()].flatMap((group) =>
       group.map((goal, index) => ({
         goal,
-        priority: goal.targetAmount === null ? null : index + 1,
         isFirst: index === 0,
         isLast: index === group.length - 1,
         percent: goal.targetAmount === null ? null : progressPercent(goal, goal.targetAmount),
-        isOverdue: !!goal.targetDate && goal.targetDate < today && goal.remainingAmount !== 0,
+        isReached: goal.remainingAmount === 0,
+        sentence: this.sentenceOf(goal, today),
+        overdueSentence:
+          !!goal.targetDate && goal.targetDate < today && goal.remainingAmount !== 0
+            ? `O prazo venceu em ${formatDay(goal.targetDate)}.`
+            : '',
       })),
     );
   });
@@ -117,9 +132,32 @@ export class GoalsComponent implements OnInit {
   private readonly model = signal<GoalModel>(EMPTY_MODEL);
 
   readonly goalForm = form(this.model, (f) => {
-    required(f.name, { message: 'Nome obrigatório' });
-    notBlank(f.name, { message: 'Nome não pode ser só espaços' });
+    validate(f.name, ({ value }) =>
+      value().trim() ? undefined : { kind: 'blank', message: 'Nome obrigatório' },
+    );
   });
+
+  private sentenceOf(goal: Goal, today: string): string {
+    const { targetAmount, targetDate, savedAmount, remainingAmount, monthlyAmount } = goal;
+    if (targetAmount === null) {
+      return targetDate && targetDate >= today
+        ? `Sem valor alvo. A data é ${formatDay(targetDate)}.`
+        : 'Sem valor alvo.';
+    }
+    if (remainingAmount === 0) {
+      return savedAmount > targetAmount
+        ? `Valor alcançado, com ${this.brl.transform(savedAmount - targetAmount)} a mais.`
+        : 'Valor alcançado.';
+    }
+    const missing = `${progressPercent(goal, targetAmount)}%. Faltam ${this.brl.transform(remainingAmount)}.`;
+    return monthlyAmount !== null && targetDate
+      ? `${missing} Guardando ${this.brl.transform(monthlyAmount)} por mês, chega lá até ${formatDay(targetDate)}.`
+      : missing;
+  }
+
+  readonly hasNameError = computed(
+    () => this.goalForm.name().touched() && this.goalForm.name().invalid(),
+  );
 
   ngOnInit(): void {
     this.load();
@@ -167,6 +205,7 @@ export class GoalsComponent implements OnInit {
           }
         : EMPTY_MODEL,
     );
+    this.saveError.set(false);
     this.formDialog().nativeElement.showModal();
   }
 
@@ -175,8 +214,14 @@ export class GoalsComponent implements OnInit {
   }
 
   save(): void {
-    if (this.goalForm().invalid() || this.saving()) return;
+    if (this.saving()) return;
+    if (this.goalForm().invalid()) {
+      this.goalForm.name().markAsTouched();
+      afterNextRender(() => this.nameInput().nativeElement.focus(), { injector: this.injector });
+      return;
+    }
     this.saving.set(true);
+    this.saveError.set(false);
 
     const { name, targetAmount, targetDate } = this.model();
     // 0,00 é o que sobra ao apagar o valor pela máscara: também é "sem valor alvo"
@@ -195,10 +240,11 @@ export class GoalsComponent implements OnInit {
         this.saving.set(false);
         if (this.formSession.isCurrent(session)) this.closeForm();
         // o cartão pode mudar de lugar (ou o botão de criar sumir) e levar o foco junto
-        this.load(() => this.focusIfLost(`[data-edit="${id}"]`));
+        this.load(() => this.focusIfLost(`[data-goal="${id}"] [data-row-focus]`));
       },
       error: ({ status }: HttpErrorResponse) => {
         this.saving.set(false);
+        if (this.formSession.isCurrent(session)) this.saveError.set(true);
         // excluída ou concluída em outro aparelho; o formulário fica com o que foi digitado
         if (id && (status === 404 || status === 409)) this.reload();
       },
@@ -226,7 +272,7 @@ export class GoalsComponent implements OnInit {
     (target ?? this.newButton().nativeElement).focus();
   }
 
-  move(goal: Goal, offset: -1 | 1, button: EventTarget | null): void {
+  move(goal: Goal, offset: -1 | 1): void {
     const groups = [[...this.untargeted()], [...this.targeted()]];
     const group = groups.find((g) => g.includes(goal))!;
     const from = group.indexOf(goal);
@@ -242,13 +288,10 @@ export class GoalsComponent implements OnInit {
     this.goalService.reorder(groups.flat().map((g) => g.id)).subscribe({
       next: () => {
         this._goals.set([...groups.flat(), ...this.completedGoals()]);
-        // mover o cartão no DOM tira o foco do botão; quem já focou outra coisa fica onde está
-        afterNextRender(
-          () => {
-            if (this.isFocusLost()) (button as HTMLElement).focus();
-          },
-          { injector: this.injector },
-        );
+        // mover a linha no DOM tira o foco do menu dela
+        afterNextRender(() => this.focusIfLost(`[data-goal="${goal.id}"] [data-row-focus]`), {
+          injector: this.injector,
+        });
         done();
       },
       // 400/404: a lista mudou em outro lugar, então busca de novo
@@ -288,6 +331,7 @@ export class GoalsComponent implements OnInit {
 
   askDelete(goal: Goal): void {
     this.deleting.set(goal);
+    this.deleteError.set(false);
     this.deleteDialog().nativeElement.showModal();
   }
 
@@ -299,20 +343,25 @@ export class GoalsComponent implements OnInit {
     const goal = this.deleting();
     if (!goal || this.saving()) return;
     this.saving.set(true);
+    this.deleteError.set(false);
 
     const done = () => {
       // cancelada e reaberta para outra caixinha: a confirmação nova fica
       if (this.deleting() === goal) this.closeDelete();
       this.saving.set(false);
       // os ativos da caixinha excluída voltam ao aviso; o botão que abriu o diálogo some com o cartão
-      this.reload(() => this.focusIfLost(`[data-edit="${goal.id}"]`));
+      this.reload(() => this.focusIfLost(`[data-goal="${goal.id}"] [data-row-focus]`));
     };
     this.goalService.delete(goal.id).subscribe({
       next: () => {
         this.toast.success('Caixinha excluída.');
         done();
       },
-      error: done,
+      error: () => {
+        this.saving.set(false);
+        if (this.deleting() === goal) this.deleteError.set(true);
+        else this.toast.error(`Não foi possível excluir “${goal.name}”. Tente de novo.`);
+      },
     });
   }
 }

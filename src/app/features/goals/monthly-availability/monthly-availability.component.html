@@ -3,55 +3,29 @@
   data-availability
   tabindex="-1"
   aria-label="Livre para guardar no mês"
-  class="ledger-card"
-  style="padding: 1.25rem 1.5rem; margin-bottom: 0.75rem"
+  class="ledger-card ledger-panel availability"
 >
   @if (failed()) {
-    <p class="ledger-empty-desc" role="alert">Não foi possível calcular o que está livre no mês.</p>
-    <button data-retry-availability class="btn-secondary btn-sm" (click)="load()">
-      Tentar de novo
-    </button>
+    <p role="alert">Não foi possível calcular o que está livre no mês.</p>
+    <button data-retry-availability class="btn-secondary" (click)="load()">Tentar de novo</button>
   } @else if (data(); as month) {
-    <h2 class="ledger-h3">Livre para guardar em {{ month | monthYear }}</h2>
-    <p
-      data-value="available"
-      class="ledger-num"
-      style="font-size: 1.75rem; margin-top: 0.25rem"
-      [style.color]="month.available < 0 ? 'var(--color-ledger-negative)' : null"
-    >
-      {{ month.available | brlCurrency }}
+    <h2 class="ledger-lead">Livre para guardar em {{ monthName() }}</h2>
+    <p data-value="available" class="ledger-answer">{{ month.available | brlCurrency }}</p>
+    <!-- a lista abre no mês escolhido no cabeçalho, e esta conta é sempre a do mês atual -->
+    <p data-explanation class="ledger-lead">
+      {{ leftoverText() }}
+      @if (month.pendingExpenses > 0) {
+        <a
+          routerLink="/transactions"
+          [queryParams]="{ type: 'DESPESA', status: 'PENDENTE' }"
+          class="ledger-link"
+          (click)="monthYear.setMonthYear(month.month, month.year)"
+          >{{ month.pendingExpenses | brlCurrency }} em contas a pagar</a
+        >.
+      }
+      {{ savedText() }}
     </p>
-    @if (month.available < 0) {
-      <p class="text-body-sm" style="color: var(--color-ledger-negative)">
-        Valor negativo: o guardado e as contas pendentes passam do que sobrou.
-      </p>
-    }
-    <dl
-      class="text-body-sm"
-      style="display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.75rem"
-    >
-      <div>
-        <dt style="color: var(--color-ledger-ink-md)">Sobrou</dt>
-        <dd
-          data-value="leftover"
-          class="ledger-num"
-          [style.color]="month.leftover < 0 ? 'var(--color-ledger-negative)' : null"
-        >
-          {{ month.leftover | brlCurrency }}
-        </dd>
-      </div>
-      <div>
-        <dt style="color: var(--color-ledger-ink-md)">Já guardado</dt>
-        <dd data-value="saved" class="ledger-num">{{ month.saved | brlCurrency }}</dd>
-      </div>
-      <div>
-        <dt style="color: var(--color-ledger-ink-md)">Contas pendentes</dt>
-        <dd data-value="pendingExpenses" class="ledger-num">
-          {{ month.pendingExpenses | brlCurrency }}
-        </dd>
-      </div>
-    </dl>
   } @else {
-    <p class="ledger-empty-desc">Calculando o que está livre no mês...</p>
+    <p class="ledger-muted">Calculando o que está livre no mês...</p>
   }
 </section>

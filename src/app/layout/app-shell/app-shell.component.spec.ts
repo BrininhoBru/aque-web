@@ -1,8 +1,9 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AppShellComponent } from './app-shell.component';
+import { LayoutService } from '../layout.service';
 import { press } from '../test-helpers';
 
 describe('AppShellComponent', () => {
@@ -12,7 +13,11 @@ describe('AppShellComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppShellComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'dashboard', children: [] }]),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AppShellComponent);
@@ -26,7 +31,9 @@ describe('AppShellComponent', () => {
   // #57: o seletor de mês era `position: absolute` centrado na viewport, saía do fluxo do
   // flex e pintava por cima do toggle de tema — que ficava invisível e inclicável. Nenhum
   // teste do repo enxergava isso, porque o botão existia no DOM e estava "visível"
-  it('deve manter o toggle de tema fora da área do seletor de mês', () => {
+  it('deve manter o toggle de tema fora da área do seletor de mês', async () => {
+    await TestBed.inject(Router).navigateByUrl('/dashboard');
+    fixture.detectChanges();
     const header: HTMLElement = fixture.nativeElement.querySelector('app-header');
     const toggle = Array.from(header.querySelectorAll<HTMLElement>('button.btn-nav')).find((b) =>
       (b.getAttribute('title') ?? '').startsWith('Modo'),
@@ -45,6 +52,61 @@ describe('AppShellComponent', () => {
         `toggle ${JSON.stringify(t.toJSON())} sobrepõe o mês ${JSON.stringify(m.toJSON())}`,
       )
       .toBeFalse();
+  });
+
+  describe('menu em tela estreita', () => {
+    const el = <T extends HTMLElement>(selector: string) => {
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector(selector) as T;
+    };
+    let layout: LayoutService;
+
+    beforeEach(() => {
+      layout = TestBed.inject(LayoutService);
+      layout.isNarrow.set(true);
+      layout.close();
+      // como no app: a tela se atualiza antes de o foco mudar
+      fixture.autoDetectChanges();
+      fixture.detectChanges();
+      el('[data-menu-toggle]').focus();
+      el('[data-menu-toggle]').click();
+      fixture.detectChanges();
+      TestBed.tick();
+    });
+
+    it('deve levar o foco ao menu e tirar a página coberta do alcance', () => {
+      expect(el('app-sidebar').contains(document.activeElement)).toBeTrue();
+      expect(el('.app-shell-content').inert).toBeTrue();
+    });
+
+    it('deve fechar com Esc e devolver o foco ao botão', () => {
+      press('Escape');
+      fixture.detectChanges();
+      TestBed.tick();
+      expect(layout.sidebarOpen()).toBeFalse();
+      expect(el('.app-shell-content').inert).toBeFalse();
+      expect(document.activeElement).toBe(el('[data-menu-toggle]'));
+    });
+
+    it('deve fechar pelo botão de dentro do menu', () => {
+      el('[data-menu-close]').click();
+      fixture.detectChanges();
+      TestBed.tick();
+      expect(layout.sidebarOpen()).toBeFalse();
+      expect(document.activeElement).toBe(el('[data-menu-toggle]'));
+    });
+  });
+
+  it('não deve prender a página nem fechar com Esc quando o menu fica ao lado', () => {
+    const layout = TestBed.inject(LayoutService);
+    layout.isNarrow.set(false);
+    layout.sidebarOpen.set(true);
+    fixture.detectChanges();
+    press('Escape');
+    fixture.detectChanges();
+    expect(layout.sidebarOpen()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.app-shell-content').inert).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-menu-close]')).toBeNull();
   });
 
   it('deve criar o shell com a paleta de comando montada', () => {

@@ -1,139 +1,243 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { form, FormField, required, minLength } from '@angular/forms/signals';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { form, FormField, validate } from '@angular/forms/signals';
 import { CategoryService } from '../../core/services/category.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { Category } from '../../core/models';
-import { notBlank } from '../../shared/validators/not-blank.validator';
 
-type FilterType = 'TODOS' | 'RECEITA' | 'DESPESA';
+const MIN_NAME_LENGTH = 2;
+// tamanho da coluna no banco: passar disso volta como erro interno
+const MAX_NAME_LENGTH = 100;
+
+type CategoryType = Category['type'];
+
+const GROUPS: { type: CategoryType; title: string }[] = [
+  { type: 'DESPESA', title: 'Despesas' },
+  { type: 'RECEITA', title: 'Receitas' },
+];
 
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [CommonModule, FormField],
+  imports: [FormField],
   templateUrl: './categories.component.html',
+  styleUrl: './categories.component.css',
 })
 export class CategoriesComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
   private readonly toast = inject(ToastService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private readonly pageTitle = viewChild.required<ElementRef<HTMLElement>>('pageTitle');
+  private readonly nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly formDialog = viewChild.required<ElementRef<HTMLDialogElement>>('formDialog');
+  private readonly deleteDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteDialog');
 
   readonly categories = signal<Category[]>([]);
-  readonly loading = signal(false);
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
   readonly saving = signal(false);
-  readonly filter = signal<FilterType>('TODOS');
+  // dentro das janelas: o aviso comum fica atrás delas, desfocado e fora do alcance
+  readonly saveError = signal('');
+  readonly deleteError = signal('');
   readonly showForm = signal(false);
   readonly editingId = signal<string | null>(null);
-  readonly confirmDeleteId = signal<string | null>(null);
+  readonly deleting = signal<Category | null>(null);
 
-  // Model signal — fonte de verdade do formulário
-  private readonly model = signal<{ name: string; type: 'RECEITA' | 'DESPESA' }>({
-    name: '',
-    type: 'DESPESA',
-  });
+  private readonly model = signal({ name: '', type: 'DESPESA' as CategoryType });
 
-  // Field tree com validações
   readonly categoryForm = form(this.model, (f) => {
-    required(f.name, { message: 'Nome obrigatório' });
-    minLength(f.name, 2, { message: 'Mínimo 2 caracteres' });
-    notBlank(f.name, { message: 'Nome não pode ser só espaços' });
+    validate(f.name, ({ value }) => {
+      const length = value().trim().length;
+      if (length === 0) return { kind: 'blank', message: 'Nome obrigatório' };
+      if (length < MIN_NAME_LENGTH) {
+        return { kind: 'short', message: `Mínimo ${MIN_NAME_LENGTH} caracteres` };
+      }
+      return length > MAX_NAME_LENGTH
+        ? { kind: 'long', message: `Máximo ${MAX_NAME_LENGTH} caracteres` }
+        : undefined;
+    });
   });
 
-  // Validade geral do form
-  readonly formValid = computed(() => this.categoryForm.name().valid());
-
-  readonly predefined = computed(() =>
-    this.categories().filter((c) => c.predefined && this.matchFilter(c)),
+  readonly groups = computed(() =>
+    GROUPS.map((group) => {
+      const items = this.categories().filter((c) => c.type === group.type);
+      return {
+        ...group,
+        custom: items.filter((c) => !c.predefined),
+        predefined: items
+          .filter((c) => c.predefined)
+          .map((c) => c.name)
+          .join(', '),
+      };
+    }),
   );
 
-  readonly custom = computed(() =>
-    this.categories().filter((c) => !c.predefined && this.matchFilter(c)),
-  );
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.showForm()) this.openDialog(this.formDialog());
+      if (this.deleting()) this.openDialog(this.deleteDialog());
+    });
+  }
+
+  private openDialog({ nativeElement }: ElementRef<HTMLDialogElement>): void {
+    if (!nativeElement.open) nativeElement.showModal();
+  }
 
   ngOnInit(): void {
     this.load();
   }
 
-  load(): void {
-    this.loading.set(true);
+  /** Só a primeira carga e a nova tentativa mostram o carregamento; depois de uma ação, não. */
+  private load(afterLoad?: () => void): void {
     this.categoryService.getAll().subscribe({
       next: (data) => {
-        this.categories.set(data);
+        // o banco devolve em outra ordem depois de cada edição
+        this.categories.set(data.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')));
         this.loading.set(false);
+        this.loadError.set(false);
+        if (afterLoad) afterNextRender(afterLoad, { injector: this.injector });
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set(true);
+      },
     });
   }
 
-  setFilter(f: FilterType): void {
-    this.filter.set(f);
+  retry(): void {
+    this.loadError.set(false);
+    this.loading.set(this.categories().length === 0);
+    // o botão de tentar some
+    this.focusTitle();
+    this.load();
+  }
+
+  private focusTitle(): void {
+    this.pageTitle().nativeElement.focus();
+  }
+
+  private focusRow(id: string | null): void {
+    const editButton = this.host.nativeElement.querySelector<HTMLElement>(`[data-edit="${id}"]`);
+    (editButton ?? this.pageTitle().nativeElement).focus();
+  }
+
+  hasNameError(): boolean {
+    const name = this.categoryForm.name();
+    return name.touched() && name.invalid();
   }
 
   openCreate(): void {
-    this.editingId.set(null);
-    this.model.set({ name: '', type: 'DESPESA' });
+    this.openForm(null, { name: '', type: 'DESPESA' });
+  }
+
+  openEdit(category: Category): void {
+    this.openForm(category.id, { name: category.name, type: category.type });
+  }
+
+  private openForm(id: string | null, model: { name: string; type: CategoryType }): void {
+    this.editingId.set(id);
+    this.model.set(model);
+    // sem isto, os erros da vez anterior já apareceriam na abertura
+    this.categoryForm().reset();
+    this.saveError.set('');
     this.showForm.set(true);
   }
 
-  openEdit(cat: Category): void {
-    this.editingId.set(cat.id);
-    this.model.set({ name: cat.name, type: cat.type });
-    this.showForm.set(true);
+  // método, e não expressão no template: o Angular cancela o evento que devolve false, e o
+  // Esc nunca fecharia a janela
+  keepOpenWhileSaving(event: Event): void {
+    if (this.saving()) event.preventDefault();
   }
 
+  // fechar devolve o foco ao botão que abriu a janela
   closeForm(): void {
+    this.formDialog().nativeElement.close();
     this.showForm.set(false);
-    this.editingId.set(null);
   }
 
-  setType(type: string): void {
-    this.categoryForm.type().value.set(type as 'RECEITA' | 'DESPESA');
+  setType(type: CategoryType): void {
+    this.categoryForm.type().value.set(type);
   }
 
   save(): void {
-    if (!this.formValid() || this.saving()) return;
+    if (this.saving()) return;
+    this.saveError.set('');
+    if (this.categoryForm.name().invalid()) {
+      this.categoryForm.name().markAsTouched();
+      this.nameInput().nativeElement.focus();
+      return;
+    }
     this.saving.set(true);
 
-    const { name, type } = this.model();
+    const payload = { ...this.model(), name: this.model().name.trim() };
     const id = this.editingId();
-
     const request$ = id
-      ? this.categoryService.update(id, { name, type })
-      : this.categoryService.create({ name, type });
+      ? this.categoryService.update(id, payload)
+      : this.categoryService.create(payload);
 
     request$.subscribe({
       next: () => {
         this.toast.success(id ? 'Categoria atualizada!' : 'Categoria criada!');
-        this.closeForm();
-        this.load();
         this.saving.set(false);
+        this.closeForm();
+        // a linha muda de lugar com o nome, e o botão que tinha o foco o perde
+        this.load(() => {
+          if (document.activeElement === document.body) this.focusRow(id);
+        });
       },
-      error: () => this.saving.set(false),
+      error: () => {
+        this.saving.set(false);
+        this.saveError.set('Não foi possível salvar. Tente de novo.');
+      },
     });
   }
 
-  askDelete(id: string): void {
-    this.confirmDeleteId.set(id);
+  askDelete(category: Category): void {
+    this.deleteError.set('');
+    this.deleting.set(category);
   }
-  cancelDelete(): void {
-    this.confirmDeleteId.set(null);
+
+  closeDelete(): void {
+    this.deleteDialog().nativeElement.close();
+    this.deleting.set(null);
   }
 
   confirmDelete(): void {
-    const id = this.confirmDeleteId();
-    if (!id) return;
-    this.categoryService.delete(id).subscribe({
+    const category = this.deleting();
+    if (!category || this.saving()) return;
+    this.saving.set(true);
+    this.deleteError.set('');
+
+    this.categoryService.delete(category.id).subscribe({
       next: () => {
         this.toast.success('Categoria excluída.');
-        this.confirmDeleteId.set(null);
-        this.load();
+        this.saving.set(false);
+        this.closeDelete();
+        // o botão que abriu a confirmação some junto com a linha
+        this.load(() => this.focusTitle());
       },
-      error: () => this.confirmDeleteId.set(null),
+      error: (error: HttpErrorResponse) => {
+        this.saving.set(false);
+        // o backend responde 500 quando a categoria está em uso, sem dizer o motivo
+        this.deleteError.set(
+          error.status === 500
+            ? 'Não foi possível excluir. Uma categoria já usada em lançamentos ou recorrentes não pode ser excluída.'
+            : 'Não foi possível excluir. Tente de novo.',
+        );
+      },
     });
-  }
-
-  private matchFilter(cat: Category): boolean {
-    const f = this.filter();
-    return f === 'TODOS' || cat.type === f;
   }
 }

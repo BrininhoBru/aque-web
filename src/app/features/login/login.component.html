@@ -1,0 +1,94 @@
+<main class="login-page">
+  <h1 class="login-title">Aque</h1>
+  <p class="ledger-muted">As contas da casa</p>
+
+  <!-- novalidate: as mensagens são as do formulário, não as do navegador -->
+  <form
+    #formElement
+    class="ledger-card form-card login-card"
+    novalidate
+    (submit)="$event.preventDefault(); onSubmit()"
+  >
+    <h2 class="ledger-h2">Entrar</h2>
+    @if (showSessionEnded()) {
+      <p id="login-session-ended" data-session-ended>Sua sessão terminou. Entre de novo.</p>
+    }
+    <div class="form-field">
+      <label class="form-label" for="login-username">Usuário</label>
+      <input
+        id="login-username"
+        class="ledger-input"
+        type="text"
+        autocapitalize="none"
+        spellcheck="false"
+        autocomplete="username"
+        [formField]="loginForm.username"
+        [attr.aria-invalid]="hasError(loginForm.username()) || null"
+        [attr.aria-describedby]="
+          hasError(loginForm.username())
+            ? 'login-username-error'
+            : showSessionEnded()
+              ? 'login-session-ended'
+              : null
+        "
+      />
+      @if (hasError(loginForm.username())) {
+        <p id="login-username-error" class="ledger-error">
+          {{ loginForm.username().errors()[0]?.message }}
+        </p>
+      }
+    </div>
+    <div class="form-field">
+      <label class="form-label" for="login-password">Senha</label>
+      <div class="login-password">
+        <input
+          id="login-password"
+          class="ledger-input"
+          [type]="isPasswordVisible() ? 'text' : 'password'"
+          autocapitalize="none"
+          spellcheck="false"
+          autocomplete="current-password"
+          [formField]="loginForm.password"
+          [attr.aria-invalid]="hasError(loginForm.password()) || null"
+          [attr.aria-describedby]="hasError(loginForm.password()) ? 'login-password-error' : null"
+        />
+        <button
+          type="button"
+          data-toggle-password
+          class="login-eye"
+          [attr.aria-label]="isPasswordVisible() ? 'Ocultar senha' : 'Mostrar senha'"
+          (click)="isPasswordVisible.set(!isPasswordVisible())"
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+            @if (isPasswordVisible()) {
+              <path d="M4 4l16 16" />
+            }
+          </svg>
+        </button>
+      </div>
+      @if (hasError(loginForm.password())) {
+        <p id="login-password-error" class="ledger-error">
+          {{ loginForm.password().errors()[0]?.message }}
+        </p>
+      }
+    </div>
+    @if (errorMessage()) {
+      <p class="ledger-error" role="alert">{{ errorMessage() }}</p>
+    }
+    <button type="submit" class="btn-primary" [attr.aria-disabled]="loading()">
+      {{ loading() ? 'Entrando...' : 'Entrar' }}
+    </button>
+  </form>
+</main>

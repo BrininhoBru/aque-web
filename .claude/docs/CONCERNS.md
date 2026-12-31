@@ -2,29 +2,7 @@
 
 ## Tech Debt
 
-**Hardcoded API base paths, no environment config:**
-- Issue: No `environment.ts`/`environment.prod.ts` files exist. Every service hardcodes its own `/api/...` base path (e.g. `private readonly base = '/api/transactions';`).
-- Files: `src/app/core/services/transaction.service.ts:28`, `dashboard.service.ts:9`, `category.service.ts:9`, `person.service.ts:9`, `recurring.service.ts:16`
-- Impact: Works today only because dev proxy (`proxy.conf.json`) and prod deployment both happen to serve the API under the same origin at `/api`. Any future split-origin deployment (different API host) requires editing every service file individually.
-- Fix approach: Introduce Angular `environment.ts` with `apiBaseUrl`, inject via a single `HttpClient` base config or a shared `API_BASE` token.
-
-**Loosely-typed reactive form signatures:**
-- Issue: `form()` field-tree callback typed with `any` instead of the actual model shape.
-- Files: `src/app/features/login/login.component.ts:160` (`f: { username: any; password: any; }`)
-- Impact: No compile-time safety on form field usage; typos in field access won't be caught.
-- Fix approach: Type the callback parameter against the `model` signal's inferred type instead of `any`.
-
-**ApexCharts formatter typed as `any`:**
-- Issue: Donut chart total-label formatter takes `w: any`.
-- Files: `src/app/features/dashboard/dashboard.component.ts:139`
-- Impact: `w.globals.seriesTotals` access is unchecked; a library upgrade changing the callback shape would fail silently.
-- Fix approach: Use `ApexOptions`/`w: ApexChart` types from `ng-apexcharts` if exported, or a narrow local interface for the fields actually accessed.
-
-**Generic, non-actionable error messages across all feature components:**
-- Issue: Every HTTP subscription's `error` handler discards the actual `HttpErrorResponse` and shows a fixed Portuguese toast string (e.g. `'Erro ao carregar lançamentos.'`), with no distinction between 4xx/5xx/network failures.
-- Files: `src/app/features/transactions/transactions.component.ts:122,139,207,241`, `src/app/features/split/split.component.ts:93,110,125,134,181`, and equivalent patterns in `categories.component.ts`, `persons.component.ts`, `recurring.component.ts`
-- Impact: Users get no actionable feedback (e.g. validation errors from backend are swallowed); debugging production issues requires reproducing locally since errors aren't logged anywhere.
-- Fix approach: Centralize HTTP error mapping (e.g. a new error interceptor) that surfaces backend validation messages when present, and log unexpected errors for observability.
+None currently open.
 
 ## Known Bugs
 
@@ -42,16 +20,15 @@ build, undetected by `npm test`:**
   validation attributes alongside it; range validation belongs in the field's `validate()`/
   `min()`/`max()` Signal Forms functions instead (see `recurring.component.ts`'s `dueDay`
   handling for the correct pattern).
-- Recommendations: `docker-publish.yml` doesn't run `npm run build` today (documented gap,
-  `standards.md`), so this class of bug has no CI safety net — a manual `npm start`/`ng build`
-  check before merging any Signal Forms template change is the only current mitigation.
+- Mitigation: the `build` job in `ci.yml` builds the production image on every PR, so this now
+  fails in CI. Run `npm run build` locally to see it before pushing.
 
 ## Security Considerations
 
 **JWT stored in localStorage:**
 - Risk: `localStorage` is readable by any JS running on the page, so a single XSS vulnerability anywhere in the app (including a third-party dependency) can exfiltrate the auth token.
 - Files: `src/app/core/auth/auth.service.ts` (`localStorage.getItem/setItem/removeItem(TOKEN_KEY)`)
-- Current mitigation: Token expiry is checked client-side via JWT `exp` claim before treating the user as authenticated, and `auth.interceptor.ts` force-logs-out on 401/403 responses.
+- Current mitigation: Token expiry is checked client-side via JWT `exp` claim before treating the user as authenticated, and `auth.interceptor.ts` ends the session on 401/403 responses and tells the user on the login screen.
 - Recommendations: Consider httpOnly cookie-based token storage (requires backend cookie support) if XSS surface grows; ensure no user-supplied content is rendered via `innerHTML`/`bypassSecurityTrust*` anywhere in the app (not currently observed).
 
 **No client-side input sanitization layer beyond Angular defaults:**
@@ -60,7 +37,7 @@ build, undetected by `npm test`:**
 
 ## Performance Bottlenecks
 
-None significant for current app size (~3,600 lines across `src/app`). Largest component (`dashboard.component.ts`, ~310 lines) mixes chart-config construction with data-fetching logic but is well within maintainable bounds at current scale.
+None known. Filtering 500 transactions took 119 ms in a local Chromium run (2026-12-30).
 
 ## Fragile Areas
 
@@ -82,23 +59,16 @@ Not applicable — SPA with no client-side data volume constraints observed (all
 
 None flagged. Stack is current: Angular 21.2.x, RxJS 7.8, TypeScript 5.9, Tailwind 4.2, ApexCharts 5.10.
 
-## Missing Critical Features
+## Browser Support
 
-No environment-based configuration — see Tech Debt above; blocks any deployment topology other than same-origin API.
+- Firefox and desktop Safari have no `<input type="month">` picker: the header shows the month in
+  words there, and the only way to change it is the previous/next/"Hoje" buttons.
+- Safari has never been tested. No person has listened to the app with a screen reader yet; the
+  script for that is in `docs/screen-reader-script.md`.
 
 ## Test Coverage Gaps
 
-**Zero test files for 6 of 9 core services:**
-- What's not tested: `theme.service.ts`, `category.service.ts`, `transaction.service.ts`, `recurring.service.ts`, `split.service.ts`, `dashboard.service.ts` — the entire HTTP-client service layer except `month-year.service.ts`.
-- Risk: Bugs in request construction, query-param handling, or response mapping in these services won't be caught until manual QA or production.
-- Priority: High — these services back every feature page.
-
-**No spec coverage for login, categories, persons, layout components:**
-- What's not tested: `login.component.ts`, `categories.component.ts`, `persons.component.ts`, `header.component.ts`, `sidebar.component.ts`, `app-shell.component.ts`, `layout.service.ts`.
-- Risk: Login is the auth entry point (highest-risk untested surface); layout components control app shell behavior across every route.
-- Priority: High for `login.component.ts` (auth-critical), Medium for categories/persons, Low for layout components (mostly presentational).
-
-**No spec coverage for shared UI infrastructure:**
-- What's not tested: `toast.service.ts`, `toast.component.ts`.
-- Risk: Toast is the app's sole user-facing error/success feedback channel — a regression here silently breaks feedback for all features simultaneously.
-- Priority: Medium.
+No spec file of their own: `layout.service.ts`, `goal.service.ts`, `person.service.ts` and the three
+children of Metas (`monthly-availability`, `pending-assets`, `asset-picker`). The children and both
+HTTP services are exercised through the page specs; `layout.service.ts` only through the app shell,
+which never fires a real screen-width change.

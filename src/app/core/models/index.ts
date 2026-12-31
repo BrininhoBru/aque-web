@@ -105,10 +105,6 @@ export interface Asset {
   goalId: string | null;
 }
 
-export interface NetWorthSummary {
-  totalValue: number;
-}
-
 export type IgnoredReason = 'WITHDRAWN' | 'ZERO_BALANCE' | 'STALE' | 'CREDIT_ACCOUNT';
 
 export interface IgnoredPosition {

@@ -1,19 +1,32 @@
-import { Component, inject, signal, computed, OnInit, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of, Observable } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
-import { TransactionService, TransactionFilters } from '../../core/services/transaction.service';
+import { TransactionService } from '../../core/services/transaction.service';
 import { CategoryService } from '../../core/services/category.service';
 import { RecurringService } from '../../core/services/recurring.service';
-import { ToastAction, ToastService } from '../../shared/services/toast.service';
+import { ToastService, ToastType } from '../../shared/services/toast.service';
 import { MonthYearService } from '../../core/services/month-year.service';
 import { Transaction, Category } from '../../core/models';
 import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
+import { RowMenuComponent } from '../../shared/components/row-menu/row-menu.component';
 import { createLatestRequestGuard } from '../../core/rxjs/latest-request-guard';
+import { dueLabel, isOverdue } from '../../core/due-date';
 
 type FilterType = 'TODOS' | 'RECEITA' | 'DESPESA';
-type FilterStatus = 'TODOS' | 'PENDENTE' | 'PAGO';
+type FilterStatus = 'TODOS' | 'PENDENTE' | 'VENCIDO' | 'PAGO';
 type SortColumn = 'description' | 'category' | 'amountExpected' | 'amountPaid' | 'dueDate';
 
 const SORT_COLUMNS: readonly SortColumn[] = [
@@ -26,6 +39,14 @@ const SORT_COLUMNS: readonly SortColumn[] = [
 
 // mesma janela do auto-dismiss do ToastService (coincidência de valor, não acoplamento)
 const UNDO_DELETE_WINDOW_MS = 4000;
+
+// altura de um aviso de duas linhas mais o espaço entre eles
+const TOAST_HEIGHT_REM = 5.5;
+
+const TYPE_GROUPS = [
+  { type: 'RECEITA', label: 'Receitas' },
+  { type: 'DESPESA', label: 'Despesas' },
+] as const;
 
 // fronteira de confiança: o valor vem da URL, o usuário pode editá-la à mão
 function pickValid<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T;
@@ -40,10 +61,6 @@ function pickValid<T extends string>(
   fallback: T | null,
 ): T | null {
   return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
-}
-
-function toIsoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 function compareByColumn(a: Transaction, b: Transaction, column: SortColumn): number {
@@ -61,132 +78,40 @@ function compareByColumn(a: Transaction, b: Transaction, column: SortColumn): nu
   }
 }
 
+// pendentes primeiro, da mais antiga para a mais nova; sem vencimento vai para o fim do grupo
+function compareByDefault(a: Transaction, b: Transaction): number {
+  return (
+    Number(a.status === 'PAGO') - Number(b.status === 'PAGO') ||
+    (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
+  );
+}
+
+// "energia eletrica" encontra "Energia elétrica"
+function withoutAccents(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
 @Component({
   selector: 'app-transactions',
   standalone: true,
-  imports: [CommonModule, BrlCurrencyPipe],
+  imports: [BrlCurrencyPipe, RowMenuComponent],
   templateUrl: './transactions.component.html',
-  styles: [
-    `
-      /* ── Filter bar ──────────────────────────────────────────── */
-      .tx-filter-bar {
-        padding: 1rem 1.25rem;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        align-items: flex-end;
-        background: var(--color-ledger-surface);
-      }
-      .tx-filter-category {
-        display: flex;
-        flex-direction: column;
-        min-width: 10rem;
-        max-width: 16rem;
-      }
-      @media (max-width: 639px) {
-        .tx-filter-category {
-          min-width: 0;
-          max-width: none;
-          width: 100%;
-        }
-      }
-
-      /* ── Card layout ─────────────────────────────────────────── */
-      .ledger-table input[type='checkbox'] {
-        width: 16px;
-        height: 16px;
-        cursor: pointer;
-      }
-      .tx-card {
-        padding: 0.875rem 1rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.625rem;
-      }
-      .tx-card-top {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.5rem;
-      }
-      .tx-card-desc {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-        flex: 1;
-        min-width: 0;
-      }
-      .tx-card-recurring-icon {
-        color: var(--color-ledger-ink-lt);
-        flex-shrink: 0;
-      }
-      .tx-card-title {
-        font-size: 15px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .tx-card-mid {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .tx-card-category {
-        font-size: 13px;
-        color: var(--color-ledger-ink-md);
-      }
-      .tx-card-bottom {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding-top: 0.625rem;
-        border-top: 1px solid var(--color-ledger-border-lt);
-      }
-      .tx-card-amounts {
-        display: flex;
-        gap: 1.25rem;
-      }
-      .tx-card-amount-item {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .tx-card-amount-value {
-        font-family: var(--font-mono);
-        font-size: 14px;
-        line-height: 1;
-      }
-      .tx-card-actions {
-        display: flex;
-        gap: 4px;
-      }
-      .tx-card-summary {
-        padding: 1rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.625rem;
-      }
-      .tx-summary-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .tx-summary-value {
-        font-family: var(--font-mono);
-        font-size: 14px;
-        font-weight: 500;
-      }
-    `,
-  ],
+  styleUrl: './transactions.component.css',
 })
 export class TransactionsComponent implements OnInit {
   private readonly transactionService = inject(TransactionService);
   private readonly categoryService = inject(CategoryService);
   private readonly recurringService = inject(RecurringService);
-  private readonly toast = inject(ToastService);
+  readonly toast = inject(ToastService);
+  private readonly brl = new BrlCurrencyPipe();
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly pageTitle = viewChild<ElementRef<HTMLElement>>('pageTitle');
   readonly monthYear = inject(MonthYearService);
 
   readonly transactions = signal<Transaction[]>([]);
@@ -198,9 +123,15 @@ export class TransactionsComponent implements OnInit {
     ReadonlyMap<string, ReturnType<typeof setTimeout>>
   >(new Map());
   readonly generating = signal(false);
-  readonly togglingId = signal<string | null>(null);
+  // há pagamento ou recarga em andamento: outro clique agiria sobre uma linha desatualizada
+  readonly busy = signal(false);
   readonly selectedIds = signal<Set<string>>(new Set());
-  readonly bulkUpdating = signal(false);
+
+  // só valem na tela estreita; na larga os filtros e as caixas estão sempre à vista
+  readonly filtersOpen = signal(false);
+  readonly selecting = signal(false);
+
+  private undoToastId: number | null = null;
 
   // Filtros — inicializados a partir dos query params da URL, pra sobreviver a navegação/reload
   readonly filterCategoryId = signal<string>(
@@ -214,16 +145,15 @@ export class TransactionsComponent implements OnInit {
     ),
   );
   readonly filterStatus = signal<FilterStatus>(
-    pickValid(
-      this.route.snapshot.queryParamMap.get('status'),
-      ['TODOS', 'PENDENTE', 'PAGO'],
-      'TODOS',
-    ),
+    this.route.snapshot.queryParamMap.get('overdue') === '1'
+      ? 'VENCIDO'
+      : pickValid(
+          this.route.snapshot.queryParamMap.get('status'),
+          ['TODOS', 'PENDENTE', 'PAGO'],
+          'TODOS',
+        ),
   );
   readonly searchText = signal<string>(this.route.snapshot.queryParamMap.get('search') ?? '');
-  readonly filterOverdue = signal<boolean>(
-    this.route.snapshot.queryParamMap.get('overdue') === '1',
-  );
   readonly sortColumn = signal<SortColumn | null>(
     pickValid(this.route.snapshot.queryParamMap.get('sortBy'), SORT_COLUMNS, null),
   );
@@ -234,6 +164,8 @@ export class TransactionsComponent implements OnInit {
   private readonly requestGuard = createLatestRequestGuard();
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.dismissUndo());
+
     // Recarrega ao mudar mês/ano global
     effect(() => {
       const { month, year } = this.monthYear.selected();
@@ -248,9 +180,9 @@ export class TransactionsComponent implements OnInit {
         queryParams: {
           categoryId: this.filterCategoryId() || null,
           type: this.filterType() === 'TODOS' ? null : this.filterType(),
-          status: this.filterStatus() === 'TODOS' ? null : this.filterStatus(),
+          status: ['TODOS', 'VENCIDO'].includes(this.filterStatus()) ? null : this.filterStatus(),
           search: this.searchText() || null,
-          overdue: this.filterOverdue() ? '1' : null,
+          overdue: this.filterStatus() === 'VENCIDO' ? '1' : null,
           sortBy: this.sortColumn(),
           sortDir: this.sortColumn() ? this.sortDirection() : null,
         },
@@ -267,21 +199,35 @@ export class TransactionsComponent implements OnInit {
   }
 
   load(month?: number, year?: number): void {
-    const { month: m, year: y } = this.monthYear.selected();
-    const filters: TransactionFilters = {
-      month: month ?? m,
-      year: year ?? y,
-    };
-
-    this.selectedIds.set(new Set());
-    const requestId = this.requestGuard.next();
+    this.clearSelection();
     this.loading.set(true);
+    this.fetchMonth({ month, year });
+  }
+
+  /** Busca o mês sem trocar a tela pelo esqueleto; com `keepOrder`, nenhuma linha muda de lugar. */
+  private fetchMonth({
+    month = this.monthYear.month(),
+    year = this.monthYear.year(),
+    keepOrder = false,
+  }: {
+    month?: number;
+    year?: number;
+    keepOrder?: boolean;
+  } = {}): void {
+    const requestId = this.requestGuard.next();
     this.loadError.set(false);
-    this.transactionService.getAll(filters).subscribe({
+    this.transactionService.getAll({ month, year }).subscribe({
       next: (data) => {
         if (!this.requestGuard.isCurrent(requestId)) return; // resposta obsoleta, ignora
-        this.transactions.set(data);
+        const sorted = this.sorted(data);
+        if (keepOrder) {
+          const positions = new Map(this.transactions().map((t, i) => [t.id, i]));
+          const positionOf = (t: Transaction) => positions.get(t.id) ?? positions.size;
+          sorted.sort((a, b) => positionOf(a) - positionOf(b));
+        }
+        this.transactions.set(sorted);
         this.loading.set(false);
+        this.busy.set(false);
       },
       error: () => {
         if (!this.requestGuard.isCurrent(requestId)) return;
@@ -289,61 +235,108 @@ export class TransactionsComponent implements OnInit {
         this.transactions.set([]);
         this.loadError.set(true);
         this.loading.set(false);
+        this.busy.set(false);
       },
     });
   }
 
-  // Filtros, busca, chip de vencidos e ordenação aplicados localmente (evita múltiplas requisições)
+  // Filtros e busca aplicados localmente (evita múltiplas requisições)
   readonly filtered = computed(() => {
-    const search = this.searchText().trim().toLowerCase();
-    const overdueOnly = this.filterOverdue();
-    const todayIso = toIsoDate(new Date());
+    const search = withoutAccents(this.searchText().trim());
 
-    let list = this.transactions().filter((t) => {
+    return this.transactions().filter((t) => {
       const catOk = !this.filterCategoryId() || t.category.id === this.filterCategoryId();
       const typeOk = this.filterType() === 'TODOS' || t.type === this.filterType();
-      const statusOk = this.filterStatus() === 'TODOS' || t.status === this.filterStatus();
-      const searchOk = !search || t.description.toLowerCase().includes(search);
-      const overdueOk =
-        !overdueOnly || (t.status === 'PENDENTE' && !!t.dueDate && t.dueDate < todayIso);
-      return catOk && typeOk && statusOk && searchOk && overdueOk;
+      const status = this.filterStatus();
+      const statusOk =
+        status === 'TODOS' || (status === 'VENCIDO' ? isOverdue(t) : t.status === status);
+      const searchOk = !search || withoutAccents(t.description).includes(search);
+      return catOk && typeOk && statusOk && searchOk;
     });
-
-    const column = this.sortColumn();
-    if (column) {
-      const dir = this.sortDirection() === 'asc' ? 1 : -1;
-      list = [...list].sort((a, b) => dir * compareByColumn(a, b, column));
-    }
-
-    return list;
   });
 
-  readonly totalExpected = computed(() =>
-    this.filtered()
-      .filter((t) => t.type === 'DESPESA')
-      .reduce((acc, t) => acc + t.amountExpected, 0),
+  // sempre do que está na lista, com os filtros aplicados
+  readonly totals = computed(() =>
+    TYPE_GROUPS.filter((g) => this.filterType() === 'TODOS' || this.filterType() === g.type).map(
+      ({ type, label }) => {
+        const items = this.filtered().filter((t) => t.type === type);
+        return {
+          label,
+          expected: items.reduce((sum, t) => sum + t.amountExpected, 0),
+          paid: items.reduce((sum, t) => sum + (t.status === 'PAGO' ? (t.amountPaid ?? 0) : 0), 0),
+        };
+      },
+    ),
   );
 
-  readonly totalPaid = computed(() =>
-    this.filtered()
-      .filter((t) => t.type === 'DESPESA' && t.status === 'PAGO')
-      .reduce((acc, t) => acc + (t.amountPaid ?? 0), 0),
+  readonly monthSentence = computed(() => {
+    const total = this.transactions().length;
+    const pending = this.transactions().filter((t) => t.status === 'PENDENTE').length;
+    const overdue = this.transactions().filter(isOverdue).length;
+
+    if (total === 1) {
+      if (overdue) return 'É 1 lançamento, e já venceu.';
+      return `É 1 lançamento, e está ${pending ? 'pendente' : 'pago'}.`;
+    }
+    if (pending === 0) return `São ${total} lançamentos, todos pagos.`;
+
+    const pendingText = `${pending} ${pending === 1 ? 'está pendente' : 'estão pendentes'}`;
+    let overdueText = '';
+    if (overdue === pending)
+      overdueText = pending === 1 ? ', e já venceu' : ', e todos já venceram';
+    else if (overdue > 0)
+      overdueText = `, e ${overdue} já ${overdue === 1 ? 'venceu' : 'venceram'}`;
+    return `São ${total} lançamentos. ${pendingText}${overdueText}.`;
+  });
+
+  readonly activeFilterCount = computed(
+    () =>
+      [
+        this.filterCategoryId(),
+        this.searchText().trim(),
+        this.filterType() !== 'TODOS',
+        this.filterStatus() !== 'TODOS',
+      ].filter(Boolean).length,
   );
 
-  readonly totalIncomeExpected = computed(() =>
-    this.filtered()
-      .filter((t) => t.type === 'RECEITA')
-      .reduce((acc, t) => acc + t.amountExpected, 0),
+  readonly categoryGroups = computed(() =>
+    TYPE_GROUPS.filter((g) => this.filterType() === 'TODOS' || this.filterType() === g.type)
+      .map(({ type, label }) => ({
+        label,
+        categories: this.categories().filter((c) => c.type === type),
+      }))
+      .filter((g) => g.categories.length > 0),
   );
 
-  readonly totalIncomePaid = computed(() =>
-    this.filtered()
-      .filter((t) => t.type === 'RECEITA' && t.status === 'PAGO')
-      .reduce((acc, t) => acc + (t.amountPaid ?? 0), 0),
+  // o que um filtro escondeu não conta: a ação em massa também não chega lá
+  readonly selected = computed(() => this.filtered().filter((t) => this.isSelected(t.id)));
+  readonly allSelected = computed(
+    () => this.selected().length > 0 && this.selected().length === this.filtered().length,
   );
+
+  readonly isOverdue = isOverdue;
+  readonly TOAST_HEIGHT_REM = TOAST_HEIGHT_REM;
+
+  dueLabel(t: Transaction): string {
+    return dueLabel(t, this.monthYear.selected());
+  }
+
+  /** O que diferencia o lançamento de uma despesa avulsa, na linha abaixo da descrição. */
+  detailsOf(t: Transaction): string {
+    return [
+      t.type === 'RECEITA' && 'Receita',
+      t.recurringId && 'recorrente',
+      t.recurringId && t.isOverride && 'editado',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
 
   setFilterType(v: string): void {
     this.filterType.set(v as FilterType);
+    // a categoria escolhida sairia das opções e continuaria filtrando sem aparecer
+    const category = this.categories().find((c) => c.id === this.filterCategoryId());
+    if (category && v !== 'TODOS' && category.type !== v) this.filterCategoryId.set('');
   }
 
   setFilterStatus(v: string): void {
@@ -354,17 +347,37 @@ export class TransactionsComponent implements OnInit {
     this.filterCategoryId.set(id);
   }
 
+  // terceiro clique na mesma coluna volta a "pendentes primeiro"
   setSort(column: SortColumn): void {
-    if (this.sortColumn() === column) {
-      this.sortDirection.update((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      this.sortColumn.set(column);
-      this.sortDirection.set('asc');
-    }
+    if (this.sortColumn() !== column) this.sortBy(column);
+    else if (this.sortDirection() === 'asc') this.toggleSortDirection();
+    else this.sortBy('');
   }
 
-  toggleOverdue(): void {
-    this.filterOverdue.update((v) => !v);
+  toggleSortDirection(): void {
+    this.sortDirection.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+    this.transactions.update((list) => this.sorted(list));
+  }
+
+  sortBy(column: string): void {
+    this.sortColumn.set(pickValid(column, SORT_COLUMNS, null));
+    this.sortDirection.set('asc');
+    this.transactions.update((list) => this.sorted(list));
+  }
+
+  // ordena só na carga e quando a pessoa pede: se a lista se reordenasse sozinha, a linha
+  // sairia do lugar logo depois de ser paga
+  private sorted(list: Transaction[]): Transaction[] {
+    const result = [...list].sort(compareByDefault);
+    const column = this.sortColumn();
+    if (!column) return result;
+    const direction = this.sortDirection() === 'asc' ? 1 : -1;
+    return result.sort((a, b) => direction * compareByColumn(a, b, column));
+  }
+
+  ariaSort(column: SortColumn): 'ascending' | 'descending' | null {
+    if (this.sortColumn() !== column) return null;
+    return this.sortDirection() === 'asc' ? 'ascending' : 'descending';
   }
 
   clearFilters(): void {
@@ -372,30 +385,46 @@ export class TransactionsComponent implements OnInit {
     this.filterStatus.set('TODOS');
     this.filterCategoryId.set('');
     this.searchText.set('');
-    this.filterOverdue.set(false);
-    this.sortColumn.set(null);
-    this.sortDirection.set('asc');
+    this.sortBy('');
   }
 
   generateRecurring(): void {
+    if (this.generating() || this.deletePending()) return;
     const { month, year } = this.monthYear.selected();
     this.generating.set(true);
     this.recurringService.generate(year, month).subscribe({
       next: (msg) => {
         this.toast.success(msg);
         this.generating.set(false);
-        this.load();
+        this.fetchMonth();
       },
       error: () => this.generating.set(false),
     });
   }
 
+  // os filtros viajam na URL do formulário, para a volta cair na mesma lista
   goToCreate(): void {
-    this.router.navigate(['/transactions/form']);
+    this.router.navigate(['/transactions/form'], { queryParamsHandling: 'preserve' });
   }
 
   goToEdit(id: string): void {
-    this.router.navigate(['/transactions/form', id]);
+    this.router.navigate(['/transactions/form', id], { queryParamsHandling: 'preserve' });
+  }
+
+  private focusTitle(): void {
+    this.pageTitle()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  // o botão clicado some da linha: sem isso o foco do teclado voltaria ao começo da página
+  private focusRow(id: string): void {
+    afterNextRender(
+      () => {
+        const row = this.host.nativeElement.querySelector(`[data-row="${id}"]`);
+        const target = row?.querySelector<HTMLElement>('[data-row-focus]');
+        (target ?? this.pageTitle()?.nativeElement)?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   /**
@@ -419,11 +448,13 @@ export class TransactionsComponent implements OnInit {
       label: 'Desfazer',
       onClick: () => this.undoDelete(t.id),
     });
+    this.focusRow(t.id);
   }
 
   undoDelete(id: string): void {
     clearTimeout(this._pendingDeleteTimers().get(id));
     this.removePendingDelete(id);
+    this.focusRow(id);
   }
 
   private removePendingDelete(id: string): void {
@@ -435,10 +466,13 @@ export class TransactionsComponent implements OnInit {
   }
 
   private performDelete(id: string): void {
+    const row = this.host.nativeElement.querySelector(`[data-row="${id}"]`);
+    // a linha vai embora com o foco dentro
+    if (row?.contains(document.activeElement)) this.focusTitle();
     this.removePendingDelete(id);
 
     this.transactionService.delete(id).subscribe({
-      next: () => this.load(),
+      next: () => this.fetchMonth({ keepOrder: true }),
       // errorInterceptor já mostra o erro (Fase 1, #35) — handler vazio só pro RxJS
       // não relançar por falta de observer
       error: () => {},
@@ -446,38 +480,52 @@ export class TransactionsComponent implements OnInit {
   }
 
   togglePayment(t: Transaction): void {
+    if (this.busy()) return;
     const markAsPaid = t.status !== 'PAGO';
-    this.togglingId.set(t.id);
+    this.busy.set(true);
 
     this.transactionService.updatePayment(t.id, markAsPaid ? t.amountExpected : null).subscribe({
-      next: () => {
-        if (markAsPaid) {
-          this.toast.success('Lançamento marcado como pago.');
-        } else {
-          this.toast.actionable(
-            'Lançamento marcado como pendente.',
-            'success',
-            this.restorePaymentsAction([t]),
-          );
-        }
-        this.togglingId.set(null);
-        this.load();
+      next: (updated) => {
+        // a linha muda já com a resposta, sem esperar a recarga
+        this.transactions.update((list) => list.map((x) => (x.id === t.id ? updated : x)));
+        this.offerUndo(
+          `${t.description}: lançamento marcado como ${markAsPaid ? `pago, ${this.brl.transform(t.amountExpected)}` : 'pendente'}.`,
+          'success',
+          [t],
+        );
+        this.focusRow(t.id);
+        this.fetchMonth({ keepOrder: true });
       },
-      error: () => this.togglingId.set(null),
+      error: () => this.busy.set(false),
     });
   }
 
-  // recebe as contas como estavam antes de desmarcar: é delas que sai o valor real
-  private restorePaymentsAction(targets: Transaction[]): ToastAction {
-    return { label: 'Desfazer', onClick: () => this.restorePayments(targets) };
+  // recebe as contas como estavam antes da mudança: é delas que sai o valor real. O aviso
+  // fica até ser fechado, e só a última ação oferece desfazer, para eles não se empilharem
+  private offerUndo(message: string, type: ToastType, targets: Transaction[]): void {
+    this.dismissUndo();
+    this.undoToastId = this.toast.actionable(
+      message,
+      type,
+      { label: 'Desfazer', onClick: () => this.restorePayments(targets) },
+      { sticky: true },
+    );
+  }
+
+  private dismissUndo(): void {
+    if (this.undoToastId !== null) this.toast.dismiss(this.undoToastId);
+    this.undoToastId = null;
   }
 
   private restorePayments(targets: Transaction[]): void {
-    // até a recarga, a tela ainda mostraria a conta pendente: um clique ou a barra em lote
+    this.dismissUndo();
+    // até a recarga, a tela ainda mostraria o estado antigo: um clique ou a barra em lote
     // enviaria o previsto por cima do valor restaurado
     this.requestGuard.next();
-    this.loading.set(true);
+    this.busy.set(true);
+    if (this.loadError()) this.loading.set(true);
     this.clearSelection();
+    this.focusRow(targets[0].id);
     this.updatePayments(targets, (t) => t.amountPaid).subscribe((results) => {
       const failed = results.filter((r) => !r.ok).length;
       if (failed > 0) {
@@ -485,18 +533,18 @@ export class TransactionsComponent implements OnInit {
           `Não foi possível desfazer ${failed} lançamento(s). Confira os valores.`,
         );
       }
-      this.load();
+      this.fetchMonth({ keepOrder: true });
     });
   }
 
-  // a falha de uma conta não interrompe as outras; o errorInterceptor mostra o erro de cada uma
+  // a falha de uma conta não interrompe as outras; quem chama dá um aviso só, com a contagem
   private updatePayments(
     targets: Transaction[],
     amountFor: (t: Transaction) => number | null,
   ): Observable<{ ok: boolean }[]> {
     return forkJoin(
       targets.map((t) =>
-        this.transactionService.updatePayment(t.id, amountFor(t)).pipe(
+        this.transactionService.updatePayment(t.id, amountFor(t), { quiet: true }).pipe(
           map(() => ({ ok: true })),
           catchError(() => of({ ok: false })),
         ),
@@ -521,47 +569,45 @@ export class TransactionsComponent implements OnInit {
   }
 
   toggleSelectAll(): void {
-    const visibleIds = this.filtered().map((t) => t.id);
-    const allSelected =
-      visibleIds.length > 0 && visibleIds.every((id) => this.selectedIds().has(id));
-    this.selectedIds.set(allSelected ? new Set() : new Set(visibleIds));
+    this.selectedIds.set(new Set(this.allSelected() ? [] : this.filtered().map((t) => t.id)));
   }
 
   clearSelection(): void {
     this.selectedIds.set(new Set());
+    this.selecting.set(false);
   }
 
   bulkUpdatePayment(markAsPaid: boolean): void {
+    if (this.busy()) return;
     // só entra quem vai mudar de status: reenviar uma conta paga apagaria o valor real
     const statusToChange = markAsPaid ? 'PENDENTE' : 'PAGO';
-    const targets = this.filtered().filter(
-      (t) =>
-        t.status === statusToChange && this.selectedIds().has(t.id) && !this.isPendingDelete(t.id),
+    const targets = this.selected().filter(
+      (t) => t.status === statusToChange && !this.isPendingDelete(t.id),
     );
     if (targets.length === 0) {
       this.toast.warning(`Nenhum lançamento ${markAsPaid ? 'pendente' : 'pago'} na seleção.`);
       return;
     }
 
-    this.bulkUpdating.set(true);
+    this.busy.set(true);
     this.updatePayments(targets, (t) => (markAsPaid ? t.amountExpected : null)).subscribe(
       (results) => {
-        this.bulkUpdating.set(false);
         const changed = targets.filter((_, i) => results[i].ok);
         const failed = results.length - changed.length;
-        const newStatus = markAsPaid ? 'pago(s)' : 'pendente(s)';
+        const newStatus = markAsPaid ? 'pago(s) pelo valor previsto' : 'pendente(s)';
         const type = failed === 0 ? 'success' : 'warning';
         const message =
           failed === 0
             ? `${changed.length} lançamento(s) marcado(s) como ${newStatus}.`
-            : `${changed.length} marcado(s) como ${newStatus}, ${failed} falharam.`;
-        if (!markAsPaid && changed.length > 0) {
-          this.toast.actionable(message, type, this.restorePaymentsAction(changed));
-        } else {
-          this.toast[type](message);
+            : `${changed.length} marcado(s) como ${newStatus}, ${failed} falharam e continuam selecionados.`;
+        if (changed.length > 0) this.offerUndo(message, type, changed);
+        else this.toast[type](message);
+        if (failed === 0) this.clearSelection();
+        else {
+          this.selectedIds.set(new Set(targets.filter((_, i) => !results[i].ok).map((t) => t.id)));
         }
-        this.clearSelection();
-        this.load();
+        this.focusTitle();
+        this.fetchMonth({ keepOrder: true });
       },
     );
   }
